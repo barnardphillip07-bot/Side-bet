@@ -34,7 +34,7 @@
     "An independent analytical solution or equivalent reference comparison is attached."
   ],
   "dependencies": [
-    "PG-PHYS-LINEAGE-001"
+    "PG-MFR-001"
   ],
   "source_refs": [
     "https://github.com/barnardphillip07-bot/Side-bet/blob/research/physics-lab-audit/docs/dingoos/research/PHYSICS-LAB-REFERENCE-AUDIT-001_Rev0.2.md",
