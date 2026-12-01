@@ -1,6 +1,6 @@
 {
   "model_id": "DINGOOS-PROJECT-BOARD-MODEL-001",
-  "revision": "0.1",
+  "revision": "0.2",
   "status": "PROPOSED_SEED_CONFIGURATION_NOT_LIVE",
   "checked_on": "2026-12-01",
   "workspace": "barnardphillip07-bot/Side-bet",
@@ -116,6 +116,13 @@
         "Original equation recovery",
         "Symbol/dimension/unit completion",
         "Derivation and independent challenge"
+      ],
+      "dependencies": [],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-00",
+        "OBJ-01",
+        "OBJ-02"
       ]
     },
     {
@@ -132,6 +139,16 @@
         "Original four-equation source pins",
         "Phase-current and alpha dimensional closure",
         "Falsifiable computational and physical tests"
+      ],
+      "dependencies": [
+        "PG-MFR-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-01",
+        "OBJ-02",
+        "OBJ-03",
+        "OBJ-06"
       ]
     },
     {
@@ -147,6 +164,14 @@
         "DNG-MECH-OSC-001 recovery",
         "Four PDE source-definition recovery",
         "Model-to-code and test traceability"
+      ],
+      "dependencies": [
+        "PG-MFR-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-01",
+        "OBJ-03"
       ]
     },
     {
@@ -162,6 +187,13 @@
         "Instrument/measurand inventory",
         "Calibration and uncertainty chain",
         "Controlled experiments and replication"
+      ],
+      "dependencies": [
+        "PG-PHYS-LINEAGE-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-04"
       ]
     },
     {
@@ -178,6 +210,16 @@
         "Model and source reconciliation",
         "P0/P1 measurement gates",
         "Prototype and net-energy qualification"
+      ],
+      "dependencies": [
+        "PG-PHYS-LINEAGE-001",
+        "PG-PHYS-MET-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-03",
+        "OBJ-04",
+        "OBJ-05"
       ]
     },
     {
@@ -194,6 +236,15 @@
         "Prior-art and requirements",
         "Optical material and waveguide model",
         "Coupon and optical measurement plan"
+      ],
+      "dependencies": [
+        "PG-MFR-001",
+        "PG-PHYS-LINEAGE-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-02",
+        "OBJ-05"
       ]
     },
     {
@@ -210,6 +261,15 @@
         "Candidate-extension intake",
         "Counterexample and proof review",
         "Controlled promotion or rejection"
+      ],
+      "dependencies": [
+        "PG-MFR-001",
+        "PG-PHYS-LINEAGE-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-02",
+        "OBJ-06"
       ]
     },
     {
@@ -226,6 +286,15 @@
         "Current exact-SHA recovery",
         "Reproducible build and tests",
         "Learner journey and independent assessment"
+      ],
+      "dependencies": [
+        "PG-MFR-001",
+        "PG-PHYS-LINEAGE-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-07",
+        "OBJ-08"
       ]
     },
     {
@@ -241,6 +310,14 @@
         "Subjective session measurement",
         "Audio/EEG signal-quality study",
         "Preregistered blinded-target validation design"
+      ],
+      "dependencies": [
+        "PG-PHYS-MET-001"
+      ],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-04",
+        "OBJ-07"
       ]
     },
     {
@@ -260,6 +337,13 @@
         "Audit finding ownership",
         "P0 remediation tracking",
         "Evidence and gate reconciliation"
+      ],
+      "dependencies": [],
+      "level": "Programme",
+      "objectives": [
+        "OBJ-00",
+        "OBJ-08",
+        "OBJ-09"
       ]
     }
   ],
@@ -480,5 +564,265 @@
     "Use existing DingoOS authority, evidence and provenance services after exact source recovery.",
     "Keep protected BIF/GUT-IP material out of this public repository.",
     "Live GitHub Project boards are not created by this JSON seed; UI/API configuration and verification remain open."
+  ],
+  "strategic_objectives": [
+    {
+      "id": "OBJ-00",
+      "title": "Preserve source identity and scientific integrity",
+      "owner_department": "GOV",
+      "success_conditions": [
+        "Every source-bearing claim has an inspectable locator and revision",
+        "Originals remain immutable; derived work is explicitly attributed",
+        "Protected source boundaries are enforced"
+      ]
+    },
+    {
+      "id": "OBJ-01",
+      "title": "Complete the Mathematics Department equation inventory",
+      "owner_department": "MATH",
+      "success_conditions": [
+        "Every enumerated equation has source, symbols, dimensions, assumptions and domain",
+        "Equation-to-derivation and equation-to-code relationships are recorded",
+        "Missing source material remains explicitly unretrieved"
+      ]
+    },
+    {
+      "id": "OBJ-02",
+      "title": "Establish mathematical proof and dimensional verification",
+      "owner_department": "MATH",
+      "success_conditions": [
+        "Dimensional and type checks run on in-scope equations",
+        "Analytical derivations and limiting cases are independently checked",
+        "Counterexamples and failed proof attempts are preserved"
+      ]
+    },
+    {
+      "id": "OBJ-03",
+      "title": "Close Physics equation-to-code lineage",
+      "owner_department": "PHYS",
+      "success_conditions": [
+        "Each selected physical model maps to exact source equations and implementation",
+        "Numerical solutions are compared at identical terminal times and observables",
+        "Solver, discretisation and uncertainty limitations are declared"
+      ]
+    },
+    {
+      "id": "OBJ-04",
+      "title": "Establish physical validation and metrology",
+      "owner_department": "PHYS",
+      "success_conditions": [
+        "Measurands and instruments are identified",
+        "Calibration references and uncertainty budgets are traceable",
+        "Raw observations, controls and repeatability evidence are preserved"
+      ]
+    },
+    {
+      "id": "OBJ-05",
+      "title": "Qualify technology development",
+      "owner_department": "TECH",
+      "success_conditions": [
+        "Frozen requirements and comparable candidates exist",
+        "Prototype results meet declared acceptance criteria within uncertainty",
+        "Safety, reliability and manufacturability constraints are addressed"
+      ]
+    },
+    {
+      "id": "OBJ-06",
+      "title": "Build controlled Mathematical Evolution",
+      "owner_department": "EVOL",
+      "success_conditions": [
+        "Candidate extensions preserve original equations",
+        "Counterexample, proof and independent review are recorded",
+        "Promotion, rejection or inconclusive decisions are versioned"
+      ]
+    },
+    {
+      "id": "OBJ-07",
+      "title": "Make Science Education evidence-based",
+      "owner_department": "EDU",
+      "success_conditions": [
+        "Learning outcomes map to an explicit curriculum or competency framework",
+        "Learner reasoning and independent performance are assessed",
+        "Subjective confidence is not substituted for demonstrated competence"
+      ]
+    },
+    {
+      "id": "OBJ-08",
+      "title": "Integrate departments using existing authoritative services",
+      "owner_department": "GOV",
+      "success_conditions": [
+        "Canonical objects have identified owners",
+        "Cross-department dependencies are source-pinned",
+        "Duplicate registries and ledgers are avoided"
+      ]
+    },
+    {
+      "id": "OBJ-09",
+      "title": "Maintain a curated resource repository",
+      "owner_department": "GOV",
+      "success_conditions": [
+        "Resources have authoritative publisher links, editions and review dates",
+        "Each resource has a departmental use and limitation",
+        "Resources are connected to active objectives and work items"
+      ]
+    }
+  ],
+  "metric_definitions": [
+    {
+      "id": "MET-01",
+      "name": "Active work inventory",
+      "formula": "count(items where status is not Complete or Cancelled)",
+      "grain": "portfolio/department/programme",
+      "interpretation": "Count only; never combine unrelated work sizes into a synthetic completion percentage."
+    },
+    {
+      "id": "MET-02",
+      "name": "Delivery completion",
+      "formula": "completed_items / total_items, reported with numerator, denominator, scope and snapshot date",
+      "grain": "same level and work-type cohort",
+      "interpretation": "Descriptive delivery metric only; not evidence of scientific truth."
+    },
+    {
+      "id": "MET-03",
+      "name": "Blocked workload",
+      "formula": "count(status = Blocked), grouped by age band and blocker category",
+      "grain": "portfolio/department/programme",
+      "interpretation": "Escalate by impact and age; do not imply every blocked item has equal severity."
+    },
+    {
+      "id": "MET-04",
+      "name": "Evidence readiness",
+      "formula": "count(items meeting the next-gate evidence contract) / count(items requiring that gate)",
+      "grain": "gate and claim type",
+      "interpretation": "Do not infer readiness from delivery status or merged pull request."
+    },
+    {
+      "id": "MET-05",
+      "name": "Dependency health",
+      "formula": "count(unresolved dependencies) plus cycle/orphan counts",
+      "grain": "programme and portfolio",
+      "interpretation": "Any dependency cycle or missing parent is a board integrity defect."
+    },
+    {
+      "id": "MET-06",
+      "name": "Review ageing",
+      "formula": "days since last_reviewed, grouped into owner-approved age bands",
+      "grain": "active work item",
+      "interpretation": "Age bands and thresholds must be agreed from observed operating cadence."
+    },
+    {
+      "id": "MET-07",
+      "name": "Research reproducibility",
+      "formula": "count of in-scope runs with source pin, environment, parameters, raw inputs and replay evidence",
+      "grain": "model/experiment",
+      "interpretation": "Report cohort and run denominator; passing a schema test is not replay."
+    },
+    {
+      "id": "MET-08",
+      "name": "Learning outcome attainment",
+      "formula": "learners independently meeting rubric / learners assessed for the stated objective",
+      "grain": "learning objective/cohort",
+      "interpretation": "Report assessment method, cohort size and accessibility limitations."
+    }
+  ],
+  "risk_rules": [
+    {
+      "id": "RR-01",
+      "trigger": "A P0 work item is Blocked",
+      "action": "Escalate to programme owner and department board; record unblock condition."
+    },
+    {
+      "id": "RR-02",
+      "trigger": "A dependency is missing or a cycle is detected",
+      "action": "Fail board validation; do not publish portfolio health snapshot."
+    },
+    {
+      "id": "RR-03",
+      "trigger": "A work item is Complete without evidence references",
+      "action": "Fail work-item validation."
+    },
+    {
+      "id": "RR-04",
+      "trigger": "An evidence state is promoted without its required evidence packet",
+      "action": "Reject promotion and retain prior state."
+    },
+    {
+      "id": "RR-05",
+      "trigger": "A claim is marked Physically validated without calibration, protocol, raw data and uncertainty references",
+      "action": "Reject promotion; flag as unsupported."
+    },
+    {
+      "id": "RR-06",
+      "trigger": "A public issue or artifact would expose protected BIF/IP or private source",
+      "action": "Stop publication; route to owner-approved private handling."
+    }
+  ],
+  "board_view_matrix": [
+    {
+      "name": "Portfolio roadmap",
+      "level": "Portfolio",
+      "layout": "roadmap",
+      "focus": "Objectives, programmes, milestone dates and key decisions"
+    },
+    {
+      "name": "Portfolio health",
+      "level": "Portfolio",
+      "layout": "table",
+      "focus": "Owners, status, risk, next gate, critical dependencies and blockers"
+    },
+    {
+      "name": "Department outcome",
+      "level": "Department",
+      "layout": "table",
+      "focus": "Strategic objectives, programme roll-ups, capability gaps and assurance"
+    },
+    {
+      "name": "Department delivery",
+      "level": "Department",
+      "layout": "board",
+      "focus": "Status, priority, workload and blockers"
+    },
+    {
+      "name": "Programme execution",
+      "level": "Programme",
+      "layout": "board",
+      "focus": "Workstream status, milestones, dependencies and acceptance gates"
+    },
+    {
+      "name": "Workstream queue",
+      "level": "Workstream",
+      "layout": "board",
+      "focus": "Ready, in-progress, review and blocked tasks"
+    },
+    {
+      "name": "Evidence and gate review",
+      "level": "Execution",
+      "layout": "table",
+      "focus": "Evidence status, next gate, missing evidence and reviewer"
+    },
+    {
+      "name": "Critical path",
+      "level": "Portfolio",
+      "layout": "table",
+      "focus": "Blocked high-priority items and dependency descendants"
+    },
+    {
+      "name": "Research reproducibility",
+      "level": "Execution",
+      "layout": "table",
+      "focus": "Run IDs, source pins, environment, raw input hash and replay result"
+    }
+  ],
+  "operating_rules": [
+    "A single canonical issue represents a work item even when it appears in multiple Projects or views.",
+    "Use native issue parent/sub-issue relationships for decomposition; use project membership for visibility.",
+    "Prefer native issue fields for values that must remain consistent across projects; use project fields only for genuinely project-specific metadata.",
+    "Keep the shared project field set below the GitHub 50-field project limit and issue field definitions below the 25-field account-level limit.",
+    "Delivery status and evidence state are separate; built-in issue/PR closing workflows may update delivery status but must never promote evidence state.",
+    "A Complete delivery status requires linked acceptance evidence for that work item; a scientific claim can remain unassessed or inconclusive.",
+    "A physically validated evidence state requires measurement data, protocol, calibration/traceability and uncertainty evidence appropriate to the claim.",
+    "No portfolio metric is published without a defined cohort, numerator, denominator, time window, snapshot date and data source.",
+    "WIP limits and blocker-age thresholds are set only after baseline observation and owner approval; do not invent arbitrary targets.",
+    "Parent-child and dependency graphs must be acyclic; missing references or duplicate identifiers fail validation."
   ]
 }
