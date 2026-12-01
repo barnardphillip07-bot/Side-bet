@@ -73,6 +73,35 @@ function completeKpiFixtures(extra = {}) {
   };
 }
 
+test("evidence verifier accepts public KeyObjects and SPKI PEM trust anchors", () => {
+  const objectPair = keyPair();
+  const pemPair = keyPair();
+  const objectIssuer = createEvidenceIssuer({
+    evaluatorId: "object-key-evaluator", keyId: "object-key",
+    privateKey: objectPair.privateKey
+  });
+  const pemIssuer = createEvidenceIssuer({
+    evaluatorId: "pem-key-evaluator", keyId: "pem-key",
+    privateKey: pemPair.privateKey
+  });
+  const verifier = createEvidenceVerifier({
+    trustedKeys: {
+      "object-key-evaluator": { "object-key": objectPair.publicKey },
+      "pem-key-evaluator": {
+        "pem-key": pemPair.publicKey.export({ type: "spki", format: "pem" })
+      }
+    }
+  });
+  assert.deepEqual(
+    verifier.verify(objectIssuer.issue({ verified: true }), "object-key-evaluator"),
+    { verified: true }
+  );
+  assert.deepEqual(
+    verifier.verify(pemIssuer.issue({ verified: true }), "pem-key-evaluator"),
+    { verified: true }
+  );
+});
+
 test("session preferences reject diagnosis keys and invalid values", () => {
   assert.throws(() => createSessionPreferences({ diagnosis: "dyslexia" }), /GOVERNANCE VIOLATION/);
   assert.throws(() => createSessionPreferences({ speechRate: 9 }), /speechRate/);
@@ -108,7 +137,7 @@ test("raw caller booleans are rejected by the dual-axis bridge", () => {
     derivationAuditResult: { derivationCorrect: true, firstFailedStep: null },
     transferAuditResult: { passed: true, unseenStructuralVariant: true },
     rationaleValidated: true
-  }), /derivationEnvelope/);
+  }), /Missing or malformed signed evidence envelope/);
 });
 
 test("derivation-only evidence cannot demonstrate comprehension", () => {
@@ -178,7 +207,7 @@ test("expired evidence timestamps are rejected", () => {
 
 test("scaffold guard rejects empty forbidden set and literal target leakage", () => {
   assert.throws(() => verifyScaffoldNonLeakage("Think about the inner function", []), /forbidden-expression set/);
-  assert.throws(() => verifyScaffoldNonLeakage("The next term is 3*x^2", ["3*x^2"]), /LEAKAGE/);
+  assert.throws(() => verifyScaffoldNonLeakage("The next term is 3*x^2", ["3*x^2"]), /CONSTRUCT INTEGRITY FAILURE/);
   assert.equal(verifyScaffoldNonLeakage("Identify the inner function first", ["3*x^2"]).passed, true);
 });
 

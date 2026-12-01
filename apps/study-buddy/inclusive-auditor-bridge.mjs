@@ -71,6 +71,7 @@ export function normalizeAccessibleMathInput(rawInput, modality = "typed") {
     .replace(/\bsine\s+of\s+([a-z][a-z0-9]*(?:\s*(?:\^\s*\d+))?)/g, "sin($1)")
     .replace(/\bcosine\s+of\s+([a-z][a-z0-9]*(?:\s*(?:\^\s*\d+))?)/g, "cos($1)")
     .replace(/\s+/g, " ")
+    .replace(/\s*\^\s*/g, "^")
     .replace(/\bd\s*\(/g, "D(");
   return freezeRecord({
     normalized: expr,
