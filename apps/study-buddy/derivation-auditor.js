@@ -71,7 +71,7 @@ function parseRestricted(expression) {
 function equivalent(left, right) {
   const a = parseRestricted(left);
   const b = parseRestricted(right);
-  const difference = simplify(a.clone().subtract(b));
+  const difference = simplify(parse(`(${a.toString()}) - (${b.toString()})`));
   if (difference.isConstantNode && Number(difference.value) === 0) return true;
   return difference.toString() === "0";
 }
