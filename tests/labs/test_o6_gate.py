@@ -29,6 +29,9 @@ def make_protocol(*, calibration_required=True, minimum_units=20):
         primary_metric="paired_loss_improvement",
         metric_unit="loss_units",
         evaluation_unit="learner",
+        generalisation_scope="TARGET_POPULATION",
+        target_population="defined learner population age 10-12 in the specified use setting",
+        sampling_frame_ref="frame://study-buddy/sample-frame-001",
         multiplicity_family="O6-CONFIRMATORY-FAMILY-001",
         delta_min=0.05,
         min_independent_units=minimum_units,
@@ -65,6 +68,9 @@ def make_evidence(
     primary_metric="paired_loss_improvement",
     metric_unit="loss_units",
     evaluation_unit="learner",
+    generalisation_scope="TARGET_POPULATION",
+    target_population="defined learner population age 10-12 in the specified use setting",
+    sampling_frame_ref="frame://study-buddy/sample-frame-001",
 ):
     return O6EvaluationEvidence(
         protocol_id="O6-PROT-001",
@@ -73,6 +79,9 @@ def make_evidence(
         primary_metric=primary_metric,
         metric_unit=metric_unit,
         evaluation_unit=evaluation_unit,
+        generalisation_scope=generalisation_scope,
+        target_population=target_population,
+        sampling_frame_ref=sampling_frame_ref,
         multiplicity_family=multiplicity_family,
         family_confidence_level=family_confidence_level,
         estimate_delta=estimate,
@@ -191,6 +200,9 @@ def test_mismatched_protocol_identity_is_rejected():
         primary_metric=evidence.primary_metric,
         metric_unit=evidence.metric_unit,
         evaluation_unit=evidence.evaluation_unit,
+        generalisation_scope=evidence.generalisation_scope,
+        target_population=evidence.target_population,
+        sampling_frame_ref=evidence.sampling_frame_ref,
         multiplicity_family=evidence.multiplicity_family,
         family_confidence_level=evidence.family_confidence_level,
         estimate_delta=evidence.estimate_delta,
@@ -283,5 +295,58 @@ def test_wrong_multiplicity_family_is_rejected():
 
 def test_wrong_metric_unit_is_rejected():
     evidence = make_evidence(metric_unit="percent")
+    with pytest.raises(O6GateInputError):
+        evaluate_o6(make_protocol(), evidence)
+
+
+def test_wrong_generalisation_scope_is_rejected():
+    evidence = make_evidence(generalisation_scope="FIXED_BENCHMARK")
+    with pytest.raises(O6GateInputError):
+        evaluate_o6(make_protocol(), evidence)
+
+
+def test_wrong_target_population_is_rejected():
+    evidence = make_evidence(target_population="different population")
+    with pytest.raises(O6GateInputError):
+        evaluate_o6(make_protocol(), evidence)
+
+
+def test_wrong_sampling_frame_is_rejected():
+    evidence = make_evidence(sampling_frame_ref="frame://unregistered-frame")
+    with pytest.raises(O6GateInputError):
+        evaluate_o6(make_protocol(), evidence)
+
+
+def test_fixed_benchmark_decision_keeps_scope_explicit():
+    protocol = O6Protocol(
+        protocol_id="O6-PROT-001",
+        candidate_id="candidate-A",
+        baseline_id="baseline-B",
+        primary_metric="paired_loss_improvement",
+        metric_unit="loss_units",
+        evaluation_unit="assessment_item",
+        generalisation_scope="FIXED_BENCHMARK",
+        target_population="fixed assessment bank ASMT-2026-01 only",
+        sampling_frame_ref="manifest://ASMT-2026-01",
+        multiplicity_family="O6-CONFIRMATORY-FAMILY-001",
+        delta_min=0.05,
+        min_independent_units=20,
+    )
+    evidence = make_evidence(
+        evaluation_unit="assessment_item",
+        generalisation_scope="FIXED_BENCHMARK",
+        target_population="fixed assessment bank ASMT-2026-01 only",
+        sampling_frame_ref="manifest://ASMT-2026-01",
+    )
+    decision = evaluate_o6(protocol, evidence)
+    assert decision.status == PASS
+    assert decision.generalisation_scope == "FIXED_BENCHMARK"
+    assert decision.target_population == "fixed assessment bank ASMT-2026-01 only"
+
+
+def test_generalisation_scope_control_must_be_present():
+    controls = make_controls()
+    controls.pop("generalisation_scope")
+    evidence = make_evidence(controls=controls)
     with pytest.raises(O6GateInputError):
         evaluate_o6(make_protocol(), evidence)
