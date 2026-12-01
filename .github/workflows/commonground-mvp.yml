@@ -5,6 +5,7 @@ on:
       - commonground/education-mvp-001
   pull_request:
     paths:
+      - "apps/index.html"
       - "apps/commonground/**"
       - "apps/study-buddy/**"
       - "requirements-test.txt"
@@ -32,5 +33,5 @@ jobs:
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Verify source checksums
         run: |
-          sha256sum apps/commonground/index.html apps/commonground/app.js apps/commonground/app.test.js apps/study-buddy/index.html apps/study-buddy/app.js > commonground-mvp-sha256sums.txt
+          sha256sum apps/index.html apps/commonground/index.html apps/commonground/app.js apps/commonground/app.test.js apps/study-buddy/index.html apps/study-buddy/app.js > commonground-mvp-sha256sums.txt
           sha256sum --check commonground-mvp-sha256sums.txt
