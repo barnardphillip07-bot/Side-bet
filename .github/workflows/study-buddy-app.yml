@@ -36,6 +36,8 @@ jobs:
         run: node --test apps/study-buddy/app.test.js
       - name: Run symbolic derivation auditor tests
         run: node --test apps/study-buddy/derivation-auditor.test.js
+      - name: Run dual-axis inclusive bridge and KPI tests
+        run: node --test apps/study-buddy/inclusive-auditor-bridge.test.mjs
       - name: Run browser end-to-end acceptance tests
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Create and verify SHA-256 integrity manifest
@@ -53,6 +55,9 @@ jobs:
             apps/study-buddy/README.md \
             apps/study-buddy/derivation-auditor.js \
             apps/study-buddy/derivation-auditor.test.js \
+            apps/study-buddy/inclusive-auditor-bridge.mjs \
+            apps/study-buddy/inclusive-auditor-bridge.test.mjs \
+            apps/study-buddy/pr40-kpi-gate.mjs \
             apps/study-buddy/DERIVATION-AUDITOR-README.md \
             apps/study-buddy/INCLUSIVE-LEARNING-PROTOCOL.md \
             apps/study-buddy/package.json \
