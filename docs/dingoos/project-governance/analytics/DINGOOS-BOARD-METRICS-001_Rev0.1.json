@@ -1,0 +1,174 @@
+{
+  "schema_version": "1.0.0",
+  "document_id": "DINGOOS-BOARD-METRICS-001",
+  "revision": "0.1",
+  "status": "PROPOSED",
+  "principle": "Never combine delivery completion, evidence maturity and release approval into one score.",
+  "metrics": [
+    {
+      "id": "DEL-THROUGHPUT",
+      "name": "Delivery throughput",
+      "formula": "count(items meeting delivery acceptance criteria in period)",
+      "unit": "items/period",
+      "requires": [
+        "completed_at",
+        "acceptance_result"
+      ],
+      "interpretation": "Delivery only; does not imply scientific validation."
+    },
+    {
+      "id": "DEL-CYCLE-MEDIAN",
+      "name": "Median cycle time",
+      "formula": "median(completed_at - started_at) for completed items",
+      "unit": "time",
+      "requires": [
+        "started_at",
+        "completed_at"
+      ],
+      "interpretation": "Report sample size and distribution."
+    },
+    {
+      "id": "DEL-WIP",
+      "name": "Work in progress",
+      "formula": "count(delivery_state == IN_PROGRESS)",
+      "unit": "items",
+      "requires": [
+        "delivery_state"
+      ]
+    },
+    {
+      "id": "DEL-BLOCKED-AGE",
+      "name": "Blocked age",
+      "formula": "now - blocked_since for blocked items",
+      "unit": "time",
+      "requires": [
+        "delivery_state",
+        "blocked_since"
+      ],
+      "interpretation": "Show median and oldest blocked age."
+    },
+    {
+      "id": "EVD-COVERAGE",
+      "name": "Evidence coverage",
+      "formula": "items with required evidence / items requiring evidence",
+      "unit": "ratio",
+      "requires": [
+        "evidence_required",
+        "evidence_refs"
+      ],
+      "interpretation": "Denominator is declared scope; missing requirement metadata makes metric UNMEASURED."
+    },
+    {
+      "id": "EVD-REPRO",
+      "name": "Reproducibility pass rate",
+      "formula": "reproducible runs passing declared criteria / reproducibility runs attempted",
+      "unit": "ratio",
+      "requires": [
+        "run_id",
+        "environment_pin",
+        "input_hash",
+        "test_result"
+      ],
+      "interpretation": "Do not equate test execution with physical validation."
+    },
+    {
+      "id": "EVD-INDEPENDENT",
+      "name": "Independent review coverage",
+      "formula": "items with accepted independent review / items requiring independent review",
+      "unit": "ratio",
+      "requires": [
+        "reviewer",
+        "review_result",
+        "independence_required"
+      ],
+      "interpretation": "Producer cannot self-approve independent review."
+    },
+    {
+      "id": "EVD-FRESHNESS",
+      "name": "Evidence freshness",
+      "formula": "now - last_verified_at",
+      "unit": "time",
+      "requires": [
+        "last_verified_at"
+      ],
+      "interpretation": "Show stale threshold and source timestamp."
+    },
+    {
+      "id": "QUAL-GATE",
+      "name": "Gate acceptance coverage",
+      "formula": "accepted gates / gates due",
+      "unit": "ratio",
+      "requires": [
+        "gate_id",
+        "gate_due",
+        "gate_result"
+      ],
+      "interpretation": "Distinguish failed, not assessed, waived and accepted."
+    },
+    {
+      "id": "SCI-EQ-LINEAGE",
+      "name": "Equation lineage completeness",
+      "formula": "equations with source, symbols, units, assumptions, derivation status and implementation/test links / equations in declared inventory",
+      "unit": "ratio",
+      "requires": [
+        "equation_inventory_version",
+        "equation_lineage_fields"
+      ],
+      "interpretation": "Inventory completeness must be independently established."
+    },
+    {
+      "id": "SCI-MODEL-QUAL",
+      "name": "Model qualification completeness",
+      "formula": "required model checks passed / required model checks defined",
+      "unit": "ratio",
+      "requires": [
+        "model_id",
+        "qualification_plan",
+        "check_results"
+      ],
+      "interpretation": "Checks and scope must be frozen before qualification."
+    },
+    {
+      "id": "SCI-EXPERIMENT-COMPLETE",
+      "name": "Experimental evidence completeness",
+      "formula": "experiments with protocol, calibration, raw data, uncertainty, controls and analysis / experiments claimed as evidence",
+      "unit": "ratio",
+      "requires": [
+        "protocol",
+        "calibration",
+        "raw_data",
+        "uncertainty",
+        "controls",
+        "analysis"
+      ],
+      "interpretation": "Simulations are not physical experiments."
+    },
+    {
+      "id": "EDU-OBJECTIVE-COVERAGE",
+      "name": "Learning objective coverage",
+      "formula": "approved objectives mapped to content and assessment / approved objectives in scope",
+      "unit": "ratio",
+      "requires": [
+        "objective_id",
+        "content_map",
+        "assessment_map"
+      ],
+      "interpretation": "Coverage is not learning effectiveness."
+    }
+  ],
+  "display_requirements": [
+    "metric_definition",
+    "numerator",
+    "denominator",
+    "scope_filter",
+    "excluded_records",
+    "source_query",
+    "as_of_timestamp",
+    "data_freshness",
+    "sample_size",
+    "metric_version",
+    "known_caveats"
+  ],
+  "null_policy": "Missing, stale or incomplete inputs produce UNMEASURED or STALE, never an inferred zero or 100%.",
+  "approval_policy": "Metrics remain proposed until data contracts, query reproducibility and independent review pass."
+}
