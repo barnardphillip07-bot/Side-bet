@@ -350,3 +350,12 @@ def test_generalisation_scope_control_must_be_present():
     evidence = make_evidence(controls=controls)
     with pytest.raises(O6GateInputError):
         evaluate_o6(make_protocol(), evidence)
+
+
+def test_hard_constraint_failure_is_not_hidden_by_unadjusted_interval():
+    controls = make_controls({"hard_constraints": FAIL})
+    decision = evaluate_o6(
+        make_protocol(),
+        make_evidence(controls=controls, familywise_adjusted=False),
+    )
+    assert decision.status == FAIL
