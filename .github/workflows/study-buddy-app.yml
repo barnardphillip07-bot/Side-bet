@@ -54,6 +54,7 @@ jobs:
             apps/study-buddy/derivation-auditor.js \
             apps/study-buddy/derivation-auditor.test.js \
             apps/study-buddy/DERIVATION-AUDITOR-README.md \
+            apps/study-buddy/INCLUSIVE-LEARNING-PROTOCOL.md \
             apps/study-buddy/package.json \
             requirements-test.txt \
             .github/workflows/study-buddy-app.yml \
