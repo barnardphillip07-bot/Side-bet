@@ -25,6 +25,9 @@ class StudyBuddyVerticalSliceTests(unittest.TestCase):
     def test_wrong_value_does_not_pass(self):
         self.buddy.start("newton_second_law")
         self.assertFalse(self.buddy.assess("9 N").passed)
+    def test_wrong_value_containing_six_digit_does_not_pass(self):
+        self.buddy.start("newton_second_law")
+        self.assertFalse(self.buddy.assess("16 N").passed)
     def test_level_changes_explanation(self):
         foundation = self.buddy.start("newton_second_law", "foundation").explanation
         advanced = self.buddy.start("newton_second_law", "advanced").explanation
@@ -38,10 +41,12 @@ class StudyBuddyVerticalSliceTests(unittest.TestCase):
         self.buddy.assess("6 N")
         self.assertFalse(self.buddy.approve_progress(False))
         self.assertEqual(self.store.records, [])
-    def test_approved_progress_is_recorded(self):
+    def test_approved_progress_is_recorded_once(self):
         self.buddy.start("newton_second_law", "intermediate")
         self.buddy.assess("6 N")
         self.assertTrue(self.buddy.approve_progress(True))
+        self.assertTrue(self.buddy.approve_progress(True))
+        self.assertEqual(len(self.store.records), 1)
         self.assertEqual(self.store.records[0]["score"], "100")
     def test_cannot_assess_before_start(self):
         with self.assertRaises(RuntimeError): self.buddy.assess("6 N")
