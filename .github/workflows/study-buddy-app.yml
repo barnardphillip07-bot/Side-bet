@@ -39,7 +39,11 @@ jobs:
       - name: Run dual-axis inclusive bridge and KPI tests
         run: node --test apps/study-buddy/inclusive-auditor-bridge.test.mjs
       - name: Run browser end-to-end acceptance tests
+        if: always()
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Generate explicit KPI HOLD/evidence-completeness report
+        if: always()
+        run: node apps/study-buddy/pr40-kpi-report.mjs artifacts/pr40-kpi-report.json
       - name: Create and verify SHA-256 integrity manifest
         if: always()
         run: |
@@ -57,15 +61,18 @@ jobs:
             apps/study-buddy/derivation-auditor.test.js \
             apps/study-buddy/inclusive-auditor-bridge.mjs \
             apps/study-buddy/inclusive-auditor-bridge.test.mjs \
+            apps/study-buddy/evidence-attestation.mjs \
             apps/study-buddy/pr40-kpi-gate.mjs \
+            apps/study-buddy/pr40-kpi-report.mjs \
             apps/study-buddy/DERIVATION-AUDITOR-README.md \
             apps/study-buddy/INCLUSIVE-LEARNING-PROTOCOL.md \
             apps/study-buddy/package.json \
+            artifacts/pr40-kpi-report.json \
             requirements-test.txt \
             .github/workflows/study-buddy-app.yml \
             > study-buddy-sha256sums.txt
           sha256sum --check study-buddy-sha256sums.txt
-      - name: Upload integrity manifest, provenance and dependency record
+      - name: Upload integrity manifest, provenance, KPI report and dependency record
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -74,5 +81,6 @@ jobs:
             study-buddy-sha256sums.txt
             study-buddy-build-provenance.txt
             study-buddy-mathjs-version.json
+            artifacts/pr40-kpi-report.json
           if-no-files-found: error
           retention-days: 90
