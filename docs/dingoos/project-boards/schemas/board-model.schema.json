@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/barnardphillip07-bot/Side-bet/blob/main/docs/dingoos/project-boards/schemas/board-model.schema.json",
+  "title": "DingoOS project board model",
+  "type": "object",
+  "required": [
+    "model_id",
+    "revision",
+    "status",
+    "checked_on",
+    "workspace",
+    "implementation_branch",
+    "base_commit",
+    "hierarchy_levels",
+    "departments",
+    "portfolio",
+    "programme_candidates",
+    "shared_fields",
+    "default_views",
+    "gates",
+    "constraints"
+  ],
+  "properties": {
+    "model_id": {
+      "const": "DINGOOS-PROJECT-BOARD-MODEL-001"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "checked_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "workspace": {
+      "type": "string"
+    },
+    "implementation_branch": {
+      "type": "string"
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "hierarchy_levels": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "level",
+          "name",
+          "purpose"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "departments": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "outcomes"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "MATH",
+              "PHYS",
+              "ENG",
+              "TECH",
+              "EVOL",
+              "EDU",
+              "GOV"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "outcomes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "portfolio": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "programme_candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "parent_department",
+          "title",
+          "status",
+          "first_workstreams"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^PG-[A-Z0-9-]+$"
+          },
+          "parent_department": {
+            "enum": [
+              "MATH",
+              "PHYS",
+              "ENG",
+              "TECH",
+              "EVOL",
+              "EDU",
+              "GOV"
+            ]
+          },
+          "contributing_departments": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "MATH",
+                "PHYS",
+                "ENG",
+                "TECH",
+                "EVOL",
+                "EDU",
+                "GOV"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "linked_audit": {
+            "type": "string"
+          },
+          "first_workstreams": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "shared_fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "single_select",
+              "text",
+              "date"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "default_views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "layout"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "layout": {
+            "enum": [
+              "roadmap",
+              "table",
+              "board"
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "string"
+          },
+          "level_filter": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "Portfolio",
+                "Department",
+                "Programme",
+                "Workstream",
+                "Execution"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gates": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "G0",
+              "G1",
+              "G2",
+              "G3",
+              "G4",
+              "G5",
+              "G6",
+              "G7"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}
