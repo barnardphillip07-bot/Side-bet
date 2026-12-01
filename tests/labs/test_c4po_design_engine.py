@@ -1,4 +1,5 @@
 import pytest
+from dataclasses import replace
 
 from dingoos_labs.c4po_design_engine import (
     ApprovalEvidence, DesignBrief, DesignCandidate, DesignDimension, DesignError,
@@ -101,6 +102,18 @@ def test_evolution_rejects_infeasible_candidate():
     with pytest.raises(DesignError, match="feasible"):
         propose_evolution(spec, baseline, candidate, assess_candidate(spec, candidate),
                           (ExpectedBenefit("x", "maximize", "hypothesis", "test"),))
+
+
+def test_evolution_rejects_tampered_change_set_metadata():
+    spec = brief()
+    baseline = baseline_candidate(spec)
+    candidate = next(c for c in generate_candidates(spec)
+                     if dict(c.decisions)["verification"] == "deterministic")
+    assessment = assess_candidate(spec, candidate)
+    tampered = replace(candidate, changed_dimensions=())
+    benefit = ExpectedBenefit("invalid-proof-detection", "maximize", "hypothesis", "blind test")
+    with pytest.raises(DesignError, match="changed_dimensions"):
+        propose_evolution(spec, baseline, tampered, assessment, (benefit,))
 
 
 class FakeAuthorizationVerifier:
