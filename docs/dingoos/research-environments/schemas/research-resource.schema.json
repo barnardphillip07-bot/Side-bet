@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/barnardphillip07-bot/Side-bet/blob/dingoos/global-tech-research-environments-001/docs/dingoos/research-environments/schemas/research-resource.schema.json",
+  "title": "DingoOS Research Resource",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resource_id",
+    "title",
+    "organisation",
+    "resource_type",
+    "source_url",
+    "source_class",
+    "review_status",
+    "captured_at",
+    "dingoos_mapping"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string",
+      "pattern": "^DGO-RES-[A-Z0-9-]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3
+    },
+    "organisation": {
+      "type": "string",
+      "minLength": 2
+    },
+    "resource_type": {
+      "enum": [
+        "PAPER",
+        "DOCUMENTATION",
+        "OPEN_SOURCE",
+        "DATASET",
+        "STANDARD",
+        "CASE_STUDY",
+        "COURSE",
+        "PRODUCT_TECHNICAL_REFERENCE"
+      ]
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "publication_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revision_or_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_class": {
+      "enum": [
+        "PRIMARY_OFFICIAL",
+        "PEER_REVIEWED",
+        "SECONDARY",
+        "COMMUNITY",
+        "UNVERIFIED"
+      ]
+    },
+    "licence_or_rights": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "claim_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "method_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "data_code_availability": {
+      "enum": [
+        "BOTH",
+        "DATA_ONLY",
+        "CODE_ONLY",
+        "NEITHER",
+        "UNKNOWN"
+      ]
+    },
+    "reproduction_status": {
+      "enum": [
+        "NOT_ATTEMPTED",
+        "IN_PROGRESS",
+        "REPRODUCED",
+        "PARTIALLY_REPRODUCED",
+        "FAILED",
+        "NOT_REPRODUCIBLE"
+      ]
+    },
+    "review_status": {
+      "enum": [
+        "UNREVIEWED",
+        "SOURCE_CHECKED",
+        "TECHNICAL_REVIEWED",
+        "INDEPENDENTLY_REVIEWED",
+        "REJECTED"
+      ]
+    },
+    "dingoos_mapping": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "related_work_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
