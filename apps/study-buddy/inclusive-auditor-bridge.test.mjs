@@ -73,6 +73,35 @@ function completeKpiFixtures(extra = {}) {
   };
 }
 
+test("evidence verifier accepts public KeyObjects and SPKI PEM trust anchors", () => {
+  const objectPair = keyPair();
+  const pemPair = keyPair();
+  const objectIssuer = createEvidenceIssuer({
+    evaluatorId: "object-key-evaluator", keyId: "object-key",
+    privateKey: objectPair.privateKey
+  });
+  const pemIssuer = createEvidenceIssuer({
+    evaluatorId: "pem-key-evaluator", keyId: "pem-key",
+    privateKey: pemPair.privateKey
+  });
+  const verifier = createEvidenceVerifier({
+    trustedKeys: {
+      "object-key-evaluator": { "object-key": objectPair.publicKey },
+      "pem-key-evaluator": {
+        "pem-key": pemPair.publicKey.export({ type: "spki", format: "pem" })
+      }
+    }
+  });
+  assert.deepEqual(
+    verifier.verify(objectIssuer.issue({ verified: true }), "object-key-evaluator"),
+    { verified: true }
+  );
+  assert.deepEqual(
+    verifier.verify(pemIssuer.issue({ verified: true }), "pem-key-evaluator"),
+    { verified: true }
+  );
+});
+
 test("session preferences reject diagnosis keys and invalid values", () => {
   assert.throws(() => createSessionPreferences({ diagnosis: "dyslexia" }), /GOVERNANCE VIOLATION/);
   assert.throws(() => createSessionPreferences({ speechRate: 9 }), /speechRate/);
