@@ -1,0 +1,21 @@
+name: DingoOS O6 acceptance gate tests
+
+on:
+  push:
+    branches:
+      - dingoos/o6-acceptance-gate-001
+
+jobs:
+  o6-policy-tests:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests/labs
