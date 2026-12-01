@@ -37,42 +37,70 @@ export const DERIVATION_LESSONS = {
 
 const ALLOWED_SYMBOLS = new Set(["x", "pi", "e"]);
 const ALLOWED_OPERATORS = new Set(["+", "-", "*", "/", "^"]);
-const ALLOWED_FUNCTIONS = new Set(["sin", "cos", "tan", "exp", "log", "D"]);
+const ALLOWED_FUNCTIONS = new Set(["sin", "cos", "exp", "log", "sqrt", "D"]);
+const ALLOWED_NODE_TYPES = new Set([
+  "OperatorNode",
+  "SymbolNode",
+  "ConstantNode",
+  "ParenthesisNode",
+  "FunctionNode"
+]);
+const MAX_AST_DEPTH = 12;
+const MAX_AST_NODES = 64;
 
 function parseRestricted(expression) {
   if (typeof expression !== "string" || !expression.trim() || expression.length > 500) {
     throw new Error("Enter a non-empty expression of at most 500 characters.");
   }
-  const node = parse(expression);
-  node.traverse((part, path, parent) => {
-    const isAllowedFunctionName = parent?.isFunctionNode && parent.fn === part && ALLOWED_FUNCTIONS.has(part.name);
-    if (part.isSymbolNode && !ALLOWED_SYMBOLS.has(part.name) && !isAllowedFunctionName) {
-      throw new Error("Only the variable x and numeric constants are allowed in this exercise.");
+
+  const root = parse(expression);
+  let nodeCount = 0;
+
+  function visit(node, depth, parent = null) {
+    nodeCount += 1;
+    if (nodeCount > MAX_AST_NODES) {
+      throw new Error("Expression exceeds the 64-node symbolic complexity limit.");
     }
-    if (part.isOperatorNode && !ALLOWED_OPERATORS.has(part.op)) {
+    if (depth > MAX_AST_DEPTH) {
+      throw new Error("Expression exceeds the 12-level symbolic depth limit.");
+    }
+    if (!ALLOWED_NODE_TYPES.has(node.type)) {
+      throw new Error("Unsupported syntax node: " + node.type + ".");
+    }
+
+    if (node.type === "SymbolNode") {
+      const isFunctionIdentifier =
+        parent?.type === "FunctionNode" && parent.fn === node;
+      if (!isFunctionIdentifier && !ALLOWED_SYMBOLS.has(node.name)) {
+        throw new Error("Only the variable x and numeric constants are allowed in this exercise.");
+      }
+    }
+
+    if (node.type === "OperatorNode" && !ALLOWED_OPERATORS.has(node.op)) {
       throw new Error("That operator is outside this exercise's verified scope.");
     }
-    if (part.isFunctionNode) {
-      const functionName = part.fn?.name;
-      if (!ALLOWED_FUNCTIONS.has(functionName)) {
+
+    if (node.type === "FunctionNode") {
+      const functionName = node.fn?.name;
+      if (node.fn?.type !== "SymbolNode" || !ALLOWED_FUNCTIONS.has(functionName)) {
         throw new Error("That function is outside this exercise's verified scope.");
       }
-      if (functionName === "D" && !part.args[0]) {
-        throw new Error("The deferred derivative marker requires an expression.");
+      if (!Array.isArray(node.args) || node.args.length !== 1) {
+        throw new Error("Function " + functionName + " must have exactly one argument.");
       }
     }
-    if (part.isAssignmentNode || part.isAccessorNode || part.isBlockNode ||
-        part.isConditionalNode || part.isIndexNode || part.isArrayNode || part.isObjectNode) {
-      throw new Error("Assignments, accessors and compound expressions are not permitted.");
-    }
-  });
-  return node;
+
+    node.forEach(child => visit(child, depth + 1, node));
+  }
+
+  visit(root, 1);
+  return root;
 }
 
 function equivalent(left, right) {
   const a = parseRestricted(left);
   const b = parseRestricted(right);
-  const difference = simplify(parse(`(${a.toString()}) - (${b.toString()})`));
+  const difference = simplify(parse("(" + a.toString() + ") - (" + b.toString() + ")"));
   if (difference.isConstantNode && Number(difference.value) === 0) return true;
   return difference.toString() === "0";
 }
@@ -85,7 +113,7 @@ function expectedStepExpression(lesson, index) {
   if (index === 0) return lesson.steps[0].expected;
   if (index === 1) {
     const inner = derivativeOfInnerFunction();
-    return `2*x*sin(x^3) + x^2*(${inner})`;
+    return "2*x*sin(x^3) + x^2*(" + inner + ")";
   }
   if (index === 2) {
     const chainExpanded = expectedStepExpression(lesson, 1);
@@ -131,15 +159,32 @@ function diagnoseFailure(lesson, index, expression) {
 }
 
 /**
- * Audits a deliberately bounded, authored differentiation pathway.
- * The CAS establishes symbolic equivalence inside the restricted grammar;
- * the separate rule tag establishes which taught rule the learner claims to use.
- * A passed derivation is not, by itself, evidence of comprehension.
+ * Bounded, authored differentiation pathway only.
+ * The evaluator returns mathematical transition evidence, not proof of comprehension.
  */
 export function auditDerivation({ lessonId = "productChain", submittedSteps = [] } = {}) {
   const lesson = DERIVATION_LESSONS[lessonId];
   if (!lesson) throw new Error("Unknown derivation lesson.");
   if (!Array.isArray(submittedSteps)) throw new Error("submittedSteps must be an array.");
+
+  const expectedStepCount = lesson.steps.length;
+  if (submittedSteps.length !== expectedStepCount) {
+    const firstMismatch = Math.min(submittedSteps.length, expectedStepCount) + 1;
+    return {
+      status: "FIRST_FAILED_STEP_FOUND",
+      derivationCorrect: false,
+      comprehensionDemonstrated: false,
+      passedSteps: [],
+      firstFailedStep: firstMismatch,
+      failureCode: "STEP_COUNT_MISMATCH",
+      expectedStepCount,
+      receivedStepCount: submittedSteps.length,
+      feedback: submittedSteps.length > expectedStepCount
+        ? "The submission contains extra derivation steps. Remove trailing steps and submit exactly the authored three transitions."
+        : "The submission does not contain every required transition. Supply exactly the authored three transitions.",
+      scaffold: "Complete one product-rule transition, one chain-rule transition and one simplification transition."
+    };
+  }
 
   const audit = [];
   for (let index = 0; index < lesson.steps.length; index += 1) {
@@ -154,6 +199,8 @@ export function auditDerivation({ lessonId = "productChain", submittedSteps = []
         passedSteps: audit,
         firstFailedStep: index + 1,
         failureCode: "STEP_NOT_SUBMITTED",
+        expectedStepCount,
+        receivedStepCount: submittedSteps.length,
         feedback: "This step has not been supplied yet. " + diagnosis.feedback,
         scaffold: diagnosis.scaffold,
         explanation: diagnosis.why
@@ -175,6 +222,8 @@ export function auditDerivation({ lessonId = "productChain", submittedSteps = []
         passedSteps: audit,
         firstFailedStep: index + 1,
         failureCode: "EXPRESSION_OUTSIDE_VERIFIED_SCOPE",
+        expectedStepCount,
+        receivedStepCount: submittedSteps.length,
         feedback: "I cannot safely assess this expression in the current symbolic grammar: " + error.message,
         scaffold: expectedStep.scaffold,
         explanation: "The evaluator refuses unsupported syntax rather than guessing."
@@ -189,6 +238,8 @@ export function auditDerivation({ lessonId = "productChain", submittedSteps = []
         passedSteps: audit,
         firstFailedStep: index + 1,
         failureCode: "RULE_TAG_MISMATCH",
+        expectedStepCount,
+        receivedStepCount: submittedSteps.length,
         feedback: "The expression may be equivalent, but the rule label does not match the operation being assessed. Select the rule that justifies this transition.",
         scaffold: expectedStep.scaffold,
         explanation: expectedStep.why
@@ -204,6 +255,8 @@ export function auditDerivation({ lessonId = "productChain", submittedSteps = []
         passedSteps: audit,
         firstFailedStep: index + 1,
         failureCode: diagnosis.code,
+        expectedStepCount,
+        receivedStepCount: submittedSteps.length,
         feedback: diagnosis.feedback,
         scaffold: diagnosis.scaffold,
         explanation: diagnosis.why
@@ -223,6 +276,8 @@ export function auditDerivation({ lessonId = "productChain", submittedSteps = []
     comprehensionDemonstrated: false,
     passedSteps: audit,
     firstFailedStep: null,
+    expectedStepCount,
+    receivedStepCount: submittedSteps.length,
     feedback: "Each submitted transition passed this exercise's symbolic and rule-tag checks. Understanding has not yet been demonstrated; a fresh transfer task and learner rationale are still required."
   };
 }
