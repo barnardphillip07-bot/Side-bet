@@ -36,6 +36,7 @@ _CONTROL_STATUSES = {
 
 REQUIRED_CONTROLS = (
     "protocol_preregistered",
+    "generalisation_scope",
     "baseline_comparability",
     "split_integrity",
     "locked_test_custody",
@@ -74,6 +75,9 @@ class O6Protocol:
     primary_metric: str
     metric_unit: str
     evaluation_unit: str
+    generalisation_scope: str
+    target_population: str
+    sampling_frame_ref: str
     multiplicity_family: str
     delta_min: float
     min_independent_units: int
@@ -88,6 +92,8 @@ class O6Protocol:
             "primary_metric",
             "metric_unit",
             "evaluation_unit",
+            "target_population",
+            "sampling_frame_ref",
             "multiplicity_family",
         )
         for field_name in string_fields:
@@ -95,6 +101,10 @@ class O6Protocol:
             if not isinstance(value, str) or not value.strip():
                 raise O6GateInputError(f"{field_name} must be a non-empty string")
 
+        if self.generalisation_scope not in {"FIXED_BENCHMARK", "TARGET_POPULATION"}:
+            raise O6GateInputError(
+                "generalisation_scope must be FIXED_BENCHMARK or TARGET_POPULATION"
+            )
         if self.candidate_id == self.baseline_id:
             raise O6GateInputError("candidate_id and baseline_id must differ")
         if not _finite_number(self.delta_min) or self.delta_min <= 0:
@@ -163,6 +173,8 @@ class O6EvaluationEvidence:
             "primary_metric",
             "metric_unit",
             "evaluation_unit",
+            "target_population",
+            "sampling_frame_ref",
             "multiplicity_family",
             "confidence_method",
         )
@@ -184,6 +196,10 @@ class O6EvaluationEvidence:
             <= self.upper_confidence_bound
         ):
             raise O6GateInputError("confidence bounds must contain the point estimate")
+        if self.generalisation_scope not in {"FIXED_BENCHMARK", "TARGET_POPULATION"}:
+            raise O6GateInputError(
+                "generalisation_scope must be FIXED_BENCHMARK or TARGET_POPULATION"
+            )
         if not _finite_number(self.family_confidence_level):
             raise O6GateInputError("family_confidence_level must be a finite number")
         if not 0 < self.family_confidence_level < 1:
@@ -213,6 +229,9 @@ class O6Decision:
     protocol_id: str
     candidate_id: str
     baseline_id: str
+    generalisation_scope: str
+    target_population: str
+    sampling_frame_ref: str
 
 
 def _result(
@@ -234,6 +253,9 @@ def _result(
         protocol_id=protocol.protocol_id,
         candidate_id=protocol.candidate_id,
         baseline_id=protocol.baseline_id,
+        generalisation_scope=protocol.generalisation_scope,
+        target_population=protocol.target_population,
+        sampling_frame_ref=protocol.sampling_frame_ref,
     )
 
 
@@ -242,6 +264,14 @@ def evaluate_o6(
     evidence: O6EvaluationEvidence,
 ) -> O6Decision:
     """Evaluate O6 policy without recomputing or authenticating upstream evidence.
+
+    The frozen protocol distinguishes a fixed benchmark from target-population
+    generalisation. A fixed-benchmark result is conditional on that named
+    benchmark and must not be presented as an estimate over unseen learners or
+    items. A target-population claim must define its population and sampling
+    frame; the generalisation_scope and statistical_method controls must attest
+    to an appropriate design, including clustering or crossed learner/item
+    effects where required.
 
     PASS requires all mandatory controls to be PASS (except calibration may be
     NOT_APPLICABLE only when the frozen protocol declares no uncertainty claim),
@@ -259,6 +289,9 @@ def evaluate_o6(
         ("primary_metric", protocol.primary_metric),
         ("metric_unit", protocol.metric_unit),
         ("evaluation_unit", protocol.evaluation_unit),
+        ("generalisation_scope", protocol.generalisation_scope),
+        ("target_population", protocol.target_population),
+        ("sampling_frame_ref", protocol.sampling_frame_ref),
         ("multiplicity_family", protocol.multiplicity_family),
     )
     for field_name, expected in protocol_match:
