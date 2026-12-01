@@ -1,0 +1,18 @@
+name: Study Buddy MVP
+on:
+  push:
+    branches:
+      - study-buddy/poc-vertical-slice-001
+  pull_request:
+    branches:
+      - main
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Study Buddy tests
+        run: PYTHONPATH=src python -m unittest discover -s tests/study_buddy -v
