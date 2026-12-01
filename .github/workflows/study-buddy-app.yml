@@ -51,7 +51,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: study-buddy-integrity-\${{ github.run_id }}
+          name: study-buddy-integrity
           path: |
             study-buddy-sha256sums.txt
             study-buddy-build-provenance.txt
