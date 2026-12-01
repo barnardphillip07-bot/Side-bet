@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import {
+  createEvidenceIssuer,
+  createEvidenceVerifier
+} from "./evidence-attestation.mjs";
 import {
   createSessionPreferences, normalizeAccessibleMathInput, auditAccessibleDerivation,
-  buildDualAxisAssessmentRecord, verifyScaffoldNonLeakage
+  createDualAxisAssessmentBridge, verifyScaffoldNonLeakage
 } from "./inclusive-auditor-bridge.mjs";
 import { evaluatePR40ObjectiveKPIs } from "./pr40-kpi-gate.mjs";
 
@@ -11,6 +16,62 @@ const steps = [
   { rule: "CHAIN_RULE", expression: "2*x*sin(x^3) + x^2*cos(x^3)*3*x^2" },
   { rule: "SIMPLIFY", expression: "2*x*sin(x^3) + 3*x^4*cos(x^3)" }
 ];
+
+function keyPair() {
+  const pair = generateKeyPairSync("ed25519");
+  return { privateKey: pair.privateKey, publicKey: pair.publicKey };
+}
+
+function trustBundle() {
+  const derivation = keyPair();
+  const transfer = keyPair();
+  const rationale = keyPair();
+  const issuers = {
+    derivation: createEvidenceIssuer({
+      evaluatorId: "derivation-auditor-v1", keyId: "test-derivation", privateKey: derivation.privateKey
+    }),
+    transfer: createEvidenceIssuer({
+      evaluatorId: "transfer-evaluator-v1", keyId: "test-transfer", privateKey: transfer.privateKey
+    }),
+    rationale: createEvidenceIssuer({
+      evaluatorId: "rationale-evaluator-v1", keyId: "test-rationale", privateKey: rationale.privateKey
+    })
+  };
+  const verifier = createEvidenceVerifier({
+    trustedKeys: {
+      "derivation-auditor-v1": { "test-derivation": derivation.publicKey },
+      "transfer-evaluator-v1": { "test-transfer": transfer.publicKey },
+      "rationale-evaluator-v1": { "test-rationale": rationale.publicKey }
+    }
+  });
+  return { issuers, verifier };
+}
+
+function completePrivacySamples() {
+  return {
+    runtimeStateSamples: [{ eventType: "SESSION_PREFERENCE_SAMPLE", readAloud: true, reducedMotion: true }],
+    logSamples: [{ eventType: "ASSESSMENT_COMPLETED", result: "PASS" }],
+    provenanceSamples: [{ artifactId: "KPI-TEST-1", sha256: "a".repeat(64), status: "PASS" }]
+  };
+}
+
+function completeKpiFixtures(extra = {}) {
+  return {
+    adversarialInvalidDerivations: [{ comprehensionStatus: "NOT_YET_DEMONSTRATED" }],
+    transcriptionVariantRecords: [{ constructEvidence: { derivationVerified: true } }],
+    scaffoldHintsTested: [{
+      hint: "Identify the inner function",
+      forbiddenExpressions: ["3*x^2"]
+    }],
+    transferTestRecords: [{
+      comprehensionStatus: "COMPREHENSION_DEMONSTRATED",
+      transferVerified: true,
+      rationaleVerified: true
+    }],
+    ...completePrivacySamples(),
+    ...extra
+  };
+}
 
 test("session preferences reject diagnosis keys and invalid values", () => {
   assert.throws(() => createSessionPreferences({ diagnosis: "dyslexia" }), /GOVERNANCE VIOLATION/);
@@ -38,28 +99,81 @@ test("typed, chunked and speech-transcript inputs use the same construct evaluat
   assert.equal(speech.derivationCorrect, typed.derivationCorrect);
 });
 
-test("dual axes remain separate and correct derivation alone is not comprehension", () => {
-  const prefs = createSessionPreferences({ stepChunking: true, responseModality: "typed" });
-  const derivation = auditAccessibleDerivation({ submittedSteps: steps, modality: "typed" });
-  const record = buildDualAxisAssessmentRecord({ constructId: "CALC-PRODUCT-CHAIN-01", sessionPrefs: prefs, derivationAuditResult: derivation });
-  assert.equal(record.accessAxis.stepChunkingActive, true);
-  assert.equal(record.constructAxis.derivationVerified, true);
-  assert.equal(record.comprehensionStatus, "NOT_YET_DEMONSTRATED");
-  const mastered = buildDualAxisAssessmentRecord({
-    constructId: "CALC-PRODUCT-CHAIN-01", sessionPrefs: prefs, derivationAuditResult: derivation,
-    transferAuditResult: { passed: true, unseenStructuralVariant: true }, rationaleValidated: true
-  });
-  assert.equal(mastered.comprehensionStatus, "COMPREHENSION_DEMONSTRATED");
+test("raw caller booleans are rejected by the dual-axis bridge", () => {
+  const { verifier } = trustBundle();
+  const bridge = createDualAxisAssessmentBridge({ evidenceVerifier: verifier });
+  assert.throws(() => bridge.buildDualAxisAssessmentRecord({
+    constructId: "C1",
+    sessionPrefs: createSessionPreferences(),
+    derivationAuditResult: { derivationCorrect: true, firstFailedStep: null },
+    transferAuditResult: { passed: true, unseenStructuralVariant: true },
+    rationaleValidated: true
+  }), /derivationEnvelope/);
 });
 
-test("transfer must be unseen and rationale must pass", () => {
-  const prefs = createSessionPreferences();
+test("derivation-only evidence cannot demonstrate comprehension", () => {
+  const { issuers, verifier } = trustBundle();
+  const bridge = createDualAxisAssessmentBridge({ evidenceVerifier: verifier });
+  const prefs = createSessionPreferences({ stepChunking: true });
   const derivation = auditAccessibleDerivation({ submittedSteps: steps });
-  const record = buildDualAxisAssessmentRecord({
-    constructId: "C1", sessionPrefs: prefs, derivationAuditResult: derivation,
-    transferAuditResult: { passed: true, unseenStructuralVariant: false }, rationaleValidated: true
+  const record = bridge.buildDualAxisAssessmentRecord({
+    constructId: "CALC-PRODUCT-CHAIN-01",
+    sessionPrefs: prefs,
+    derivationEnvelope: issuers.derivation.issue(derivation)
   });
-  assert.equal(record.comprehensionStatus, "NOT_YET_DEMONSTRATED");
+  assert.equal(record.accessAxis.stepChunkingActive, true);
+  assert.equal(record.constructAxis.derivationVerified, true);
+  assert.equal(record.comprehensionStatus, "INSUFFICIENT_EVIDENCE");
+});
+
+test("signed derivation, unseen transfer and rationale are all required", () => {
+  const { issuers, verifier } = trustBundle();
+  const bridge = createDualAxisAssessmentBridge({ evidenceVerifier: verifier });
+  const record = bridge.buildDualAxisAssessmentRecord({
+    constructId: "CALC-PRODUCT-CHAIN-01",
+    sessionPrefs: createSessionPreferences(),
+    derivationEnvelope: issuers.derivation.issue(auditAccessibleDerivation({ submittedSteps: steps })),
+    transferEnvelope: issuers.transfer.issue({
+      passed: true, unseenStructuralVariant: true, transferTaskId: "TRANSFER-TEST-01"
+    }),
+    rationaleEnvelope: issuers.rationale.issue({ passed: true, rubricId: "RATIONALE-RUBRIC-01" })
+  });
+  assert.equal(record.comprehensionStatus, "COMPREHENSION_DEMONSTRATED");
+});
+
+test("tampered, untrusted and replayed evidence is rejected", () => {
+  const { issuers, verifier } = trustBundle();
+  const bridge = createDualAxisAssessmentBridge({ evidenceVerifier: verifier });
+  const prefs = createSessionPreferences();
+  const valid = issuers.derivation.issue(auditAccessibleDerivation({ submittedSteps: steps }));
+  assert.throws(() => bridge.buildDualAxisAssessmentRecord({
+    constructId: "C1", sessionPrefs: prefs,
+    derivationEnvelope: { ...valid, payload: { ...valid.payload, derivationCorrect: false } }
+  }), /digest mismatch/);
+  assert.throws(() => bridge.buildDualAxisAssessmentRecord({
+    constructId: "C1", sessionPrefs: prefs,
+    derivationEnvelope: { ...valid, evaluatorId: "attacker-controlled-evaluator" }
+  }), /Unexpected evidence evaluator/);
+
+  const oneUse = issuers.derivation.issue(auditAccessibleDerivation({ submittedSteps: steps }));
+  bridge.buildDualAxisAssessmentRecord({ constructId: "C1", sessionPrefs: prefs, derivationEnvelope: oneUse });
+  assert.throws(() => bridge.buildDualAxisAssessmentRecord({
+    constructId: "C1", sessionPrefs: prefs, derivationEnvelope: oneUse
+  }), /replay detected/);
+});
+
+test("expired evidence timestamps are rejected", () => {
+  const pair = keyPair();
+  const issuer = createEvidenceIssuer({
+    evaluatorId: "derivation-auditor-v1", keyId: "stale-key", privateKey: pair.privateKey
+  });
+  const verifier = createEvidenceVerifier({
+    trustedKeys: { "derivation-auditor-v1": { "stale-key": pair.publicKey } },
+    maxAgeMs: 1,
+    now: () => Date.now()
+  });
+  const stale = issuer.issue({ derivationCorrect: true }, { timestamp: "2020-01-01T00:00:00.000Z" });
+  assert.throws(() => verifier.verify(stale, "derivation-auditor-v1"), /timestamp/);
 });
 
 test("scaffold guard rejects empty forbidden set and literal target leakage", () => {
@@ -68,34 +182,61 @@ test("scaffold guard rejects empty forbidden set and literal target leakage", ()
   assert.equal(verifyScaffoldNonLeakage("Identify the inner function first", ["3*x^2"]).passed, true);
 });
 
-test("KPI evaluator refuses empty evidence and requires transfer plus privacy gate", () => {
-  assert.throws(() => evaluatePR40ObjectiveKPIs({}), /must contain at least one/);
-  const result = evaluatePR40ObjectiveKPIs({
-    adversarialInvalidDerivations: [{ comprehensionStatus: "NOT_YET_DEMONSTRATED" }],
-    transcriptionVariantRecords: [{ constructEvidence: { derivationVerified: true } }],
-    scaffoldHintsTested: [{ hint: "Identify the inner function", forbiddenExpressions: ["3*x^2"] }],
-    transferTestRecords: [{ comprehensionStatus: "COMPREHENSION_DEMONSTRATED", transferVerified: true, rationaleVerified: true }],
-    runtimeStateSamples: [{ readAloud: true }],
+test("privacy KPI returns INSUFFICIENT_EVIDENCE when any privacy sample is empty", () => {
+  const result = evaluatePR40ObjectiveKPIs(completeKpiFixtures({
     logSamples: [],
     provenanceSamples: []
-  });
+  }));
+  assert.equal(result.privacyGate.status, "INSUFFICIENT_EVIDENCE");
+  assert.equal(result.readyForIndependentReview, false);
+  assert.equal(result.gateDisposition, "HOLD");
+  assert.deepEqual(result.missingEvidence, ["logSamples", "provenanceSamples"]);
+});
+
+test("privacy KPI rejects unknown and disallowed properties", () => {
+  const result = evaluatePR40ObjectiveKPIs(completeKpiFixtures({
+    runtimeStateSamples: [{ eventType: "SESSION_PREFERENCE_SAMPLE", learnerDiagnosis: "unknown" }]
+  }));
+  assert.equal(result.privacyGate.status, "FAILED_VIOLATION");
+  assert.equal(result.privacyGate.passed, false);
+  assert.equal(result.readyForIndependentReview, false);
+});
+
+test("KPI evaluator calculates rates only from complete, non-empty evidence", () => {
+  const result = evaluatePR40ObjectiveKPIs(completeKpiFixtures());
+  assert.equal(result.metrics.constructIntegrityRate, 1);
+  assert.equal(result.metrics.transcriptionFairnessRate, 1);
+  assert.equal(result.metrics.nonLeakageRate, 1);
+  assert.equal(result.metrics.transferQualificationRate, 1);
   assert.equal(result.readyForIndependentReview, true);
   assert.equal(result.releaseGateCleared, false);
-  const privacyFailure = evaluatePR40ObjectiveKPIs({
-    adversarialInvalidDerivations: [{ comprehensionStatus: "NOT_YET_DEMONSTRATED" }],
-    transcriptionVariantRecords: [{ constructEvidence: { derivationVerified: true } }],
-    scaffoldHintsTested: [{ hint: "Identify the inner function", forbiddenExpressions: ["3*x^2"] }],
-    transferTestRecords: [{ comprehensionStatus: "COMPREHENSION_DEMONSTRATED", transferVerified: true, rationaleVerified: true }],
-    runtimeStateSamples: [{ learnerDiagnosis: "unknown" }]
-  });
-  assert.equal(privacyFailure.privacyGate.passed, false);
-  assert.equal(privacyFailure.readyForIndependentReview, false);
+  assert.deepEqual(result.missingEvidence, []);
+});
+
+test("missing KPI test arrays are recorded as HOLD with null rates", () => {
+  const result = evaluatePR40ObjectiveKPIs({});
+  assert.equal(result.metrics.constructIntegrityRate, null);
+  assert.equal(result.readyForIndependentReview, false);
+  assert.equal(result.gateDisposition, "HOLD");
+  assert.ok(result.missingEvidence.includes("adversarialInvalidDerivations"));
 });
 
 test("invalid derivation cannot be upgraded by accessibility metadata", () => {
-  const prefs = createSessionPreferences({ responseModality: "speech-transcript" });
-  const invalid = auditAccessibleDerivation({ submittedSteps: [{ rule: "PRODUCT_RULE", expression: "2*x*sin(x^3)" }], modality: "speech-transcript" });
-  const record = buildDualAxisAssessmentRecord({ constructId: "C1", sessionPrefs: prefs, derivationAuditResult: invalid, transferAuditResult: { passed: true, unseenStructuralVariant: true }, rationaleValidated: true });
+  const { issuers, verifier } = trustBundle();
+  const bridge = createDualAxisAssessmentBridge({ evidenceVerifier: verifier });
+  const invalid = auditAccessibleDerivation({
+    submittedSteps: [{ rule: "PRODUCT_RULE", expression: "2*x*sin(x^3)" }],
+    modality: "speech-transcript"
+  });
+  const record = bridge.buildDualAxisAssessmentRecord({
+    constructId: "C1",
+    sessionPrefs: createSessionPreferences({ responseModality: "speech-transcript" }),
+    derivationEnvelope: issuers.derivation.issue(invalid),
+    transferEnvelope: issuers.transfer.issue({
+      passed: true, unseenStructuralVariant: true, transferTaskId: "TRANSFER-TEST-02"
+    }),
+    rationaleEnvelope: issuers.rationale.issue({ passed: true, rubricId: "RATIONALE-RUBRIC-01" })
+  });
   assert.equal(record.constructAxis.derivationVerified, false);
   assert.notEqual(record.comprehensionStatus, "COMPREHENSION_DEMONSTRATED");
 });
