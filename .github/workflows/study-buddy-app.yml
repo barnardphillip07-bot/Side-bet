@@ -43,20 +43,20 @@ jobs:
         run: |
           printf 'commit=' > study-buddy-build-provenance.txt
           git rev-parse HEAD >> study-buddy-build-provenance.txt
-          printf 'workflow_run=%s\\n' "$GITHUB_RUN_ID" >> study-buddy-build-provenance.txt
+          printf 'workflow_run=%s\n' "$GITHUB_RUN_ID" >> study-buddy-build-provenance.txt
           npm ls mathjs --json > study-buddy-mathjs-version.json || true
-          sha256sum \\
-            apps/study-buddy/index.html \\
-            apps/study-buddy/app.js \\
-            apps/study-buddy/app.test.js \\
-            apps/study-buddy/test_browser.py \\
-            apps/study-buddy/README.md \\
-            apps/study-buddy/derivation-auditor.js \\
-            apps/study-buddy/derivation-auditor.test.js \\
-            apps/study-buddy/DERIVATION-AUDITOR-README.md \\
-            apps/study-buddy/package.json \\
-            requirements-test.txt \\
-            .github/workflows/study-buddy-app.yml \\
+          sha256sum \
+            apps/study-buddy/index.html \
+            apps/study-buddy/app.js \
+            apps/study-buddy/app.test.js \
+            apps/study-buddy/test_browser.py \
+            apps/study-buddy/README.md \
+            apps/study-buddy/derivation-auditor.js \
+            apps/study-buddy/derivation-auditor.test.js \
+            apps/study-buddy/DERIVATION-AUDITOR-README.md \
+            apps/study-buddy/package.json \
+            requirements-test.txt \
+            .github/workflows/study-buddy-app.yml \
             > study-buddy-sha256sums.txt
           sha256sum --check study-buddy-sha256sums.txt
       - name: Upload integrity manifest, provenance and dependency record
