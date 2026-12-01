@@ -96,8 +96,18 @@ export function createEvidenceVerifier({
     if (!keys || typeof keys !== "object" || Array.isArray(keys)) {
       throw new TypeError("Trusted keys for " + evaluatorId + " must be an object.");
     }
-    for (const [keyId, pem] of Object.entries(keys)) {
-      publicKeys.set(evaluatorId + ":" + keyId, createPublicKey(pem));
+    for (const [keyId, keyMaterial] of Object.entries(keys)) {
+      // A trusted public KeyObject is already parsed; createPublicKey() rejects
+      // it because that API expects private key material. Accept public KeyObjects
+      // directly and parse PEM/DER material normally.
+      const publicKey =
+        keyMaterial && typeof keyMaterial === "object" && keyMaterial.type === "public"
+          ? keyMaterial
+          : createPublicKey(keyMaterial);
+      if (publicKey.type !== "public") {
+        throw new TypeError("Trusted evaluator key must resolve to a public key.");
+      }
+      publicKeys.set(evaluatorId + ":" + keyId, publicKey);
     }
   }
   const consumed = new Set();
