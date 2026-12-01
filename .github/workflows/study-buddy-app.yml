@@ -1,0 +1,19 @@
+name: Study Buddy browser POC tests
+on:
+  push:
+    branches:
+      - study-buddy/working-poc-app-001
+  pull_request:
+    paths:
+      - "apps/study-buddy/**"
+      - ".github/workflows/study-buddy-app.yml"
+jobs:
+  study-buddy-app-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run Study Buddy POC tests
+        run: node --test apps/study-buddy/app.test.js
