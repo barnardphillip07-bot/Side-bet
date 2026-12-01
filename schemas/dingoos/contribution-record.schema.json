@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DingoOS Contribution Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contribution_id",
+    "title",
+    "domain",
+    "claim_type",
+    "evidence_class",
+    "status",
+    "source_refs",
+    "dependencies",
+    "falsification_conditions",
+    "verification_gate_refs",
+    "downstream_reuse_refs",
+    "revision"
+  ],
+  "properties": {
+    "contribution_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "enum": [
+        "mathematics",
+        "physics",
+        "physics_lab",
+        "technology_lab",
+        "engineering",
+        "research",
+        "c4po",
+        "study_buddy",
+        "education",
+        "ngh",
+        "zpe",
+        "governance",
+        "other"
+      ]
+    },
+    "claim_type": {
+      "enum": [
+        "original",
+        "established",
+        "derived",
+        "proposed",
+        "assumed",
+        "software",
+        "dataset",
+        "experiment",
+        "educational_resource",
+        "decision"
+      ]
+    },
+    "evidence_class": {
+      "enum": [
+        "historical_raw",
+        "source_linked",
+        "simulated",
+        "observed",
+        "reproduced",
+        "experimentally_supported",
+        "not_applicable"
+      ]
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "source_linked",
+        "automated_checks",
+        "independent_challenge",
+        "human_review",
+        "accepted_in_scope",
+        "reused",
+        "rejected",
+        "superseded",
+        "withdrawn",
+        "falsified"
+      ]
+    },
+    "contributor": {
+      "type": "string"
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "content_hashes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "uniqueItems": true
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_id",
+          "relation"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "blocks",
+              "requires_evidence",
+              "derived_from",
+              "supports",
+              "contradicts",
+              "contextual"
+            ]
+          }
+        }
+      }
+    },
+    "falsification_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "verification_gate_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "downstream_reuse_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validity_domain": {
+      "type": "string"
+    },
+    "supersedes": {
+      "type": "string"
+    }
+  }
+}
