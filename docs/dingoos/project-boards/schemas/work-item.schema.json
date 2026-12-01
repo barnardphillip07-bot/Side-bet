@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/barnardphillip07-bot/Side-bet/blob/main/docs/dingoos/project-boards/schemas/work-item.schema.json",
   "title": "DingoOS canonical project work item",
   "type": "object",
   "required": [
@@ -10,6 +9,7 @@
     "level",
     "department",
     "programme_id",
+    "parent_id",
     "status",
     "priority",
     "evidence_status",
@@ -20,7 +20,11 @@
     "acceptance_criteria",
     "dependencies",
     "source_refs",
-    "limitations"
+    "evidence_refs",
+    "risk",
+    "blocker",
+    "limitations",
+    "last_reviewed"
   ],
   "properties": {
     "work_item_id": {
@@ -162,7 +166,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^(WI|PG|DEPT|RES)-[A-Z0-9-]+$"
+        "pattern": "^(WI|PG)-[A-Z0-9-]+$"
       },
       "uniqueItems": true
     },
@@ -226,6 +230,9 @@
         ]
       },
       "then": {
+        "required": [
+          "blocker"
+        ],
         "properties": {
           "blocker": {
             "type": "string",
@@ -246,6 +253,9 @@
         ]
       },
       "then": {
+        "required": [
+          "evidence_refs"
+        ],
         "properties": {
           "evidence_refs": {
             "type": "array",
