@@ -1,0 +1,43 @@
+name: DingoOS EIS-002 pilot tests
+
+on:
+  push:
+    branches:
+      - dingoos/eis-002-verification-mastery-dag-001
+    paths:
+      - "src/dingoos_eis/**"
+      - "tests/dingoos_eis/**"
+      - "schemas/dingoos/**"
+      - ".github/workflows/eis-002.yml"
+  pull_request:
+    paths:
+      - "src/dingoos_eis/**"
+      - "tests/dingoos_eis/**"
+      - "schemas/dingoos/**"
+
+permissions:
+  contents: read
+
+jobs:
+  eis-pilot:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic unit tests
+        run: python -m unittest discover -s tests/dingoos_eis -v
+      - name: Validate JSON schemas
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in Path("schemas/dingoos").glob("*.schema.json"):
+              json.loads(path.read_text(encoding="utf-8"))
+              print("JSON syntax PASS:", path)
+          PY
