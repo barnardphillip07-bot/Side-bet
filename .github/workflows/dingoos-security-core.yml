@@ -1,0 +1,40 @@
+name: DingoOS defensive security core tests
+on:
+  push:
+    branches:
+      - dingoos/security-core-prototype-001
+  pull_request:
+    paths:
+      - "security-core/**"
+      - ".github/workflows/dingoos-security-core.yml"
+permissions:
+  contents: read
+jobs:
+  defensive-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run defensive policy and decoy-safety tests
+        run: python -m unittest discover -s security-core -p 'test_*.py' -v
+      - name: Compile-check prototype
+        run: python -m py_compile security-core/security_core.py security-core/test_security_core.py
+      - name: Generate public-safe provenance manifest
+        if: always()
+        run: |
+          mkdir -p artifacts/security-core
+          printf 'commit=' > artifacts/security-core/provenance.txt
+          git rev-parse HEAD >> artifacts/security-core/provenance.txt
+          sha256sum security-core/security_core.py security-core/test_security_core.py security-core/DINGOOS-SEC-CORE-001.md security-core/DINGOOS-SEC-EDU-001.md .github/workflows/dingoos-security-core.yml > artifacts/security-core/sha256sums.txt
+          sha256sum --check artifacts/security-core/sha256sums.txt
+      - name: Upload security core test provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dingoos-security-core-provenance
+          path: artifacts/security-core/
+          if-no-files-found: error
+          retention-days: 90
