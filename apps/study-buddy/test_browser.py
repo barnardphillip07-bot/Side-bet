@@ -95,8 +95,9 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.answer("5", "m/s²")
         self.page.get_by_role("button", name="Check my answer").click()
         self.page.get_by_role("button", name="Finish session").click()
-        self.assertEqual(self.page.locator("#final-score").inner_text(), "0 / 2 first-try checks")
+        self.assertEqual(self.page.locator("#final-score").inner_text(), "1 / 2 first-try checks")
         self.assertIn("1 of 2 questions were eventually solved correctly", self.page.locator("#final-feedback").inner_text())
+        self.assertIn("1 were completed after viewing a worked solution", self.page.locator("#final-feedback").inner_text())
 
     def test_approved_export_and_session_consent_reset(self):
         self.complete_newton()

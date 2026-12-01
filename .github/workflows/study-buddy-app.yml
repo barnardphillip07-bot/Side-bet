@@ -31,3 +31,29 @@ jobs:
         run: node --test apps/study-buddy/app.test.js
       - name: Run browser end-to-end acceptance tests
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Create and verify SHA-256 integrity manifest
+        if: always()
+        run: |
+          printf 'commit=' > study-buddy-build-provenance.txt
+          git rev-parse HEAD >> study-buddy-build-provenance.txt
+          printf 'workflow_run=%s\n' "$GITHUB_RUN_ID" >> study-buddy-build-provenance.txt
+          sha256sum \
+            apps/study-buddy/index.html \
+            apps/study-buddy/app.js \
+            apps/study-buddy/app.test.js \
+            apps/study-buddy/test_browser.py \
+            apps/study-buddy/README.md \
+            requirements-test.txt \
+            .github/workflows/study-buddy-app.yml \
+            > study-buddy-sha256sums.txt
+          sha256sum --check study-buddy-sha256sums.txt
+      - name: Upload integrity manifest and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-buddy-integrity-\${{ github.run_id }}
+          path: |
+            study-buddy-sha256sums.txt
+            study-buddy-build-provenance.txt
+          if-no-files-found: error
+          retention-days: 90
