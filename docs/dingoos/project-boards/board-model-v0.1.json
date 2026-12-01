@@ -1,0 +1,484 @@
+{
+  "model_id": "DINGOOS-PROJECT-BOARD-MODEL-001",
+  "revision": "0.1",
+  "status": "PROPOSED_SEED_CONFIGURATION_NOT_LIVE",
+  "checked_on": "2026-12-01",
+  "workspace": "barnardphillip07-bot/Side-bet",
+  "implementation_branch": "dingoos/dept-audit-resource-catalogue-001",
+  "base_commit": "fd89cf994d10e541be2cdbdb64cf50854a6575ad",
+  "hierarchy_levels": [
+    {
+      "level": 0,
+      "name": "Portfolio",
+      "purpose": "Strategic outcomes, cross-department priorities, portfolio risk and major decisions."
+    },
+    {
+      "level": 1,
+      "name": "Department",
+      "purpose": "Department-owned capability, audit remediation, people/resources and assurance."
+    },
+    {
+      "level": 2,
+      "name": "Programme",
+      "purpose": "Bounded objective with accountable owner, scope, milestones and acceptance."
+    },
+    {
+      "level": 3,
+      "name": "Workstream",
+      "purpose": "Coherent technical or evidence stream within a programme."
+    },
+    {
+      "level": 4,
+      "name": "Execution",
+      "purpose": "Atomic task, experiment, test, decision, risk, evidence or pull request."
+    }
+  ],
+  "departments": [
+    {
+      "id": "MATH",
+      "name": "Mathematics",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Recover original equation inventory",
+        "Complete definitions, dimensions, units and derivations",
+        "Independent mathematical verification"
+      ]
+    },
+    {
+      "id": "PHYS",
+      "name": "Physics",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Resolve physics equation-to-code lineage",
+        "Qualify physical predictions and experiments",
+        "Establish measurement and uncertainty evidence"
+      ]
+    },
+    {
+      "id": "ENG",
+      "name": "Engineering and Computational Science",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Numerical solution verification",
+        "Solver, discretisation and reproducibility assurance"
+      ]
+    },
+    {
+      "id": "TECH",
+      "name": "Technology",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Requirements-led technology design",
+        "Prototype, safety, reliability and manufacturability qualification"
+      ]
+    },
+    {
+      "id": "EVOL",
+      "name": "Mathematical Evolution",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Develop candidate derivations",
+        "Run adversarial challenge and controlled promotion/rejection"
+      ]
+    },
+    {
+      "id": "EDU",
+      "name": "Science Education",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Curriculum-aligned learning sequences",
+        "Independent assessment of scientific and mathematical competence"
+      ]
+    },
+    {
+      "id": "GOV",
+      "name": "Shared Governance and Platform",
+      "status": "PROPOSED",
+      "outcomes": [
+        "Preserve source/provenance identity",
+        "Maintain canonical work-item and evidence interfaces"
+      ]
+    }
+  ],
+  "portfolio": {
+    "id": "PB-L0-DINGOOS-001",
+    "title": "DingoOS Whole-System Development Portfolio",
+    "status": "PROPOSED"
+  },
+  "programme_candidates": [
+    {
+      "id": "PG-MFR-001",
+      "parent_department": "MATH",
+      "title": "Mathematical Foundations Recovery",
+      "status": "PROPOSED",
+      "linked_audit": "DINGOOS-DEPT-AUDIT-001",
+      "first_workstreams": [
+        "Original equation recovery",
+        "Symbol/dimension/unit completion",
+        "Derivation and independent challenge"
+      ]
+    },
+    {
+      "id": "PG-AC-KERNEL-003",
+      "parent_department": "MATH",
+      "contributing_departments": [
+        "PHYS",
+        "ENG",
+        "EVOL"
+      ],
+      "title": "AC-KERNEL-003 — Ambient Coherence Mathematics",
+      "status": "PROPOSED",
+      "first_workstreams": [
+        "Original four-equation source pins",
+        "Phase-current and alpha dimensional closure",
+        "Falsifiable computational and physical tests"
+      ]
+    },
+    {
+      "id": "PG-PHYS-LINEAGE-001",
+      "parent_department": "PHYS",
+      "contributing_departments": [
+        "MATH",
+        "ENG"
+      ],
+      "title": "Physics Equation-to-Code Lineage",
+      "status": "PROPOSED",
+      "first_workstreams": [
+        "DNG-MECH-OSC-001 recovery",
+        "Four PDE source-definition recovery",
+        "Model-to-code and test traceability"
+      ]
+    },
+    {
+      "id": "PG-PHYS-MET-001",
+      "parent_department": "PHYS",
+      "contributing_departments": [
+        "ENG",
+        "TECH"
+      ],
+      "title": "Physics Metrology and Validation",
+      "status": "PROPOSED",
+      "first_workstreams": [
+        "Instrument/measurand inventory",
+        "Calibration and uncertainty chain",
+        "Controlled experiments and replication"
+      ]
+    },
+    {
+      "id": "PG-SW-ZPE-01",
+      "parent_department": "TECH",
+      "contributing_departments": [
+        "PHYS",
+        "ENG",
+        "MATH"
+      ],
+      "title": "SW-ZPE-01 Electromechanical Prototype",
+      "status": "SEPARATE_CONTROLLED_PROGRAMME",
+      "first_workstreams": [
+        "Model and source reconciliation",
+        "P0/P1 measurement gates",
+        "Prototype and net-energy qualification"
+      ]
+    },
+    {
+      "id": "PG-NGH-001",
+      "parent_department": "TECH",
+      "contributing_departments": [
+        "PHYS",
+        "ENG",
+        "MATH"
+      ],
+      "title": "NGH-001 Nano-Glass Holographic Technology",
+      "status": "PROPOSED",
+      "first_workstreams": [
+        "Prior-art and requirements",
+        "Optical material and waveguide model",
+        "Coupon and optical measurement plan"
+      ]
+    },
+    {
+      "id": "PG-MATH-EVOL-001",
+      "parent_department": "EVOL",
+      "contributing_departments": [
+        "MATH",
+        "PHYS",
+        "ENG"
+      ],
+      "title": "Mathematical Evolution and Challenge",
+      "status": "PROPOSED",
+      "first_workstreams": [
+        "Candidate-extension intake",
+        "Counterexample and proof review",
+        "Controlled promotion or rejection"
+      ]
+    },
+    {
+      "id": "PG-STUDY-BUDDY-001",
+      "parent_department": "EDU",
+      "contributing_departments": [
+        "MATH",
+        "PHYS",
+        "ENG"
+      ],
+      "title": "Study Buddy Science Education Qualification",
+      "status": "HISTORICAL_ACCEPTANCE_OPEN",
+      "first_workstreams": [
+        "Current exact-SHA recovery",
+        "Reproducible build and tests",
+        "Learner journey and independent assessment"
+      ]
+    },
+    {
+      "id": "PG-ASC-REST-001",
+      "parent_department": "EDU",
+      "contributing_departments": [
+        "PHYS",
+        "ENG"
+      ],
+      "title": "Altered-State Experience and Perception Research Methods",
+      "status": "PROPOSED_RESEARCH",
+      "first_workstreams": [
+        "Subjective session measurement",
+        "Audio/EEG signal-quality study",
+        "Preregistered blinded-target validation design"
+      ]
+    },
+    {
+      "id": "PG-DEPT-AUDIT-001",
+      "parent_department": "GOV",
+      "contributing_departments": [
+        "MATH",
+        "PHYS",
+        "ENG",
+        "TECH",
+        "EVOL",
+        "EDU"
+      ],
+      "title": "Whole-System Department Audit and Remediation",
+      "status": "PROPOSED",
+      "first_workstreams": [
+        "Audit finding ownership",
+        "P0 remediation tracking",
+        "Evidence and gate reconciliation"
+      ]
+    }
+  ],
+  "shared_fields": [
+    {
+      "name": "Level",
+      "type": "single_select",
+      "values": [
+        "Portfolio",
+        "Department",
+        "Programme",
+        "Workstream",
+        "Execution"
+      ]
+    },
+    {
+      "name": "Work type",
+      "type": "single_select",
+      "values": [
+        "Objective",
+        "Programme",
+        "Workstream",
+        "Task",
+        "Experiment",
+        "Test",
+        "Risk",
+        "Decision",
+        "Evidence",
+        "Pull request"
+      ]
+    },
+    {
+      "name": "Department",
+      "type": "single_select",
+      "values": [
+        "MATH",
+        "PHYS",
+        "ENG",
+        "TECH",
+        "EVOL",
+        "EDU",
+        "GOV"
+      ]
+    },
+    {
+      "name": "Programme ID",
+      "type": "text"
+    },
+    {
+      "name": "Status",
+      "type": "single_select",
+      "values": [
+        "Proposed",
+        "Ready",
+        "In Progress",
+        "Blocked",
+        "In Review",
+        "Complete",
+        "Cancelled"
+      ]
+    },
+    {
+      "name": "Priority",
+      "type": "single_select",
+      "values": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ]
+    },
+    {
+      "name": "Evidence status",
+      "type": "single_select",
+      "values": [
+        "Unassessed",
+        "Source-pinned",
+        "Derived",
+        "Analytically checked",
+        "Numerically reproduced",
+        "Physically validated",
+        "Independently reviewed",
+        "Contradicted",
+        "Inconclusive"
+      ]
+    },
+    {
+      "name": "Next gate",
+      "type": "single_select",
+      "values": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "N/A"
+      ]
+    },
+    {
+      "name": "Risk",
+      "type": "single_select",
+      "values": [
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+      ]
+    },
+    {
+      "name": "Start date",
+      "type": "date"
+    },
+    {
+      "name": "Target date",
+      "type": "date"
+    },
+    {
+      "name": "Source/evidence references",
+      "type": "text"
+    }
+  ],
+  "default_views": [
+    {
+      "name": "Portfolio roadmap",
+      "layout": "roadmap",
+      "level_filter": [
+        "Portfolio",
+        "Department",
+        "Programme"
+      ]
+    },
+    {
+      "name": "Portfolio health",
+      "layout": "table",
+      "columns": [
+        "Department",
+        "Programme ID",
+        "Status",
+        "Priority",
+        "Evidence status",
+        "Next gate",
+        "Risk",
+        "Owner"
+      ]
+    },
+    {
+      "name": "Department delivery",
+      "layout": "board",
+      "group_by": "Status"
+    },
+    {
+      "name": "Programme delivery",
+      "layout": "board",
+      "group_by": "Status"
+    },
+    {
+      "name": "Gate and evidence review",
+      "layout": "table",
+      "filter": "Status is In Review OR Evidence status is Inconclusive OR Next gate is not N/A"
+    },
+    {
+      "name": "Blocked and dependencies",
+      "layout": "table",
+      "filter": "Status is Blocked"
+    },
+    {
+      "name": "Execution backlog",
+      "layout": "board",
+      "group_by": "Status",
+      "level_filter": [
+        "Workstream",
+        "Execution"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "name": "Intent and scope"
+    },
+    {
+      "id": "G1",
+      "name": "Source and provenance"
+    },
+    {
+      "id": "G2",
+      "name": "Mathematical completeness"
+    },
+    {
+      "id": "G3",
+      "name": "Analytical/formal verification"
+    },
+    {
+      "id": "G4",
+      "name": "Computational verification"
+    },
+    {
+      "id": "G5",
+      "name": "Physical/engineering validation"
+    },
+    {
+      "id": "G6",
+      "name": "Independent review"
+    },
+    {
+      "id": "G7",
+      "name": "Controlled adoption/release"
+    }
+  ],
+  "constraints": [
+    "Do not create duplicate work-item identities for additional board visibility.",
+    "Delivery status and evidence status are independent.",
+    "A merged PR or passing test does not automatically promote mathematical or physical evidence.",
+    "Parent/sub-issue relationships represent decomposition; project membership represents a view.",
+    "Use existing DingoOS authority, evidence and provenance services after exact source recovery.",
+    "Keep protected BIF/GUT-IP material out of this public repository.",
+    "Live GitHub Project boards are not created by this JSON seed; UI/API configuration and verification remain open."
+  ]
+}
