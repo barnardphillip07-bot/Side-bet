@@ -55,6 +55,15 @@ REQUIRED_CONTROLS = (
 )
 
 
+def _finite_number(value: object) -> bool:
+    """Return True only for finite real numeric values (not bool or numeric strings)."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and isfinite(float(value))
+    )
+
+
 @dataclass(frozen=True)
 class O6Protocol:
     """Frozen acceptance contract for one candidate/baseline comparison."""
@@ -88,7 +97,7 @@ class O6Protocol:
 
         if self.candidate_id == self.baseline_id:
             raise O6GateInputError("candidate_id and baseline_id must differ")
-        if not isfinite(self.delta_min) or self.delta_min <= 0:
+        if not _finite_number(self.delta_min) or self.delta_min <= 0:
             raise O6GateInputError("delta_min must be finite and strictly positive")
         if (
             isinstance(self.min_independent_units, bool)
@@ -97,12 +106,14 @@ class O6Protocol:
         ):
             raise O6GateInputError("min_independent_units must be a positive integer")
         if (
-            not isfinite(self.family_confidence_level)
+            not _finite_number(self.family_confidence_level)
             or self.family_confidence_level != 0.95
         ):
             raise O6GateInputError(
                 "O6 requires a preregistered familywise 95% confidence bound"
             )
+        if not isinstance(self.calibration_required, bool):
+            raise O6GateInputError("calibration_required must be boolean")
 
 
 @dataclass(frozen=True)
@@ -114,7 +125,7 @@ class GateControl:
     rationale: str = ""
 
     def __post_init__(self) -> None:
-        if self.status not in _CONTROL_STATUSES:
+        if not isinstance(self.status, str) or self.status not in _CONTROL_STATUSES:
             raise O6GateInputError(f"unsupported control status: {self.status!r}")
         if not isinstance(self.evidence_refs, tuple) or not self.evidence_refs:
             raise O6GateInputError("each control requires at least one evidence reference")
@@ -131,6 +142,11 @@ class O6EvaluationEvidence:
     protocol_id: str
     candidate_id: str
     baseline_id: str
+    primary_metric: str
+    metric_unit: str
+    evaluation_unit: str
+    multiplicity_family: str
+    family_confidence_level: float
     estimate_delta: float
     lower_confidence_bound: float
     upper_confidence_bound: float
@@ -140,7 +156,17 @@ class O6EvaluationEvidence:
     controls: Mapping[str, GateControl]
 
     def __post_init__(self) -> None:
-        for field_name in ("protocol_id", "candidate_id", "baseline_id", "confidence_method"):
+        string_fields = (
+            "protocol_id",
+            "candidate_id",
+            "baseline_id",
+            "primary_metric",
+            "metric_unit",
+            "evaluation_unit",
+            "multiplicity_family",
+            "confidence_method",
+        )
+        for field_name in string_fields:
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise O6GateInputError(f"{field_name} must be a non-empty string")
@@ -150,7 +176,7 @@ class O6EvaluationEvidence:
             self.lower_confidence_bound,
             self.upper_confidence_bound,
         )
-        if any(not isinstance(value, (int, float)) or not isfinite(value) for value in values):
+        if any(not _finite_number(value) for value in values):
             raise O6GateInputError("effect estimate and confidence bounds must be finite numbers")
         if not (
             self.lower_confidence_bound
@@ -158,6 +184,10 @@ class O6EvaluationEvidence:
             <= self.upper_confidence_bound
         ):
             raise O6GateInputError("confidence bounds must contain the point estimate")
+        if not _finite_number(self.family_confidence_level):
+            raise O6GateInputError("family_confidence_level must be a finite number")
+        if not 0 < self.family_confidence_level < 1:
+            raise O6GateInputError("family_confidence_level must be between 0 and 1")
         if (
             isinstance(self.n_independent_units, bool)
             or not isinstance(self.n_independent_units, int)
@@ -213,20 +243,38 @@ def evaluate_o6(
 ) -> O6Decision:
     """Evaluate O6 policy without recomputing or authenticating upstream evidence.
 
-    PASS requires every required control to be PASS (except calibration may be
+    PASS requires all mandatory controls to be PASS (except calibration may be
     NOT_APPLICABLE only when the frozen protocol declares no uncertainty claim),
-    an adequate number of independent units, a familywise-adjusted 95% interval,
+    an adequate number of independent units, the exact preregistered metric,
+    evaluation unit and multiplicity family, a familywise-adjusted 95% interval,
     and a lower confidence bound strictly greater than delta_min.
 
     An upper confidence bound at or below delta_min yields FAIL on the skill
     criterion. An interval that overlaps delta_min yields INCONCLUSIVE.
     """
-    if evidence.protocol_id != protocol.protocol_id:
-        raise O6GateInputError("evaluation protocol_id does not match frozen protocol")
-    if evidence.candidate_id != protocol.candidate_id:
-        raise O6GateInputError("evaluation candidate_id does not match frozen protocol")
-    if evidence.baseline_id != protocol.baseline_id:
-        raise O6GateInputError("evaluation baseline_id does not match frozen protocol")
+    protocol_match = (
+        ("protocol_id", protocol.protocol_id),
+        ("candidate_id", protocol.candidate_id),
+        ("baseline_id", protocol.baseline_id),
+        ("primary_metric", protocol.primary_metric),
+        ("metric_unit", protocol.metric_unit),
+        ("evaluation_unit", protocol.evaluation_unit),
+        ("multiplicity_family", protocol.multiplicity_family),
+    )
+    for field_name, expected in protocol_match:
+        if getattr(evidence, field_name) != expected:
+            raise O6GateInputError(
+                f"evaluation {field_name} does not match frozen protocol"
+            )
+
+    if evidence.family_confidence_level != protocol.family_confidence_level:
+        return _result(
+            BLOCKED,
+            ["Reported confidence level does not match the frozen 95% protocol."],
+            [],
+            protocol,
+            evidence,
+        )
 
     controls = dict(evidence.controls)
     missing = [name for name in REQUIRED_CONTROLS if name not in controls]
@@ -247,7 +295,12 @@ def evaluate_o6(
         )
 
     refs = [ref for control in controls.values() for ref in control.evidence_refs]
-    refs.extend((f"protocol:{protocol.protocol_id}", f"analysis:{evidence.confidence_method}"))
+    refs.extend(
+        (
+            f"protocol:{protocol.protocol_id}",
+            f"analysis:{evidence.confidence_method}",
+        )
+    )
 
     # An unadjusted interval cannot support the O6 familywise acceptance claim.
     if not evidence.familywise_adjusted:
