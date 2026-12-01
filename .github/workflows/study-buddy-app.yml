@@ -19,9 +19,9 @@ jobs:
         with:
           node-version: "22"
       - name: Install pinned symbolic algebra dependency
-        run: npm install --no-save --package-lock=false mathjs@14.8.1
+        run: npm install --no-save --package-lock=false --prefix apps/study-buddy
       - name: Record symbolic algebra dependency version
-        run: npm ls mathjs
+        run: npm ls mathjs --prefix apps/study-buddy
       - name: Set up Python for browser tests
         uses: actions/setup-python@v5
         with:
@@ -44,7 +44,7 @@ jobs:
           printf 'commit=' > study-buddy-build-provenance.txt
           git rev-parse HEAD >> study-buddy-build-provenance.txt
           printf 'workflow_run=%s\n' "$GITHUB_RUN_ID" >> study-buddy-build-provenance.txt
-          npm ls mathjs --json > study-buddy-mathjs-version.json || true
+          npm ls mathjs --json --prefix apps/study-buddy > study-buddy-mathjs-version.json || true
           sha256sum \
             apps/study-buddy/index.html \
             apps/study-buddy/app.js \
