@@ -22,6 +22,8 @@ permissions:
 jobs:
   board-model:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
     permissions:
       contents: read
     steps:
