@@ -50,19 +50,45 @@ test("equivalent expression with an incorrect rule tag is not accepted as a vali
   assert.equal(result.failureCode, "RULE_TAG_MISMATCH");
 });
 
-test("missing step is diagnosed at the first absent transition", () => {
-  const result = auditDerivation({ submittedSteps: [correct[0]] });
-  assert.equal(result.firstFailedStep, 2);
-  assert.equal(result.failureCode, "STEP_NOT_SUBMITTED");
+test("missing and trailing steps are rejected before expression evaluation", () => {
+  const missing = auditDerivation({ submittedSteps: [correct[0]] });
+  assert.equal(missing.firstFailedStep, 2);
+  assert.equal(missing.failureCode, "STEP_COUNT_MISMATCH");
+  const trailing = auditDerivation({ submittedSteps: [...correct, { rule: "EXTRA", expression: "x" }] });
+  assert.equal(trailing.firstFailedStep, 4);
+  assert.equal(trailing.failureCode, "STEP_COUNT_MISMATCH");
+  assert.equal(trailing.receivedStepCount, 4);
 });
 
-test("unsupported symbols and executable-style expressions are rejected safely", () => {
-  for (const expression of ["2*y*sin(x^3)", "x=3", "foo(x)", "x[0]"]) {
+test("positive AST allowlist rejects unsupported nodes and symbols", () => {
+  for (const expression of [
+    "2*y*sin(x^3)",
+    "x=3",
+    "foo(x)",
+    "x[0]",
+    "tan(x)",
+    "sqrt(x, 2)",
+    "D(x, 2)",
+    "[x, x]",
+    "{a: x}"
+  ]) {
+    const result = auditDerivation({
+      submittedSteps: [{ rule: "PRODUCT_RULE", expression }, correct[1], correct[2]]
+    });
+    assert.equal(result.derivationCorrect, false, expression);
+    assert.equal(result.firstFailedStep, 1, expression);
+  }
+});
+
+test("AST depth and node limits are enforced", () => {
+  const tooDeep = "sin(".repeat(13) + "x" + ")".repeat(13);
+  const tooManyNodes = Array.from({ length: 33 }, () => "x").join("+");
+  for (const expression of [tooDeep, tooManyNodes]) {
     const result = auditDerivation({
       submittedSteps: [{ rule: "PRODUCT_RULE", expression }, correct[1], correct[2]]
     });
     assert.equal(result.derivationCorrect, false);
-    assert.equal(result.firstFailedStep, 1);
+    assert.equal(result.failureCode, "EXPRESSION_OUTSIDE_VERIFIED_SCOPE");
   }
 });
 
