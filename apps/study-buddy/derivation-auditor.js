@@ -281,3 +281,18 @@ export function auditDerivation({ lessonId = "productChain", submittedSteps = []
     feedback: "Each submitted transition passed this exercise's symbolic and rule-tag checks. Understanding has not yet been demonstrated; a fresh transfer task and learner rationale are still required."
   };
 }
+
+/**
+ * Called only in a trusted server-side evaluator process with an issuer whose
+ * private key is held outside the repository. Browser code must never receive it.
+ */
+export function createAttestedDerivationAuditor({ issuer } = {}) {
+  if (!issuer || typeof issuer.issue !== "function") {
+    throw new TypeError("A configured derivation evidence issuer is required.");
+  }
+  return Object.freeze({
+    audit(input = {}) {
+      return issuer.issue(auditDerivation(input));
+    }
+  });
+}
