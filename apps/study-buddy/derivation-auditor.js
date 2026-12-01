@@ -44,8 +44,9 @@ function parseRestricted(expression) {
     throw new Error("Enter a non-empty expression of at most 500 characters.");
   }
   const node = parse(expression);
-  node.traverse(part => {
-    if (part.isSymbolNode && !ALLOWED_SYMBOLS.has(part.name)) {
+  node.traverse((part, path, parent) => {
+    const isAllowedFunctionName = parent?.isFunctionNode && parent.fn === part && ALLOWED_FUNCTIONS.has(part.name);
+    if (part.isSymbolNode && !ALLOWED_SYMBOLS.has(part.name) && !isAllowedFunctionName) {
       throw new Error("Only the variable x and numeric constants are allowed in this exercise.");
     }
     if (part.isOperatorNode && !ALLOWED_OPERATORS.has(part.op)) {
