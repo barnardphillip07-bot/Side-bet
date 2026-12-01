@@ -155,6 +155,9 @@ class O6EvaluationEvidence:
     primary_metric: str
     metric_unit: str
     evaluation_unit: str
+    generalisation_scope: str
+    target_population: str
+    sampling_frame_ref: str
     multiplicity_family: str
     family_confidence_level: float
     estimate_delta: float
