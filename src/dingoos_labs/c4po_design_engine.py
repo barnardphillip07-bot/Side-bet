@@ -292,11 +292,18 @@ def propose_evolution(
         raise DesignError("only a structurally feasible, matching candidate can be proposed")
     if not expected_benefits:
         raise DesignError("at least one measurable, falsifiable benefit hypothesis is required")
+    benefit_ids = [item.metric_id for item in expected_benefits]
+    if len(benefit_ids) != len(set(benefit_ids)):
+        raise DesignError("expected benefit metric ids must be unique")
     if not candidate.falsification_tests:
         raise DesignError("proposal requires explicit falsification tests")
     old, new = dict(baseline.decisions), dict(candidate.decisions)
-    changes = tuple((key, old.get(key, "UNSPECIFIED"), value)
-                    for key, value in new.items() if old.get(key) != value)
+    if set(new) != set(old):
+        raise DesignError("evolution candidate must specify every baseline design dimension")
+    changed_ids = tuple(key for key in old if old[key] != new[key])
+    if candidate.changed_dimensions != changed_ids:
+        raise DesignError("candidate changed_dimensions do not match its baseline differences")
+    changes = tuple((key, old[key], new[key]) for key in changed_ids)
     if not changes:
         raise DesignError("candidate contains no change from the baseline")
     proposal_id = _stable_id(brief.id, baseline.id, candidate.id)
