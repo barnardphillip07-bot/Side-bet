@@ -1,7 +1,7 @@
 /**
  * inclusive-auditor-bridge.mjs
  * SB-INCLUSIVE-LEARNING-001 / Dual-Axis Assessment Bridge.
- * Prototype only: no diagnostic inference, persistent learner profile, or release-gate claim.
+ * Prototype only: no diagnosis inference, persistent learner profile or release claim.
  */
 import { auditDerivation } from "./derivation-auditor.js";
 
@@ -21,7 +21,7 @@ const VISUAL_MODES = new Set(["symbolic", "visual-breakdown"]);
 const FRICTION_CODES = new Set(["none", "input-correction", "audio-unavailable", "display-adjustment", "user-paused"]);
 
 function assertBoolean(value, key) {
-  if (typeof value !== "boolean") throw new TypeError(`Preference '${key}' must be boolean.`);
+  if (typeof value !== "boolean") throw new TypeError("Preference '" + key + "' must be boolean.");
 }
 function freezeRecord(value) {
   return Object.freeze(value);
@@ -34,7 +34,7 @@ export function createSessionPreferences(overrides = {}) {
   const allowed = new Set(Object.keys(PREFERENCE_DEFAULTS));
   const state = { ...PREFERENCE_DEFAULTS };
   for (const [key, value] of Object.entries(overrides)) {
-    if (!allowed.has(key)) throw new Error(`GOVERNANCE VIOLATION: Disallowed preference key '${key}'.`);
+    if (!allowed.has(key)) throw new Error("GOVERNANCE VIOLATION: Disallowed preference key '" + key + "'.");
     state[key] = value;
   }
   for (const key of ["readAloud", "reducedMotion", "stepChunking"]) assertBoolean(state[key], key);
@@ -50,12 +50,6 @@ export function createSessionPreferences(overrides = {}) {
   return freezeRecord(state);
 }
 
-/**
- * Conservative speech/transcription normalisation.
- * It changes only explicitly recognised operator/notation phrases; it does not
- * infer omitted coefficients, variables, exponents, brackets, or derivative terms.
- * The Math.js restricted parser remains the final syntax/scope authority.
- */
 export function normalizeAccessibleMathInput(rawInput, modality = "typed") {
   if (typeof rawInput !== "string" || rawInput.trim().length === 0) {
     return freezeRecord({ normalized: "", transcriptionAdjusted: false, modality });
@@ -77,7 +71,7 @@ export function normalizeAccessibleMathInput(rawInput, modality = "typed") {
     .replace(/\bsine\s+of\s+([a-z][a-z0-9]*(?:\s*(?:\^\s*\d+))?)/g, "sin($1)")
     .replace(/\bcosine\s+of\s+([a-z][a-z0-9]*(?:\s*(?:\^\s*\d+))?)/g, "cos($1)")
     .replace(/\s+/g, " ")
-    .replace(/\bd\s*\(/g, "D("); // Preserve the authored deferred-derivative marker.
+    .replace(/\bd\s*\(/g, "D(");
   return freezeRecord({
     normalized: expr,
     transcriptionAdjusted: expr !== original,
@@ -118,47 +112,98 @@ export function verifyScaffoldNonLeakage(hintText, forbiddenExpressions = []) {
   if (leaks.length) {
     throw new Error("CONSTRUCT INTEGRITY FAILURE: Scaffold contains a forbidden target expression or fragment.");
   }
-  return freezeRecord({ passed: true, method: "conservative-normalized-substring-screen", limitations: "Not a semantic proof of zero leakage; human review and adversarial tests remain required." });
+  return freezeRecord({
+    passed: true,
+    method: "conservative-normalized-substring-screen",
+    limitations: "Not a semantic proof of zero leakage; human review and adversarial tests remain required."
+  });
 }
 
-export function buildDualAxisAssessmentRecord({
-  constructId,
-  sessionPrefs,
-  derivationAuditResult,
-  transferAuditResult = null,
-  rationaleValidated = false,
-  accessFrictionCode = "none"
-} = {}) {
-  if (typeof constructId !== "string" || !constructId.trim()) throw new TypeError("constructId is required.");
-  if (!sessionPrefs || !MODALITIES.has(sessionPrefs.responseModality)) throw new TypeError("Validated sessionPrefs are required.");
-  if (!FRICTION_CODES.has(accessFrictionCode)) throw new Error("accessFrictionCode must be a permitted non-diagnostic code.");
-  const derivationValid = derivationAuditResult?.derivationCorrect === true &&
-    derivationAuditResult?.firstFailedStep === null;
-  const transferValid = transferAuditResult?.passed === true &&
-    transferAuditResult?.unseenStructuralVariant === true;
-  const rationaleValid = rationaleValidated === true;
+/**
+ * The verifier is a trusted, server-side dependency injected at application
+ * startup. Never accept a verifier or trusted key registry from a learner request.
+ * Raw caller-supplied booleans are not accepted as assessment evidence.
+ */
+export function createDualAxisAssessmentBridge({ evidenceVerifier } = {}) {
+  if (!evidenceVerifier || typeof evidenceVerifier.verify !== "function") {
+    throw new TypeError("A trusted evidence verifier is required at server startup.");
+  }
 
-  let comprehensionStatus = "NOT_YET_DEMONSTRATED";
-  if (!derivationAuditResult) comprehensionStatus = "INSUFFICIENT_EVIDENCE";
-  if (derivationValid && transferValid && rationaleValid) comprehensionStatus = "COMPREHENSION_DEMONSTRATED";
+  return Object.freeze({
+    buildDualAxisAssessmentRecord({
+      constructId,
+      sessionPrefs,
+      derivationEnvelope,
+      transferEnvelope = null,
+      rationaleEnvelope = null,
+      accessFrictionCode = "none"
+    } = {}) {
+      if (typeof constructId !== "string" || !constructId.trim()) {
+        throw new TypeError("constructId is required.");
+      }
+      if (!sessionPrefs || !MODALITIES.has(sessionPrefs.responseModality)) {
+        throw new TypeError("Validated sessionPrefs are required.");
+      }
+      if (!FRICTION_CODES.has(accessFrictionCode)) {
+        throw new Error("accessFrictionCode must be a permitted non-diagnostic code.");
+      }
 
-  return freezeRecord({
-    constructId,
-    accessAxis: freezeRecord({
-      modalityUsed: derivationAuditResult?.modalityUsed ?? sessionPrefs.responseModality,
-      transcriptionNormalized: derivationAuditResult?.transcriptionNormalized === true,
-      stepChunkingActive: sessionPrefs.stepChunking,
-      readAloudActive: sessionPrefs.readAloud,
-      visualRepresentation: sessionPrefs.visualRepresentation,
-      accessFrictionCode
-    }),
-    constructAxis: freezeRecord({
-      derivationVerified: derivationValid,
-      firstFailedStep: derivationAuditResult?.firstFailedStep ?? null,
-      failureCode: derivationAuditResult?.failureCode ?? null,
-      transferVerified: transferValid,
-      rationaleVerified: rationaleValid
-    }),
-    comprehensionStatus
+      const derivation = evidenceVerifier.verify(derivationEnvelope, "derivation-auditor-v1");
+      const transfer = transferEnvelope
+        ? evidenceVerifier.verify(transferEnvelope, "transfer-evaluator-v1")
+        : null;
+      const rationale = rationaleEnvelope
+        ? evidenceVerifier.verify(rationaleEnvelope, "rationale-evaluator-v1")
+        : null;
+
+      const derivationValid =
+        derivation.status === "DERIVATION_VERIFIED_TRANSFER_REQUIRED" &&
+        derivation.derivationCorrect === true &&
+        derivation.firstFailedStep === null &&
+        Number.isInteger(derivation.expectedStepCount) &&
+        derivation.expectedStepCount === derivation.receivedStepCount;
+      const transferValid = Boolean(
+        transfer &&
+        transfer.passed === true &&
+        transfer.unseenStructuralVariant === true &&
+        typeof transfer.transferTaskId === "string" &&
+        transfer.transferTaskId.trim()
+      );
+      const rationaleValid = Boolean(
+        rationale &&
+        rationale.passed === true &&
+        typeof rationale.rubricId === "string" &&
+        rationale.rubricId.trim()
+      );
+
+      let comprehensionStatus = "NOT_YET_DEMONSTRATED";
+      if (!transfer || !rationale) comprehensionStatus = "INSUFFICIENT_EVIDENCE";
+      else if (derivationValid && transferValid && rationaleValid) {
+        comprehensionStatus = "COMPREHENSION_DEMONSTRATED";
+      }
+
+      return freezeRecord({
+        constructId,
+        accessAxis: freezeRecord({
+          modalityUsed: derivation.modalityUsed ?? sessionPrefs.responseModality,
+          transcriptionNormalized: derivation.transcriptionNormalized === true,
+          stepChunkingActive: sessionPrefs.stepChunking,
+          readAloudActive: sessionPrefs.readAloud,
+          visualRepresentation: sessionPrefs.visualRepresentation,
+          accessFrictionCode
+        }),
+        constructAxis: freezeRecord({
+          derivationVerified: derivationValid,
+          derivationDigest: derivationEnvelope.evidenceDigest,
+          firstFailedStep: derivation.firstFailedStep ?? null,
+          failureCode: derivation.failureCode ?? null,
+          transferVerified: transferValid,
+          transferDigest: transferEnvelope?.evidenceDigest ?? null,
+          rationaleVerified: rationaleValid,
+          rationaleDigest: rationaleEnvelope?.evidenceDigest ?? null
+        }),
+        comprehensionStatus
+      });
+    }
   });
 }
