@@ -1,7 +1,9 @@
 """Small deterministic Study Buddy teaching journey; no LLM or persistent store."""
 from __future__ import annotations
+import re
 from dataclasses import dataclass
 from typing import Protocol
+from uuid import uuid4
 
 @dataclass(frozen=True)
 class Lesson:
@@ -49,6 +51,7 @@ class StudyBuddy:
         self.progress_store = progress_store or InMemoryProgressStore()
         self._lesson: Lesson | None = None
         self._result: SessionResult | None = None
+        self._progress_saved = False
 
     def start(self, topic: str, level: str = "foundation") -> Lesson:
         normalized_topic = topic.strip().lower().replace(" ", "_")
@@ -69,14 +72,15 @@ class StudyBuddy:
         question = "A 2 kg object accelerates at 3 m/s². What is the resultant force? Include the unit."
         self._lesson = Lesson(self.SUPPORTED_TOPIC, normalized_level, objective, explanation, worked_example, question)
         self._result = None
+        self._progress_saved = False
         return self._lesson
 
     def assess(self, answer: str) -> Assessment:
         if self._lesson is None:
             raise RuntimeError("Start a lesson before submitting an answer.")
-        raw = answer.strip().lower().replace("newtons", "n").replace("newton", "n")
-        has_value = "6" in raw or "six" in raw
-        has_unit = "n" in raw
+        raw = answer.strip().lower()
+        has_value = bool(re.search(r"(?<![\d.])6(?:\.0+)?(?![\d.])", raw)) or bool(re.search(r"\bsix\b", raw))
+        has_unit = bool(re.search(r"\b(?:n|newton|newtons)\b", raw))
         score = int(has_value) * 50 + int(has_unit) * 50
         passed = score == 100
         if passed:
@@ -92,9 +96,10 @@ class StudyBuddy:
             feedback = "Not quite. Use F = m × a: multiply 2 kg by 3 m/s², then state the answer in N."
             next_step = "Review the worked example and try the calculation again."
         assessment = Assessment(score, passed, feedback, ("50%: correct magnitude (6)", "50%: correct force unit (N)"))
-        self._result = SessionResult("local-session", self._lesson.topic, self._lesson.level,
+        self._result = SessionResult(str(uuid4()), self._lesson.topic, self._lesson.level,
             self._lesson.objective, self._lesson.explanation, self._lesson.worked_example,
             self._lesson.question, answer, assessment, next_step)
+        self._progress_saved = False
         return assessment
 
     def result(self) -> SessionResult:
@@ -107,7 +112,10 @@ class StudyBuddy:
             raise RuntimeError("Complete an assessment before recording progress.")
         if not approved:
             return False
+        if self._progress_saved:
+            return True
         r = self._result
         self.progress_store.save_approved({"session_id": r.session_id, "topic": r.topic,
             "level": r.level, "score": str(r.assessment.score), "passed": str(r.assessment.passed).lower()})
+        self._progress_saved = True
         return True
