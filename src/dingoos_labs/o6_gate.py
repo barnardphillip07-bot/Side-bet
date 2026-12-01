@@ -344,16 +344,6 @@ def evaluate_o6(
         )
     )
 
-    # An unadjusted interval cannot support the O6 familywise acceptance claim.
-    if not evidence.familywise_adjusted:
-        return _result(
-            BLOCKED,
-            ["The reported confidence interval is not familywise adjusted."],
-            refs,
-            protocol,
-            evidence,
-        )
-
     failed = [name for name, control in controls.items() if control.status == FAIL]
     if failed:
         return _result(
@@ -399,6 +389,17 @@ def evaluate_o6(
         return _result(
             BLOCKED,
             [f"Required control was marked not applicable: {name}" for name in not_applicable],
+            refs,
+            protocol,
+            evidence,
+        )
+
+    # A demonstrated mandatory-control failure (especially safety/privacy/legal)
+    # remains FAIL even if a separate statistical prerequisite is also blocked.
+    if not evidence.familywise_adjusted:
+        return _result(
+            BLOCKED,
+            ["The reported confidence interval is not familywise adjusted."],
             refs,
             protocol,
             evidence,
