@@ -137,7 +137,7 @@ test("raw caller booleans are rejected by the dual-axis bridge", () => {
     derivationAuditResult: { derivationCorrect: true, firstFailedStep: null },
     transferAuditResult: { passed: true, unseenStructuralVariant: true },
     rationaleValidated: true
-  }), /derivationEnvelope/);
+  }), /Missing or malformed signed evidence envelope/);
 });
 
 test("derivation-only evidence cannot demonstrate comprehension", () => {
@@ -207,7 +207,7 @@ test("expired evidence timestamps are rejected", () => {
 
 test("scaffold guard rejects empty forbidden set and literal target leakage", () => {
   assert.throws(() => verifyScaffoldNonLeakage("Think about the inner function", []), /forbidden-expression set/);
-  assert.throws(() => verifyScaffoldNonLeakage("The next term is 3*x^2", ["3*x^2"]), /LEAKAGE/);
+  assert.throws(() => verifyScaffoldNonLeakage("The next term is 3*x^2", ["3*x^2"]), /CONSTRUCT INTEGRITY FAILURE/);
   assert.equal(verifyScaffoldNonLeakage("Identify the inner function first", ["3*x^2"]).passed, true);
 });
 
