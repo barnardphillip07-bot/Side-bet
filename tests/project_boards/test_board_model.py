@@ -62,3 +62,23 @@ def test_all_gate_ids_are_unique_and_complete():
 def test_all_programmes_have_workstreams():
     model = load_json(MODEL)
     assert all(programme["first_workstreams"] for programme in model["programme_candidates"])
+
+
+WORK_ITEM = ROOT / "docs" / "dingoos" / "project-boards" / "templates" / "work-item.example.json"
+WORK_ITEM_SCHEMA = ROOT / "docs" / "dingoos" / "project-boards" / "schemas" / "work-item.schema.json"
+
+
+def test_work_item_fixture_matches_schema():
+    item = load_json(WORK_ITEM)
+    schema = load_json(WORK_ITEM_SCHEMA)
+    errors = sorted(
+        Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(item),
+        key=lambda error: list(error.path),
+    )
+    assert not errors, "\\n".join(error.message for error in errors)
+
+
+def test_delivery_completion_does_not_promote_evidence_status():
+    item = load_json(WORK_ITEM)
+    assert item["status"] == "Proposed"
+    assert item["evidence_status"] == "Unassessed"
