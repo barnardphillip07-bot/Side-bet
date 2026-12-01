@@ -60,11 +60,21 @@ def make_evidence(
     n=40,
     controls=None,
     familywise_adjusted=True,
+    family_confidence_level=0.95,
+    multiplicity_family="O6-CONFIRMATORY-FAMILY-001",
+    primary_metric="paired_loss_improvement",
+    metric_unit="loss_units",
+    evaluation_unit="learner",
 ):
     return O6EvaluationEvidence(
         protocol_id="O6-PROT-001",
         candidate_id="candidate-A",
         baseline_id="baseline-B",
+        primary_metric=primary_metric,
+        metric_unit=metric_unit,
+        evaluation_unit=evaluation_unit,
+        multiplicity_family=multiplicity_family,
+        family_confidence_level=family_confidence_level,
         estimate_delta=estimate,
         lower_confidence_bound=lower,
         upper_confidence_bound=upper,
@@ -178,6 +188,11 @@ def test_mismatched_protocol_identity_is_rejected():
         protocol_id="OTHER-PROTOCOL",
         candidate_id=evidence.candidate_id,
         baseline_id=evidence.baseline_id,
+        primary_metric=evidence.primary_metric,
+        metric_unit=evidence.metric_unit,
+        evaluation_unit=evidence.evaluation_unit,
+        multiplicity_family=evidence.multiplicity_family,
+        family_confidence_level=evidence.family_confidence_level,
         estimate_delta=evidence.estimate_delta,
         lower_confidence_bound=evidence.lower_confidence_bound,
         upper_confidence_bound=evidence.upper_confidence_bound,
@@ -250,3 +265,23 @@ def test_calibration_cannot_be_not_applicable_when_required():
     controls = make_controls({"calibration": NOT_APPLICABLE})
     with pytest.raises(O6GateInputError):
         evaluate_o6(make_protocol(), make_evidence(controls=controls))
+
+
+def test_wrong_familywise_confidence_level_is_blocked():
+    decision = evaluate_o6(
+        make_protocol(),
+        make_evidence(family_confidence_level=0.90),
+    )
+    assert decision.status == BLOCKED
+
+
+def test_wrong_multiplicity_family_is_rejected():
+    evidence = make_evidence(multiplicity_family="UNREGISTERED-FAMILY")
+    with pytest.raises(O6GateInputError):
+        evaluate_o6(make_protocol(), evidence)
+
+
+def test_wrong_metric_unit_is_rejected():
+    evidence = make_evidence(metric_unit="percent")
+    with pytest.raises(O6GateInputError):
+        evaluate_o6(make_protocol(), evidence)
