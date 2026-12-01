@@ -155,6 +155,8 @@ def test_independent_review_requires_independent_reviewer():
 
 def test_portfolio_analytics_are_transparent_and_scoped():
     model, first = load_inputs()
+    first = copy.deepcopy(first)
+    first["risk"] = "Low"
     second = copy.deepcopy(first)
     second["work_item_id"] = "WI-PHYS-OSC-SECOND"
     second["department"] = "PHYS"
