@@ -20,7 +20,7 @@ class EISEngineTests(unittest.TestCase):
     def test_score_requires_complete_vector(self):
         scores = contribution_score(dict(D=80, M=80, E=80, R=80, U=80, C=80), 10)
         self.assertAlmostEqual(scores["base_score"], 80)
-        with self.assertGreaterEqual(scores["total_score"], scores["base_score"])
+        self.assertGreaterEqual(scores["total_score"], scores["base_score"])
         with self.assertRaises(ValueError):
             contribution_score({"D": 100})
 
