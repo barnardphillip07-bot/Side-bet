@@ -1,0 +1,9 @@
+{
+  "name": "dingoos-study-buddy-derivation-auditor",
+  "private": true,
+  "type": "module",
+  "description": "Restricted symbolic derivation audit prototype for Study Buddy",
+  "dependencies": {
+    "mathjs": "14.8.1"
+  }
+}
