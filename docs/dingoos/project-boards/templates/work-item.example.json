@@ -1,0 +1,52 @@
+{
+  "work_item_id": "WI-PHYS-OSC-ENDPOINT-001",
+  "title": "Resolve oscillator endpoint and fixed-terminal-time verification",
+  "work_type": "Task",
+  "level": "Execution",
+  "department": "ENG",
+  "programme_id": "PG-PHYS-LINEAGE-001",
+  "parent_id": "PG-PHYS-LINEAGE-001",
+  "status": "Proposed",
+  "priority": "P0",
+  "evidence_status": "Unassessed",
+  "next_gate": "G4",
+  "owner": "Unassigned — owner allocation required",
+  "contributors": [
+    "Physics",
+    "Mathematics"
+  ],
+  "objective": "Create a new immutable numerical run that resolves the archived endpoint mismatch without altering the historical failed result.",
+  "scope_in": [
+    "Confirm sample-count versus step-count semantics",
+    "Add endpoint and energy timestamp regression tests",
+    "Compare against an analytical oscillator reference at identical terminal times"
+  ],
+  "scope_out": [
+    "Changing the historical failed artifact",
+    "Claiming physical validation from the numerical correction"
+  ],
+  "deliverable": "Reviewed implementation patch and reproducible fixed-terminal-time test report.",
+  "acceptance_criteria": [
+    "Returned final state timestamp equals the declared simulation duration.",
+    "The final energy sample is computed from the returned final state at the same timestamp.",
+    "All convergence runs compare the same terminal time and observable.",
+    "The historical failed convergence artifact remains preserved and unchanged.",
+    "An independent analytical solution or equivalent reference comparison is attached."
+  ],
+  "dependencies": [
+    "PG-PHYS-LINEAGE-001"
+  ],
+  "source_refs": [
+    "https://github.com/barnardphillip07-bot/Side-bet/blob/research/physics-lab-audit/docs/dingoos/research/PHYSICS-LAB-REFERENCE-AUDIT-001_Rev0.2.md",
+    "DINGOOS-MATH-MARRIAGE-001 Rev0.1 — Library record; primary artifact retrieval required for final source pin"
+  ],
+  "evidence_refs": [],
+  "risk": "High",
+  "blocker": null,
+  "target_date": null,
+  "limitations": [
+    "This is a proposed work item and does not claim a code fix exists.",
+    "A numerical benchmark correction does not establish physical validity."
+  ],
+  "last_reviewed": "2026-12-01"
+}
