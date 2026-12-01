@@ -1,0 +1,36 @@
+name: CommonGround education MVP preview
+on:
+  push:
+    branches:
+      - commonground/education-mvp-001
+  pull_request:
+    paths:
+      - "apps/commonground/**"
+      - "apps/study-buddy/**"
+      - "requirements-test.txt"
+      - ".github/workflows/commonground-mvp.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser-test dependency
+        run: python -m pip install -r requirements-test.txt
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Test CommonGround matching and handoff contracts
+        run: node --test apps/commonground/app.test.js
+      - name: Test Study Buddy lesson engine
+        run: node --test apps/study-buddy/app.test.js
+      - name: Test Study Buddy browser workflows
+        run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Verify source checksums
+        run: |
+          sha256sum apps/commonground/index.html apps/commonground/app.js apps/commonground/app.test.js apps/study-buddy/index.html apps/study-buddy/app.js > commonground-mvp-sha256sums.txt
+          sha256sum --check commonground-mvp-sha256sums.txt
