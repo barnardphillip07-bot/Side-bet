@@ -101,7 +101,10 @@ class O6Protocol:
             if not isinstance(value, str) or not value.strip():
                 raise O6GateInputError(f"{field_name} must be a non-empty string")
 
-        if self.generalisation_scope not in {"FIXED_BENCHMARK", "TARGET_POPULATION"}:
+        if (
+            not isinstance(self.generalisation_scope, str)
+            or self.generalisation_scope not in {"FIXED_BENCHMARK", "TARGET_POPULATION"}
+        ):
             raise O6GateInputError(
                 "generalisation_scope must be FIXED_BENCHMARK or TARGET_POPULATION"
             )
@@ -199,7 +202,10 @@ class O6EvaluationEvidence:
             <= self.upper_confidence_bound
         ):
             raise O6GateInputError("confidence bounds must contain the point estimate")
-        if self.generalisation_scope not in {"FIXED_BENCHMARK", "TARGET_POPULATION"}:
+        if (
+            not isinstance(self.generalisation_scope, str)
+            or self.generalisation_scope not in {"FIXED_BENCHMARK", "TARGET_POPULATION"}
+        ):
             raise O6GateInputError(
                 "generalisation_scope must be FIXED_BENCHMARK or TARGET_POPULATION"
             )
