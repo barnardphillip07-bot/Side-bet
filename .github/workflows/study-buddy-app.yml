@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - study-buddy/working-poc-app-001
+      - study-buddy/derivation-auditor-prototype-001
   pull_request:
     paths:
       - "apps/study-buddy/**"
@@ -13,10 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Node.js for deterministic lesson tests
+      - name: Set up Node.js for deterministic lesson and symbolic tests
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install pinned symbolic algebra dependency
+        run: npm install --no-save --package-lock=false mathjs@14.8.1
+      - name: Record symbolic algebra dependency version
+        run: npm ls mathjs
       - name: Set up Python for browser tests
         uses: actions/setup-python@v5
         with:
@@ -29,6 +34,8 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - name: Run deterministic lesson tests
         run: node --test apps/study-buddy/app.test.js
+      - name: Run symbolic derivation auditor tests
+        run: node --test apps/study-buddy/derivation-auditor.test.js
       - name: Run browser end-to-end acceptance tests
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Create and verify SHA-256 integrity manifest
@@ -36,18 +43,23 @@ jobs:
         run: |
           printf 'commit=' > study-buddy-build-provenance.txt
           git rev-parse HEAD >> study-buddy-build-provenance.txt
-          printf 'workflow_run=%s\n' "$GITHUB_RUN_ID" >> study-buddy-build-provenance.txt
-          sha256sum \
-            apps/study-buddy/index.html \
-            apps/study-buddy/app.js \
-            apps/study-buddy/app.test.js \
-            apps/study-buddy/test_browser.py \
-            apps/study-buddy/README.md \
-            requirements-test.txt \
-            .github/workflows/study-buddy-app.yml \
+          printf 'workflow_run=%s\\n' "$GITHUB_RUN_ID" >> study-buddy-build-provenance.txt
+          npm ls mathjs --json > study-buddy-mathjs-version.json || true
+          sha256sum \\
+            apps/study-buddy/index.html \\
+            apps/study-buddy/app.js \\
+            apps/study-buddy/app.test.js \\
+            apps/study-buddy/test_browser.py \\
+            apps/study-buddy/README.md \\
+            apps/study-buddy/derivation-auditor.js \\
+            apps/study-buddy/derivation-auditor.test.js \\
+            apps/study-buddy/DERIVATION-AUDITOR-README.md \\
+            apps/study-buddy/package.json \\
+            requirements-test.txt \\
+            .github/workflows/study-buddy-app.yml \\
             > study-buddy-sha256sums.txt
           sha256sum --check study-buddy-sha256sums.txt
-      - name: Upload integrity manifest and provenance
+      - name: Upload integrity manifest, provenance and dependency record
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -55,5 +67,6 @@ jobs:
           path: |
             study-buddy-sha256sums.txt
             study-buddy-build-provenance.txt
+            study-buddy-mathjs-version.json
           if-no-files-found: error
           retention-days: 90
