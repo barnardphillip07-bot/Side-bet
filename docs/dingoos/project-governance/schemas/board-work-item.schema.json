@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/barnardphillip07-bot/Side-bet/blob/dingoos/multilevel-project-boards-001/docs/dingoos/project-governance/schemas/board-work-item.schema.json",
+  "title": "DingoOS Board Work Item",
+  "description": "Portable metadata contract for a single canonical DingoOS work item. This schema does not certify evidence or approve release.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "level",
+    "item_type",
+    "delivery_state",
+    "evidence_maturity",
+    "decision_state",
+    "department",
+    "acceptance_criteria",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9._-]{2,80}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5
+    },
+    "level": {
+      "enum": [
+        "L0_PORTFOLIO",
+        "L1_DEPARTMENT",
+        "L2_PROGRAMME",
+        "L3_WORKSTREAM",
+        "L4_EXECUTION"
+      ]
+    },
+    "item_type": {
+      "enum": [
+        "objective",
+        "department",
+        "programme",
+        "workstream",
+        "task",
+        "experiment",
+        "defect",
+        "risk",
+        "decision",
+        "evidence",
+        "learning_outcome"
+      ]
+    },
+    "parent_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "related_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "department": {
+      "enum": [
+        "MATHEMATICS",
+        "PHYSICS",
+        "ENGINEERING",
+        "TECHNOLOGY",
+        "MATHEMATICAL_EVOLUTION",
+        "SCIENCE_EDUCATION",
+        "CROSS_DEPARTMENT"
+      ]
+    },
+    "programme": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "owner": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "delivery_state": {
+      "enum": [
+        "INTAKE",
+        "READY",
+        "IN_PROGRESS",
+        "BLOCKED",
+        "IN_REVIEW",
+        "DONE",
+        "CANCELLED"
+      ]
+    },
+    "evidence_maturity": {
+      "enum": [
+        "E0_NONE",
+        "E1_ASSERTED",
+        "E2_SOURCE_LINKED",
+        "E3_REPRODUCIBLE",
+        "E4_INDEPENDENTLY_REVIEWED",
+        "E5_VALIDATED_IN_SCOPE"
+      ]
+    },
+    "decision_state": {
+      "enum": [
+        "NOT_REQUESTED",
+        "PENDING_REVIEW",
+        "APPROVED",
+        "APPROVED_WITH_LIMITS",
+        "REJECTED",
+        "HOLD",
+        "REVOKED"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P0_CRITICAL",
+        "P1_HIGH",
+        "P2_NORMAL",
+        "P3_LOW"
+      ]
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 8
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_id",
+          "relation"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "BLOCKS",
+              "REQUIRES_EVIDENCE",
+              "DERIVES_FROM",
+              "IMPLEMENTS",
+              "VERIFIES",
+              "SUPERSEDES",
+              "INTERFACES_WITH"
+            ]
+          }
+        }
+      }
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uri",
+          "revision_or_hash"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "revision_or_hash": {
+            "type": "string",
+            "minLength": 4
+          },
+          "source_class": {
+            "enum": [
+              "ORIGINAL",
+              "ESTABLISHED",
+              "DERIVED",
+              "PROPOSED",
+              "ASSUMED",
+              "OBSERVED",
+              "SIMULATED"
+            ]
+          }
+        }
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unresolved_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "started_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "target_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_verified_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "metric_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
