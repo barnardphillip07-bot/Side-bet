@@ -6,3 +6,9 @@ export const ALLOWED_TAAP_ACTIONS = new Set([
 export function isAllowedTaapAction(action) {
   return ALLOWED_TAAP_ACTIONS.has(String(action ?? ""));
 }
+
+export function canInvite(role, assignedRole, aal2) {
+  if (role === "admin") return aal2 === true && ["educator", "participant"].includes(assignedRole);
+  if (role === "educator") return assignedRole === "participant";
+  return false;
+}
