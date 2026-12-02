@@ -13,7 +13,8 @@ export function createSessionState(){return{entries:[
 {id:"demo-offer-algebra",kind:"offer",owner:"Maths mentor",topic:"algebra",detail:"Can explain linear equations.",demo:true},
 {id:"demo-request-science",kind:"request",owner:"Learner B",topic:"science",detail:"Would like help with density.",demo:true}],exchanges:[],notes:[],nextId:1};}
 export function makeC4POHandoffPayload(state,pendingContribution){
- const brief=makeC4POHandoffPayload(state,pendingContribution);
+ const brief=makeC4POBrief(state);
+ brief.pending_contribution=pendingContribution;
  return brief;
 }
 export function makeC4POBrief(state){return{
