@@ -3,7 +3,7 @@
 **Assessment date:** 2 December 2026  
 **Repository:** `barnardphillip07-bot/Side-bet`  
 **Branch:** `commonground/taap-foundation-001`  
-**Latest observed branch head:** `e7faf8e522e14b84dadbbe2dfa19a29a3b06070d`  
+**Latest code-change head at this reassessment:** `e7faf8e522e14b84dadbbe2dfa19a29a3b06070d`  
 **PR:** #51 — open, draft, unmerged  
 **Disposition:** POC engineering progress verified in named scopes; end-to-end deployment and operational acceptance remain BLOCKED.
 
