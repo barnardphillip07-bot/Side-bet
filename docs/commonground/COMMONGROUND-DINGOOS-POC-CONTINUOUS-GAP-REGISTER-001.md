@@ -85,8 +85,8 @@ This register is the working engineering control for the current education-first
 - Supabase RLS policies were inspected for emergent verification, emergent contribution and canonical knowledge tables. The verification read policy limits access to the contribution owner, the verifier or active educator/admin; canonical reads remain RLS governed.
 - The canonical search function is invoker-security and has explicit execute grants for anon/authenticated; actual row visibility remains determined by RLS.
 - The current project contains zero Auth users, zero profiles, zero emergent contributions, zero C5PO verification rows and zero canonical knowledge items. Therefore no real multi-role journey or published search result has yet been demonstrated.
-- CommonGround unit checks and Encyclopaedia JavaScript/search contract checks passed in the observed integrated run before the gateway-policy step failed because its test file was absent from that checkout. The test file and source patch are now present on the branch; a fresh post-fix CI result is still required.
-- Study Buddy isolated MVP tests, Study Buddy browser tests and the CommonGround education MVP test workflow passed. The latter is a test workflow, not a GitHub Pages deployment. The actual Pages deployment URL remains unverified.
+- The first integrated run failed because the gateway-policy test file was missing from that checkout. The source patch and test file were added; the subsequent integrated run passed all steps, including CommonGround tests, Encyclopaedia syntax/search tests, gateway allowlist regression tests, demo-bypass check and draft-privacy release gate.
+- Study Buddy isolated MVP tests, Study Buddy browser tests and the CommonGround education MVP test workflow all passed. The latter is a test workflow, not a GitHub Pages deployment. The actual Pages deployment URL remains unverified.
 - The live invitation Edge Function is still the pre-patch version until a deliberate deployment is performed.
 
 ## 5. Open gaps and release gates
