@@ -56,6 +56,8 @@ def main() -> int:
     sys.path.insert(0, str(repo_root))
     sys.path.insert(0, str(source))
     from services.encyclopaedia.snowflake_store_runtime import ClosingKnowledgeObjectStore as KnowledgeObjectStore
+    from services.encyclopaedia.snowflake_encyclopaedia_bridge import ReadOnlySnowflakeBridge
+    from services.encyclopaedia.discovery import search_entries
     from services.commonground.snowflake_writer import ApprovalEvidence, write_approved_contribution
 
     archive_hash_before = hashlib.sha256(args.archive.read_bytes()).hexdigest()
@@ -110,6 +112,35 @@ def main() -> int:
 
         first = write_approved_contribution(store, **kwargs)
         second = write_approved_contribution(store, **kwargs)
+
+        # Rebuild the discovery projection from the exact Snowflake version.
+        # CommonGround writes plain UTF-8 text; the discovery layer must not
+        # assume every canonical object is a JSON mapping.
+        bridge = ReadOnlySnowflakeBridge(
+            store, args.archive.read_bytes(), principal="local-system"
+        )
+        indexed_entry = bridge.read_entry(first.object_id, first.version)
+        hits = search_entries(
+            [indexed_entry], "Synthetic test contribution",
+            classification="PROPOSED", limit=10,
+        )
+        replay_hits = search_entries(
+            [indexed_entry], "Synthetic test contribution",
+            classification="PROPOSED", limit=10,
+        )
+        assert len(hits) == 1
+        assert hits[0].pointer.object_id == first.object_id
+        assert hits[0].pointer.version == first.version
+        assert hits[0].pointer.sha256 == content_hash
+        assert hits[0].classification == "PROPOSED"
+        assert [(h.pointer.object_id, h.pointer.version, h.pointer.sha256) for h in hits] == [
+            (h.pointer.object_id, h.pointer.version, h.pointer.sha256) for h in replay_hits
+        ]
+        assert search_entries(
+            [indexed_entry], "Synthetic test contribution",
+            classification="ORIGINAL", limit=10,
+        ) == []
+
         metadata = store.metadata(first.object_id, first.version, principal="local-system")
         raw = store.get(first.object_id, first.version, principal="local-system")
         provenance = json.loads(metadata["provenance_json"])
