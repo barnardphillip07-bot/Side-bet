@@ -73,6 +73,8 @@ class ArchiveApplication:
         self.archive = archive.resolve()
         self.apps = apps.resolve()
         self._temp = tempfile.TemporaryDirectory(prefix="dingoos-snowflake-local-")
+        repo_root = Path(__file__).resolve().parents[2]
+        sys.path.insert(0, str(repo_root))
         sys.path.insert(0, str(snowflake_source.resolve()))
         from dingoos_ai_math.object_store import KnowledgeObjectStore
         from services.encyclopaedia.snowflake_encyclopaedia_bridge import ReadOnlySnowflakeBridge
