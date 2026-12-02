@@ -40,19 +40,21 @@ async function loadState(){
  if(!client||!session||!profile||profile.status!=="active")return;
  loading=true;
  try{
-  const [entries,exchanges,notes,emergent,versions]=await Promise.all([
+  const [entries,exchanges,notes,emergent,versions,verifications]=await Promise.all([
    client.from("cg_entries").select("*").eq("status","active").order("created_at",{ascending:false}),
    client.from("cg_exchanges").select("*").order("created_at",{ascending:false}),
    client.from("cg_learning_notes").select("*").order("created_at",{ascending:false}),
    client.from("cg_emergent_contributions").select("*").neq("status","archived").order("updated_at",{ascending:false}),
-   client.from("cg_emergent_versions").select("*").order("version_number",{ascending:false})
+   client.from("cg_emergent_versions").select("*").order("version_number",{ascending:false}),
+   client.from("cg_emergent_verifications").select("*").order("created_at",{ascending:false})
   ]);
-  for(const res of [entries,exchanges,notes,emergent,versions])if(res.error)throw res.error;
+  for(const res of [entries,exchanges,notes,emergent,versions,verifications])if(res.error)throw res.error;
   state.entries=(entries.data??[]).map(mapEntry);
   state.exchanges=exchanges.data??[];
   state.notes=notes.data??[];
   state.emergent=emergent.data??[];
   state.emergentVersions=versions.data??[];
+  state.emergentVerifications=verifications.data??[];
   render();
  }catch(error){showMessage("workspace-feedback","Unable to load shared CommonGround data: "+(error?.message??"database error"));}
  finally{loading=false;}
@@ -133,6 +135,9 @@ function renderEmergent(){
   const history=node("details","");const summary=node("summary","","Version history ("+versions.length+")");history.append(summary);
   for(const v of [...versions].reverse())history.append(node("p","small","v"+v.version_number+" · "+v.change_note+" · "+niceDate(v.created_at)));
   card.append(history);
+  const verificationRows=state.emergentVerifications.filter(v=>v.contribution_id===item.contribution_id);
+  const passingVerification=verificationRows.find(v=>v.verified_version===item.current_version&&v.passed);
+  for(const v of verificationRows)card.append(node("p","small muted","C5PO evidence · v"+v.verified_version+" · "+(v.passed?"PASS":"NOT VERIFIED")+" · "+niceDate(v.created_at)+" · "+v.notes));
   if(item.status!=="archived"){
    const controls=node("div","row","");
    const edit=node("button","secondary","Add development");
@@ -144,8 +149,23 @@ function renderEmergent(){
    if(item.creator_id===session.user.id&&["proposed","developing"].includes(item.status)){
     const review=node("button","secondary","Request review");review.type="button";review.onclick=()=>transitionEmergent(item,"review");controls.append(review);
    }
-   if(["admin","educator","verifier_c5po"].includes(profile.role)&&item.status==="review"){
-    const approve=node("button","","Approve contribution");approve.type="button";approve.onclick=()=>transitionEmergent(item,"approved");controls.append(approve);
+   if(profile.role==="verifier_c5po"&&item.status==="review"&&latest&&latest.contributor_id!==session.user.id&&!verificationRows.some(v=>v.verified_version===item.current_version&&v.verifier_id===session.user.id)){
+    const verify=node("button","secondary","Record C5PO verification");verify.type="button";
+    verify.onclick=async()=>{
+     const notes=window.prompt("Record independent verification findings (minimum 3 characters).");
+     if(!notes||notes.trim().length<3)return;
+     verify.disabled=true;
+     try{
+      const {error}=await client.rpc("cg_record_emergent_c5po_verification",{p_contribution_id:item.contribution_id,p_passed:true,p_evidence_sha256:latest.content_sha256,p_notes:notes.trim()});
+      if(error)throw error;
+      showMessage("emergent-feedback","C5PO verification evidence recorded. Human approval remains separate.");
+      await loadState();
+     }catch(e){showMessage("emergent-feedback",e.message??"C5PO verification failed.");verify.disabled=false;}
+    };
+    controls.append(verify);
+   }
+   if(["admin","educator"].includes(profile.role)&&item.status==="review"){
+    const approve=node("button","",passingVerification?"Approve verified version":"Awaiting C5PO verification");approve.type="button";approve.disabled=!passingVerification;approve.onclick=()=>transitionEmergent(item,"approved");controls.append(approve);
    }
    card.append(controls);
   }
