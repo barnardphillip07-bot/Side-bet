@@ -1,15 +1,26 @@
 """Resource-safe runtime wrapper for the immutable Snowflake v0.11.0 source.
 
-The recovered source archive remains byte-for-byte untouched. Its sqlite3
-connection context managers commit/rollback but do not close connections.
-This subclass preserves the public KnowledgeObjectStore API while ensuring
-connections close when the existing connection context blocks exit.
+The recovered archive is not modified. The upstream SQLite context manager
+commits/rolls back but does not close connections; this wrapper closes each
+connection on context exit. The source package is loaded only in deployments
+that explicitly provide the recovered package on PYTHONPATH.
 """
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
-from dingoos_ai_math.object_store import KnowledgeObjectStore
+try:
+    from dingoos_ai_math.object_store import KnowledgeObjectStore as _BaseStore
+except ModuleNotFoundError as exc:
+    if exc.name != "dingoos_ai_math":
+        raise
+
+    class _BaseStore:
+        def __init__(self, *args, **kwargs):
+            raise RuntimeError(
+                "Knowledge Snowflake v0.11.0 source package is required at runtime"
+            )
 
 
 class _ClosingSQLiteConnection(sqlite3.Connection):
@@ -20,15 +31,20 @@ class _ClosingSQLiteConnection(sqlite3.Connection):
             self.close()
 
 
-class ClosingKnowledgeObjectStore(KnowledgeObjectStore):
-    """Drop-in store subclass that closes each SQLite connection on context exit."""
+def connect_sqlite(db_path: str | Path) -> sqlite3.Connection:
+    """Open a Snowflake-compatible SQLite connection that closes on context exit."""
+    conn = sqlite3.connect(
+        db_path, timeout=30, factory=_ClosingSQLiteConnection
+    )
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=FULL")
+    return conn
+
+
+class ClosingKnowledgeObjectStore(_BaseStore):
+    """Drop-in store subclass preserving the recovered public object-store API."""
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(
-            self.db_path, timeout=30, factory=_ClosingSQLiteConnection
-        )
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=FULL")
-        return conn
+        return connect_sqlite(self.db_path)
