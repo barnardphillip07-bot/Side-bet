@@ -1,0 +1,349 @@
+{
+  "policy_id": "DINGOOS-HOLISTIC-CRITICAL-INFRASTRUCTURE-BASELINE-001",
+  "version": "1.0.0",
+  "status": "POC_BASELINE_NOT_LEGAL_CERTIFICATION",
+  "principles": [
+    "Human dignity, rights, safety and public benefit",
+    "Trustworthy evidence, provenance and correction",
+    "Least privilege, privacy and data minimisation",
+    "Resilience, continuity, recoverability and interoperability",
+    "Proportional controls based on consequence and exposure",
+    "Independent verification and accountable human decisions",
+    "No sector-specific overlay may weaken the common baseline"
+  ],
+  "baseline_controls": [
+    {
+      "control_id": "GOV-01",
+      "domain": "Accountability",
+      "requirement": "Every service has a named accountable operator, owner, decision authority and escalation path.",
+      "required_evidence": "approved_owner_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "GOV-02",
+      "domain": "Risk management",
+      "requirement": "Maintain a living risk register covering safety, cyber, privacy, operational, societal and environmental harm.",
+      "required_evidence": "current_risk_register",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-01",
+      "domain": "Identity and access",
+      "requirement": "Use unique identities, least privilege, separation of duties, strong authentication for privileged access and periodic access review.",
+      "required_evidence": "access_review_and_auth_policy",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-02",
+      "domain": "Asset and configuration",
+      "requirement": "Maintain an asset/dependency inventory, secure configuration baseline and controlled change history.",
+      "required_evidence": "asset_inventory_and_config_audit",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-03",
+      "domain": "Cyber hygiene",
+      "requirement": "Operate vulnerability disclosure, patch prioritisation, secure development, secrets management and tested recovery from compromise.",
+      "required_evidence": "vulnerability_and_patch_report",
+      "mandatory": true
+    },
+    {
+      "control_id": "DATA-01",
+      "domain": "Data integrity and provenance",
+      "requirement": "Classify data; preserve source, version, integrity hashes, lineage, retention and correction history; distinguish originals from derived claims.",
+      "required_evidence": "data_lineage_and_integrity_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "DATA-02",
+      "domain": "Privacy and rights",
+      "requirement": "Minimise personal data; document purpose and lawful basis/consent as applicable; provide access, correction, retention and deletion processes.",
+      "required_evidence": "privacy_impact_and_rights_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "AI-01",
+      "domain": "AI integrity and oversight",
+      "requirement": "Identify AI use; record model/tool provenance and uncertainty; prohibit self-certification; provide human review, override and appeal for consequential decisions.",
+      "required_evidence": "ai_system_card_and_human_oversight_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "OPS-01",
+      "domain": "Change and release control",
+      "requirement": "Require tested changes, independent review for high-impact changes, rollback plans and signed release evidence.",
+      "required_evidence": "change_record_and_release_test",
+      "mandatory": true
+    },
+    {
+      "control_id": "OPS-02",
+      "domain": "Incident management",
+      "requirement": "Maintain detection, triage, containment, recovery, communication and post-incident learning procedures with exercises.",
+      "required_evidence": "incident_plan_and_exercise_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "RES-01",
+      "domain": "Continuity and recovery",
+      "requirement": "Set service-specific recovery objectives, maintain independent backups and test restoration and continuity under realistic failure.",
+      "required_evidence": "continuity_plan_and_restore_test",
+      "mandatory": true
+    },
+    {
+      "control_id": "RES-02",
+      "domain": "Supply-chain resilience",
+      "requirement": "Map critical suppliers and concentration risks; assess assurance, dependencies, substitutability and exit/transition plans.",
+      "required_evidence": "supplier_dependency_and_exit_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "SAF-01",
+      "domain": "Safety and harm prevention",
+      "requirement": "Maintain hazard analysis, safe operating envelope, fail-safe behaviour, human intervention and stop-work authority.",
+      "required_evidence": "safety_case_and_hazard_register",
+      "mandatory": true
+    },
+    {
+      "control_id": "OBS-01",
+      "domain": "Monitoring and audit",
+      "requirement": "Monitor service health and security; protect tamper-evident audit trails; synchronise time and alert on material deviations.",
+      "required_evidence": "monitoring_and_audit_evidence",
+      "mandatory": true
+    },
+    {
+      "control_id": "INT-01",
+      "domain": "Interoperability and portability",
+      "requirement": "Use documented interfaces, open export formats and tested data/service portability; avoid a single opaque point of control.",
+      "required_evidence": "interface_and_portability_test",
+      "mandatory": true
+    },
+    {
+      "control_id": "HUM-01",
+      "domain": "Human rights and accessibility",
+      "requirement": "Assess accessibility, fairness, non-discrimination, worker/community impact and meaningful redress.",
+      "required_evidence": "rights_accessibility_and_redress_assessment",
+      "mandatory": true
+    },
+    {
+      "control_id": "ENV-01",
+      "domain": "Environmental stewardship",
+      "requirement": "Assess material energy, water, materials, waste and lifecycle impacts; report uncertainty and improvement actions.",
+      "required_evidence": "environmental_impact_record",
+      "mandatory": true
+    }
+  ],
+  "sectors": [
+    {
+      "sector": "education",
+      "additional_controls": [
+        {
+          "control_id": "EDU-01",
+          "domain": "Learner safeguarding",
+          "requirement": "Protect learners, especially minors; apply suitability, supervision, reporting, accessibility and age-appropriate data controls.",
+          "required_evidence": "safeguarding_and_child_safe_design_review",
+          "mandatory": true
+        },
+        {
+          "control_id": "EDU-02",
+          "domain": "Learning integrity",
+          "requirement": "Distinguish learning support from assessment decisions; preserve educator oversight and learner appeal.",
+          "required_evidence": "assessment_integrity_and_appeal_policy",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "health",
+      "additional_controls": [
+        {
+          "control_id": "HLT-01",
+          "domain": "Clinical safety",
+          "requirement": "Validate clinical workflows, patient safety hazards, clinical accountability and human clinician override.",
+          "required_evidence": "clinical_safety_case",
+          "mandatory": true
+        },
+        {
+          "control_id": "HLT-02",
+          "domain": "Health information",
+          "requirement": "Apply health-record access boundaries, consent/legal basis, clinical retention and breach response.",
+          "required_evidence": "health_data_access_and_breach_controls",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "energy",
+      "additional_controls": [
+        {
+          "control_id": "ENG-01",
+          "domain": "Operational technology",
+          "requirement": "Separate IT and OT trust zones; protect safety-critical control systems and engineering workstations.",
+          "required_evidence": "ot_segmentation_and_access_test",
+          "mandatory": true
+        },
+        {
+          "control_id": "ENG-02",
+          "domain": "Grid and plant resilience",
+          "requirement": "Demonstrate safe degraded operation, black-start/recovery where relevant and manual control fallback.",
+          "required_evidence": "energy_continuity_and_manual_fallback_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "water",
+      "additional_controls": [
+        {
+          "control_id": "WAT-01",
+          "domain": "Water safety",
+          "requirement": "Protect treatment quality, process integrity and public-health monitoring with independent sampling and alarms.",
+          "required_evidence": "water_quality_and_process_safety_plan",
+          "mandatory": true
+        },
+        {
+          "control_id": "WAT-02",
+          "domain": "OT resilience",
+          "requirement": "Maintain safe manual operation and isolation of treatment/distribution control networks.",
+          "required_evidence": "water_ot_recovery_test",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "food",
+      "additional_controls": [
+        {
+          "control_id": "FOOD-01",
+          "domain": "Food safety",
+          "requirement": "Maintain traceability, contamination controls, recall readiness and cold-chain monitoring where applicable.",
+          "required_evidence": "food_traceability_and_recall_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "transport",
+      "additional_controls": [
+        {
+          "control_id": "TRN-01",
+          "domain": "Transport safety",
+          "requirement": "Assess safety-critical control, signalling, dispatch, vehicle and human operator interfaces.",
+          "required_evidence": "transport_safety_assurance_case",
+          "mandatory": true
+        },
+        {
+          "control_id": "TRN-02",
+          "domain": "Service continuity",
+          "requirement": "Provide safe degraded modes, emergency communications and recovery coordination.",
+          "required_evidence": "transport_disruption_and_recovery_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "communications",
+      "additional_controls": [
+        {
+          "control_id": "COM-01",
+          "domain": "Network resilience",
+          "requirement": "Protect routing, DNS, time, identity and interconnection dependencies; test alternate paths and emergency priority.",
+          "required_evidence": "communications_resilience_test",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "finance",
+      "additional_controls": [
+        {
+          "control_id": "FIN-01",
+          "domain": "Financial integrity",
+          "requirement": "Protect transaction integrity, reconciliation, fraud controls, segregation of duties and orderly service recovery.",
+          "required_evidence": "transaction_integrity_and_recovery_test",
+          "mandatory": true
+        },
+        {
+          "control_id": "FIN-02",
+          "domain": "Systemic risk",
+          "requirement": "Assess correlated exposures, concentration, liquidity/settlement dependencies and contagion scenarios.",
+          "required_evidence": "systemic_dependency_stress_assessment",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "emergency_services",
+      "additional_controls": [
+        {
+          "control_id": "EMS-01",
+          "domain": "Emergency operations",
+          "requirement": "Prioritise life safety, dispatch integrity, interoperable communications and continuity under surge conditions.",
+          "required_evidence": "emergency_surge_and_interoperability_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "government",
+      "additional_controls": [
+        {
+          "control_id": "GOVS-01",
+          "domain": "Public authority",
+          "requirement": "Maintain lawful authority, transparency, records retention, procurement integrity and independent review.",
+          "required_evidence": "public_authority_and_transparency_record",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "cloud_digital",
+      "additional_controls": [
+        {
+          "control_id": "CLD-01",
+          "domain": "Cloud control plane",
+          "requirement": "Secure tenant isolation, privileged control plane, key custody, region failure and provider exit.",
+          "required_evidence": "cloud_isolation_and_exit_test",
+          "mandatory": true
+        },
+        {
+          "control_id": "CLD-02",
+          "domain": "Software supply chain",
+          "requirement": "Pin dependencies, attest build provenance, scan artifacts and protect signing/release credentials.",
+          "required_evidence": "software_supply_chain_attestation",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "manufacturing",
+      "additional_controls": [
+        {
+          "control_id": "MFG-01",
+          "domain": "Industrial production",
+          "requirement": "Protect safety-critical process control, product quality traceability and safe equipment maintenance.",
+          "required_evidence": "manufacturing_process_safety_and_quality_case",
+          "mandatory": true
+        }
+      ]
+    }
+  ],
+  "criticality_tiers": [
+    {
+      "tier": "T1",
+      "meaning": "Potential for catastrophic or widespread harm; highest assurance, independent verification and tested continuity required."
+    },
+    {
+      "tier": "T2",
+      "meaning": "Major essential service; strong assurance and regular resilience exercises required."
+    },
+    {
+      "tier": "T3",
+      "meaning": "Important service; baseline controls and proportionate assurance required."
+    },
+    {
+      "tier": "T4",
+      "meaning": "Low-consequence supporting service; baseline controls remain mandatory, with proportionate evidence depth."
+    }
+  ],
+  "governance_note": "This is a DingoOS engineering policy baseline, not a statement of legal compliance or certification. Before deployment, map each service and jurisdiction to applicable laws, regulators and standards; obtain sector-specific safety, privacy, cyber and operational review. A policy pass means only that submitted evidence satisfies this schema, not that the service is safe or compliant in fact."
+}
