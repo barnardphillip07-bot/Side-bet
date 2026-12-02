@@ -1,4 +1,5 @@
-export const DEMO_INVITE = "CG-EDU-DEMO";
+import { getSupabase, invokeTAAP } from "./supabase-client.js";
+export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
 export function normaliseTopic(value){return String(value??"").trim().toLowerCase().replace(/\s+/g," ");}
 export function findTopicMatches(entries){
  const offers=entries.filter(x=>x.kind==="offer"),requests=entries.filter(x=>x.kind==="request"),matches=[];
@@ -32,11 +33,71 @@ function render(){
  for(const m of matches){if(state.exchanges.some(x=>x.matchId===m.id))continue;const o=state.entries.find(x=>x.id===m.offerId),r=state.entries.find(x=>x.id===m.requestId),card=node("article","item","");card.append(node("strong","","Topic: "+m.topic),node("p","small",o.owner+" can help "+r.owner),node("p","small muted","Suggested by exact topic match; participants decide whether to connect."));const b=node("button","","Record agreed exchange");b.onclick=()=>{state.exchanges.push({id:"exchange-"+state.nextId++,matchId:m.id,topic:m.topic,participants:[o.owner,r.owner],status:"completed",timestamp:new Date().toISOString()});render();};card.append(b);host.append(card);}
  const lib=$("library-list");lib.replaceChildren();if(!state.notes.length)lib.append(node("p","muted small","No shared notes yet."));for(const n of state.notes){const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content),node("p","small muted","Contributor: "+n.contributor));lib.append(card);}
 }
-function join(){if($("invite-code").value.trim()!==DEMO_INVITE){$("invite-feedback").textContent="Invitation not recognised. Ask your education coordinator.";return;}$("invite-panel").classList.add("hidden");$("workspace").classList.remove("hidden");render();}
+async function join(){
+ const email=$("login-email").value.trim().toLowerCase();
+ if(!email || !email.includes("@")){$("invite-feedback").textContent="Enter the email address that received your invitation.";return;}
+ try{
+  const client=await getSupabase();
+  const {error}=await client.auth.signInWithOtp({
+   email,
+   options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}
+  });
+  if(error)throw error;
+  $("invite-feedback").textContent="Secure sign-in link sent. Open it from this same device or browser.";
+ }catch(error){$("invite-feedback").textContent="Sign-in could not be started: "+(error?.message??"Please contact your coordinator.");}
+}
+async function showAccessState(){
+ const inviteToken=new URLSearchParams(window.location.search).get("cg_invite");
+ try{
+  const client=await getSupabase();
+  const {data:{session},error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  $("invite-panel").classList.toggle("hidden",!!session);
+  $("consent-panel").classList.add("hidden");
+  $("pending-panel").classList.add("hidden");
+  $("workspace").classList.add("hidden");
+  if(!session)return;
+  const {data:profile,error}=await client.from("cg_profiles").select("role,status").eq("user_id",session.user.id).maybeSingle();
+  if(error)throw error;
+  if(profile?.status==="active"){
+   window.history.replaceState({},document.title,window.location.pathname);
+   $("workspace").classList.remove("hidden");
+   $("session-identity").textContent=session.user.email+" · "+profile.role;
+   render();
+  }else if(inviteToken){
+   $("consent-panel").classList.remove("hidden");
+  }else{
+   $("pending-panel").classList.remove("hidden");
+  }
+ }catch(error){
+  $("invite-panel").classList.remove("hidden");
+  $("invite-feedback").textContent="Unable to verify access. Please sign out and try again. "+(error?.message??"");
+ }
+}
+async function acceptInvitation(){
+ const token=new URLSearchParams(window.location.search).get("cg_invite");
+ if(!token){$("consent-feedback").textContent="Invitation token is missing. Reopen the invitation email.";return;}
+ if(!$("consent-check").checked){$("consent-feedback").textContent="Read the published privacy notice and community terms before accepting.";return;}
+ try{
+  const result=await invokeTAAP({action:"redeem_invitation",token,consent:true,consentVersion:CONSENT_VERSION});
+  $("consent-feedback").textContent="Invitation accepted.";
+  await showAccessState();
+ }catch(error){$("consent-feedback").textContent=error?.message??"Invitation could not be redeemed. The privacy notice may not yet be approved and configured.";}
+}
+async function signOut(){
+ const client=await getSupabase();
+ await client.auth.signOut();
+ $("workspace").classList.add("hidden");
+ await showAccessState();
+}
 function publish(){const owner=$("alias").value.trim(),topic=$("topic").value.trim(),detail=$("detail").value.trim();if(!owner||!topic||!detail){$("publish-feedback").textContent="Add an alias, topic and short description.";return;}state.entries.push({id:"entry-"+state.nextId++,kind:$("kind").value,owner,topic,detail,demo:false});$("detail").value="";$("publish-feedback").textContent="Added to this browser session only.";render();tab("board");}
 function tab(name){for(const x of ["board","matches","library"]){$(x+"-view").classList.toggle("hidden",x!==name);const b=document.querySelector('[data-tab="'+x+'"]');b.setAttribute("aria-pressed",String(x===name));b.classList.toggle("secondary",x!==name);}}
 function init(){
- $("join-button").onclick=join;$("invite-code").onkeydown=e=>{if(e.key==="Enter")join();};$("publish-button").onclick=publish;$("refresh-button").onclick=render;
+ $("join-button").onclick=join;$("login-email").onkeydown=e=>{if(e.key==="Enter")join();};
+ $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
+ $("publish-button").onclick=publish;$("refresh-button").onclick=render;
+ if(typeof window!=="undefined")showAccessState();
+ window.addEventListener("hashchange",showAccessState);
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $("save-note-button").onclick=()=>{const e=state.exchanges.at(-1),topic=$("note-topic").value.trim(),content=$("knowledge-note").value.trim(),contributor=$("alias").value.trim();if(!e){$("note-feedback").textContent="Record an agreed exchange first.";return;}if(!topic||!content||!contributor){$("note-feedback").textContent="Add alias, topic and note.";return;}state.notes.push({id:"note-"+state.nextId++,topic,content,contributor,exchangeId:e.id,permission:"SESSION_LOCAL_CONTRIBUTOR_SUBMITTED"});$("knowledge-note").value="";$("note-feedback").textContent="Note added to this session library.";render();};
  $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));$("handoff-status").textContent="Design brief exported; no live C4PO call was made.";};
