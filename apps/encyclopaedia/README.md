@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the first user-facing discovery layer over the existing TAAP-governed knowledge items. It does not create a second content store. The existing `public.cg_knowledge_items` records remain the source records; the generated `search_document` vector and GIN index are a rebuildable search projection.
+This is the first user-facing discovery layer over the DingoOS Knowledge Snowflake. `public.cg_knowledge_items` is an access-controlled TAAP discovery projection only; it is not the canonical DingoOS store. Canonical results must carry an exact Snowflake object ID and version. The generated `search_document` vector and GIN index are rebuildable.
 
 ## Search behaviour
 
@@ -13,7 +13,7 @@ This is the first user-facing discovery layer over the existing TAAP-governed kn
 - Empty search returns the newest eligible published records.
 - Only non-deleted, `published`, `public` or `community` knowledge is eligible.
 - The `cg_encyclopaedia_search_snowflake` RPC is `SECURITY INVOKER`; existing row-level security still determines what a caller may read. It returns only published records with exact Snowflake object/version pointers.
-- Each result shows its TAAP item UUID, current version number, provenance origin, classification and content SHA-256.
+- Each result shows its TAAP projection UUID, TAAP projection version, exact Snowflake object ID/version, provenance origin, classification and content SHA-256.
 
 ## Run
 
@@ -33,7 +33,7 @@ The page uses the existing CommonGround browser Supabase client and its publisha
 - The connected project currently has no knowledge items or Snowflake-linked projections, so the live UI correctly shows an empty canonical collection until a governed object is written to Snowflake and indexed.
 - This is keyword/full-text search, not semantic/vector search.
 - Search results show both the TAAP projection identifier and the exact Knowledge Snowflake object/version pointer.
-- Encyclopaedia ingestion/projection from canonical Snowflake objects, Dictionary term resolution, source dependency traversal, C4PO synthesis and C5PO verification views are later integration gates.
+- The authenticated Snowflake writer and automated projection rebuild are not yet implemented. Dictionary term resolution, source dependency traversal, C4PO synthesis and C5PO verification views are also outstanding.
 - A successful search RPC does not itself prove the correctness of a knowledge item or confer scientific status.
 
 ## Tests
