@@ -16,6 +16,7 @@ on:
       - ".github/workflows/commonground-integrated-checks.yml"
   pull_request:
     paths:
+      - "services/governance/**"
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
       - "apps/index.html"
