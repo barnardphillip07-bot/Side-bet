@@ -29,7 +29,7 @@ live_session_counts:{offers:state.entries.filter(x=>x.kind==="offer").length,req
 limitations:["This is a derived education POC, not a canonical C4PO invocation.","Production privacy, safeguarding, moderation, backup and independent assurance approvals remain separate release gates."]};}
 
 const $=id=>document.getElementById(id);
-const state={entries:[],exchanges:[],notes:[],emergent:[],emergentVersions:[]};
+const state={entries:[],exchanges:[],notes:[],emergent:[],emergentVersions:[],emergentVerifications:[]};
 let client=null,session=null,profile=null,loading=false;
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function showMessage(id,message){const el=$(id);if(el)el.textContent=message;}
