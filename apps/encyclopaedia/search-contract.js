@@ -1,7 +1,7 @@
 export function buildEncyclopaediaSearchParams(query, limit = 20, offset = 0) {
-  const trimmed = String(query ?? "").trim();
+  const trimmed = String(query ?? "").trim().slice(0, 200);
   const safeLimit = Math.min(50, Math.max(1, Math.floor(Number(limit) || 20)));
-  const safeOffset = Math.max(0, Math.floor(Number(offset) || 0));
+  const safeOffset = Math.min(5000, Math.max(0, Math.floor(Number(offset) || 0)));
   return {
     p_query: trimmed || null,
     p_limit: safeLimit,
