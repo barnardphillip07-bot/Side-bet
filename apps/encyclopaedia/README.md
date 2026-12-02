@@ -58,4 +58,9 @@ The archive contains 21 catalogued object versions and 21 unreferenced blobs. Th
 node --test search-contract.test.js
 node --check app.js
 node --check search-contract.js
+node --check local-archive.js
+python -m unittest discover -s services/encyclopaedia -p 'test_local_read_server.py' -v
+python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py
 ```
+
+For the archive-backed read-only bridge check, run `services/encyclopaedia/verify_snowflake_bridge.py` with the recovered archive path and its extracted `src` directory. The harness extracts the object-store data to a temporary copy and never writes to the source ZIP.
