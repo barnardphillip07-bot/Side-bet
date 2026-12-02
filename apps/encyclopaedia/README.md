@@ -15,7 +15,7 @@ This is the first user-facing discovery layer over the DingoOS Knowledge Snowfla
 - The `cg_encyclopaedia_search_snowflake` RPC is `SECURITY INVOKER`; existing row-level security still determines what a caller may read. It returns only published records with exact Snowflake object/version pointers.
 - Each result shows its TAAP projection UUID, TAAP projection version, exact Snowflake object ID/version, provenance origin, classification and content SHA-256.
 
-## Run
+## Run the canonical Encyclopaedia projection
 
 Serve the repository's `apps` directory over HTTP:
 
@@ -24,9 +24,25 @@ cd apps
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000/encyclopaedia/`.
+Then open `http://localhost:8000/encyclopaedia/`. This page queries `cg_encyclopaedia_search_snowflake` and returns only published TAAP projection rows pinned to exact Snowflake object/version references. It currently returns zero results because no projection rows have been ingested.
 
 The page uses the existing CommonGround browser Supabase client and its publishable key. No secret or service-role key is present in this application.
+
+## Run the recovered local archive browser
+
+The recovered archive browser is a separate, loopback-only research view. It reads a temporary copy of the actual v0.11.0 object-store database and blobs. It is not a public publication endpoint.
+
+```bash
+unzip -q /path/to/dingoos_knowledge_snowflake_v0.11.0.zip -d /tmp/dingoos-ks
+python services/encyclopaedia/local_read_server.py \\
+  --archive /path/to/dingoos_knowledge_snowflake_v0.11.0.zip \\
+  --snowflake-source /tmp/dingoos-ks/dingoos_knowledge_snowflake_v0.11.0/src \\
+  --apps apps
+```
+
+Open `http://127.0.0.1:8765/encyclopaedia/local-archive.html`. The server refuses non-loopback bind addresses. Each record retains its source classification, provenance, exact object/version and content SHA-256. It does not promote records to published knowledge.
+
+The archive contains 21 catalogued object versions and 21 unreferenced blobs. The local browser preserves the unreferenced blobs, does not index or adopt them, and displays the storage-scan warning. Normal `get()` reads append access events to the temporary extracted copy's audit chain; the original ZIP is not modified.
 
 ## Current limitations
 
