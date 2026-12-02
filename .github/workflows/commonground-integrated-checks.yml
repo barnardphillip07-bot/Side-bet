@@ -5,6 +5,7 @@ on:
       - commonground/taap-foundation-001
     paths:
       - "apps/commonground/**"
+      - "apps/encyclopaedia/**"
       - "apps/index.html"
       - ".github/workflows/commonground-integrated-checks.yml"
   pull_request:
@@ -29,6 +30,9 @@ jobs:
         run: |
           node --check apps/commonground/app.js
           node --check apps/commonground/supabase-client.js
+          node --check apps/encyclopaedia/app.js
+          node --check apps/encyclopaedia/search-contract.js
+          node --test apps/encyclopaedia/search-contract.test.js
       - name: Verify no demo invitation bypass is presented
         run: |
           ! grep -R "CG-EDU-DEMO" apps/index.html apps/commonground/index.html
