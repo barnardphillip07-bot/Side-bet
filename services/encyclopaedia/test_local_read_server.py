@@ -26,9 +26,10 @@ class FakeApplication:
     def health(self):
         return {"status": "ok", "mode": "LOCAL_READ_ONLY_ARCHIVE_COPY"}
 
-    def search(self, query):
+    def search(self, query, *, offset=0, limit=20):
         self.seen_query = query
-        return [{"object_id": "obj-1", "version": 1, "classification": "DERIVED"}]
+        rows = [{"object_id": "obj-1", "version": 1, "classification": "DERIVED"}]
+        return {"results": rows[offset:offset + limit], "query": query, "offset": offset, "limit": limit, "total": len(rows), "has_more": offset + limit < len(rows)}
 
     def read_entry(self, object_id, version):
         if object_id == "private":
@@ -75,6 +76,11 @@ class LocalReadServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(self.app.seen_query, "phase current")
         self.assertEqual(len(json.loads(body)["results"]), 1)
+        self.assertEqual(json.loads(body)["total"], 1)
+
+    def test_search_pagination_rejects_invalid_bounds(self):
+        self.assertEqual(self.request("GET", "/api/search?q=test&offset=-1")[0], 400)
+        self.assertEqual(self.request("GET", "/api/search?q=test&limit=1000")[0], 400)
 
     def test_entry_endpoint_returns_exact_record(self):
         status, _, body = self.request("GET", "/api/entry?object_id=obj-1&version=1")
