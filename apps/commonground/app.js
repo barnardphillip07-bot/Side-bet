@@ -34,6 +34,14 @@ let client=null,session=null,profile=null,loading=false;
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function showMessage(id,message){const el=$(id);if(el)el.textContent=message;}
 function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
+async function buildC4POHandoff(pendingContribution){
+ const brief=makeC4POBrief(state);
+ brief.pending_contribution=pendingContribution;
+ const briefJson=JSON.stringify(brief);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(briefJson));
+ const briefHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ return {briefJson,briefHash};
+}
 function niceDate(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}}
 function mapEntry(row){return{id:row.entry_id,ownerId:row.owner_id,owner:row.owner_alias,kind:row.kind,topic:row.topic,detail:row.detail,status:row.status,createdAt:row.created_at};}
 async function loadState(){
@@ -133,7 +141,7 @@ function renderEmergent(){
   card.append(node("strong","",item.title+" · "+item.status),node("p","small muted",item.contribution_type+" · version "+item.current_version));
   if(latest){card.append(node("p","",latest.content),node("p","small muted","Latest contribution by "+(latest.contributor_id===session.user.id?"you":"a community contributor")+" · "+niceDate(latest.created_at)),node("p","small muted","Provenance: "+latest.provenance+" · content SHA-256 "+latest.content_sha256.slice(0,12)+"…"+(latest.c4po_brief_sha256?" · C4PO brief SHA-256 "+latest.c4po_brief_sha256.slice(0,12)+"…":"")));}
   const history=node("details","");const summary=node("summary","","Version history ("+versions.length+")");history.append(summary);
-  for(const v of [...versions].reverse())history.append(node("p","small","v"+v.version_number+" · "+v.change_note+" · "+niceDate(v.created_at)));
+  for(const v of [...versions].reverse())history.append(node("p","small","v"+v.version_number+" · "+v.change_note+" · content "+v.content_sha256.slice(0,12)+"… · C4PO brief "+(v.c4po_brief_sha256?v.c4po_brief_sha256.slice(0,12)+"…":"MISSING")+" · "+niceDate(v.created_at)));
   card.append(history);
   const verificationRows=state.emergentVerifications.filter(v=>v.contribution_id===item.contribution_id);
   const passingVerification=verificationRows.find(v=>v.verified_version===item.current_version&&v.passed);
@@ -141,7 +149,26 @@ function renderEmergent(){
   if(item.status!=="archived"){
    const controls=node("div","row","");
    const edit=node("button","secondary","Add development");
-   edit.type="button";edit.onclick=async()=>{const content=window.prompt("Add a new version. The earlier version will be preserved.");if(!content||content.trim().length<10)return;const note=window.prompt("What changed?");if(!note||note.trim().length<3)return;try{const {error}=await client.rpc("cg_add_emergent_version",{p_contribution_id:item.contribution_id,p_content:content,p_change_note:note});if(error)throw error;await loadState();}catch(e){showMessage("emergent-feedback",e.message??"Could not add version.");}};
+   edit.type="button";edit.onclick=async()=>{
+    const content=window.prompt("Add a new version. The earlier version will be preserved.");
+    if(!content||content.trim().length<10)return;
+    const note=window.prompt("What changed?");
+    if(!note||note.trim().length<3)return;
+    edit.disabled=true;
+    try{
+     const {briefJson,briefHash}=await buildC4POHandoff({
+      contribution_id:item.contribution_id,title:item.title,type:item.contribution_type,
+      version:item.current_version+1,content:content.trim(),change_note:note.trim()
+     });
+     const {error}=await client.rpc("cg_add_emergent_version",{
+      p_contribution_id:item.contribution_id,p_content:content.trim(),p_change_note:note.trim(),
+      p_c4po_brief_json:briefJson,p_c4po_brief_sha256:briefHash
+     });
+     if(error)throw error;
+     showMessage("emergent-feedback","Version saved with C4PO handoff snapshot SHA-256 "+briefHash.slice(0,16)+"…");
+     await loadState();
+    }catch(e){showMessage("emergent-feedback",e.message??"Could not add version.");edit.disabled=false;}
+   };
    controls.append(edit);
    if(item.creator_id===session.user.id&&item.status==="proposed"){
     const develop=node("button","secondary","Start developing");develop.type="button";develop.onclick=()=>transitionEmergent(item,"developing");controls.append(develop);
@@ -183,11 +210,7 @@ async function createEmergent(){
  const title=$("emergent-title").value.trim(),type=$("emergent-type").value,content=$("emergent-content").value.trim();
  if(title.length<3||content.length<10){showMessage("emergent-feedback","Add a title and at least 10 characters of context.");return;}
  try{
-  const brief=makeC4POBrief(state);
-  const briefJson=JSON.stringify(brief);
-  const bytes=new TextEncoder().encode(briefJson);
-  const digest=await crypto.subtle.digest("SHA-256",bytes);
-  const briefHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const {briefJson,briefHash}=await buildC4POHandoff({title,type,content,version:1,change_note:"Original spontaneous contribution"});
   const {error}=await client.rpc("cg_create_emergent_contribution_with_brief",{p_title:title,p_type:type,p_content:content,p_c4po_brief_json:briefJson,p_c4po_brief_sha256:briefHash});
   if(error)throw error;
   $("emergent-title").value="";$("emergent-content").value="";
