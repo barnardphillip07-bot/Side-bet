@@ -87,6 +87,10 @@ class ReadOnlySnowflakeBridge:
         self._principal = principal
         self.archive_sha256 = actual
 
+    def validate_contribution_handoff(self, envelope: ContributionEnvelope) -> dict[str, Any]:
+        """Validate a CommonGround transport envelope without touching the store."""
+        return validate_contribution_handoff(envelope)
+
     def integrity_report(self) -> dict[str, Any]:
         """Return existing store diagnostics; does not repair or mutate anything."""
         return {
@@ -252,3 +256,55 @@ def make_versioned_contribution_envelope(
         c4po_brief_json=brief_bytes,
         envelope_sha256=hashlib.sha256(envelope_bytes).hexdigest(),
     )
+
+
+def validate_contribution_handoff(envelope: ContributionEnvelope) -> dict[str, Any]:
+    """Verify a CommonGround envelope at the read-only bridge boundary.
+
+    This is validation/preview only. It does not call the KnowledgeObjectStore,
+    create a canonical object, append a store audit event, or persist the envelope.
+    """
+    if not isinstance(envelope, ContributionEnvelope):
+        raise TypeError("expected a ContributionEnvelope")
+    if envelope.status != "READY_FOR_READ_ONLY_BRIDGE":
+        raise ValueError("handoff envelope is not in the ready state")
+    if envelope.target_node != "dingoos.knowledge.snowflake":
+        raise ValueError("handoff target does not identify the Knowledge Snowflake")
+    try:
+        value = json.loads(envelope.content_json.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("handoff envelope is not valid UTF-8 JSON") from exc
+    if not isinstance(value, dict) or value.get("schema") != "DINGOOS-COMMONGROUND-HANDOFF-001":
+        raise ValueError("unsupported CommonGround handoff schema")
+    actual_envelope_hash = hashlib.sha256(envelope.content_json).hexdigest()
+    if not _is_sha256(envelope.envelope_sha256) or actual_envelope_hash != envelope.envelope_sha256:
+        raise ValueError("handoff envelope SHA-256 mismatch")
+    content = value.get("content")
+    brief_json = value.get("c4po_brief_json")
+    if not isinstance(content, str) or not isinstance(brief_json, str):
+        raise ValueError("handoff content and C4PO snapshot must be exact strings")
+    content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    brief_bytes = brief_json.encode("utf-8")
+    brief_hash = hashlib.sha256(brief_bytes).hexdigest()
+    if content_hash != value.get("content_sha256") or content_hash != envelope.content_sha256:
+        raise ValueError("contribution content SHA-256 mismatch at bridge boundary")
+    if brief_hash != value.get("c4po_brief_sha256") or brief_hash != envelope.c4po_handoff_sha256:
+        raise ValueError("C4PO brief SHA-256 mismatch at bridge boundary")
+    if brief_bytes != envelope.c4po_brief_json:
+        raise ValueError("C4PO brief snapshot bytes changed after envelope construction")
+    if value.get("contribution_id") != envelope.contribution_id:
+        raise ValueError("contribution identity mismatch at bridge boundary")
+    if value.get("contributor_id") != envelope.author_id:
+        raise ValueError("contributor identity mismatch at bridge boundary")
+    if value.get("contribution_version") != envelope.source_version or not isinstance(envelope.source_version, int) or envelope.source_version < 1:
+        raise ValueError("contribution version mismatch at bridge boundary")
+    return {
+        "result": "READ_ONLY_VALIDATED_NOT_INGESTED",
+        "contribution_id": envelope.contribution_id,
+        "contribution_version": envelope.source_version,
+        "content_sha256": content_hash,
+        "c4po_brief_sha256": brief_hash,
+        "envelope_sha256": actual_envelope_hash,
+        "canonical_write_performed": False,
+        "store_audit_event_appended": False,
+    }
