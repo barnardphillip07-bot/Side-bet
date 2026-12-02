@@ -1,0 +1,7 @@
+{
+  "name": "dingoos-commonground-poc",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test app.test.js" },
+  "engines": { "node": ">=20" }
+}
