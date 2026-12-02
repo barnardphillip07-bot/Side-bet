@@ -1,20 +1,71 @@
-# DingoOS CommonGround — Education MVP preview
+# DingoOS CommonGround — Education POC / MVP
 
-## Run
-From repository root, start a static server with: python3 -m http.server 8000
-Open /apps/commonground/ in the browser. The existing Study Buddy app is at /apps/study-buddy/.
-Preview invitation code: CG-EDU-DEMO.
+## Purpose and deployment decision
 
-## Working flows
-Enter the preview invitation; browse sample offers and requests; add an offer or request using an alias; view exact-topic matches; record a mutually agreed exchange; add a contributor-submitted learning note; export a structured C4PO design brief; export session evidence after explicit approval.
+- Community: education
+- Priority: knowledge
+- Participation: invitation
+- Product focus: spontaneous knowledge capture, bilateral knowledge exchange, collaborative development, source/provenance preservation and governed publication.
 
-Matching is deterministic exact-topic matching after case and whitespace normalisation. It does not rank people, infer trust, profile learners or contact participants automatically.
+This is an authenticated Supabase-backed proof of concept. It is not yet a publicly released or production-qualified education service.
 
-## C4PO boundary
-The app exports DINGOOS-COMMONGROUND-C4PO-HANDOFF-001. It is a structured design brief, not a live C4PO invocation or canonical source integration. The app remains usable through transparent deterministic matching.
+## Run a local preview
 
-## Deployment and safeguarding
-The demo code is visible in client code and is not security. There is no backend, identity provider, private cohort boundary, messaging service or secure shared storage. Entries exist only in browser memory and disappear on reload. Do not enter real learner names, contact details, school identifiers or sensitive information. A real invited cohort requires server-side invitation enforcement, role-based educator moderation, safeguarding escalation, consent, retention and deletion controls, accessibility review and secure persistence before real learners are invited.
+From the repository root:
 
-## Tests
-Run node --test apps/commonground/app.test.js. These tests verify matching and data contracts only, not security, safeguarding or educational effectiveness.
+```bash
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000/commonground/` if serving the `apps` directory, or `http://localhost:8000/apps/commonground/` if serving the repository root.
+
+The browser client is configured in `supabase-client.js` with the Supabase project URL and publishable key. A publishable key is not an authorization boundary; database RLS, RPC checks and authenticated profiles are the security boundary. Never put a service-role key or C4PO service secret in browser code.
+
+## Implemented workflows
+
+1. Supabase Auth sign-in and active-profile access gate.
+2. Invitation redemption and administrator invitation workflow through the authenticated TAAP gateway.
+3. Offers and requests, exact-topic matching, owner withdrawal and bilateral exchange confirmation.
+4. Contributor learning notes and educator/admin moderation.
+5. Emergent-development capture: idea, question, discovery, experiment or design; immutable version history and content SHA-256.
+6. Exact C4PO design-brief snapshot: browser serialises the handoff, calculates SHA-256, and the authenticated database RPC independently verifies the digest before persisting both exact JSON bytes and digest with the original contribution version.
+7. C5PO verification evidence is recorded against the exact current contribution version and exact content digest. A current active C5PO verifier must be independent of the contributor.
+8. Human approval is a separate educator/admin action and is blocked unless the current version has passing evidence from a currently active C5PO verifier.
+9. C4PO handoff export is a structured design brief. It is not a live C4PO runtime call, autonomous agent or canonical Knowledge Snowflake write.
+
+## Knowledge and governance boundaries
+
+- Original human content is preserved as `human_contribution`; later versions do not overwrite earlier versions.
+- C4PO design-brief provenance is separate from content provenance.
+- AI-generated proposals must remain explicitly labelled and may not overwrite or claim original DingoOS principles.
+- C5PO evidence is verification, not approval or publication.
+- Human approval does not by itself mean an entry has been written to canonical Knowledge Snowflake.
+- The Encyclopaedia read bridge and Knowledge Snowflake canonical write integration are separate release gates. No second ledger is introduced.
+- Protected BIF material and unverified orphan blobs are not automatically ingested.
+
+## Current release blockers
+
+- The privacy notice at `privacy-notice.html` is a draft and is not approved for live participation.
+- No invited learner cohort or end-to-end user acceptance trial has been evidenced.
+- Admin bootstrap, MFA AAL2, invitation email delivery and operational owner assignment must be verified.
+- Safeguarding incident reporting/appeals UX, retention/deletion, backup restore, accessibility and independent security review remain release gates.
+- C5PO role assignment and verifier independence require an authorised operator and real test accounts.
+- The CommonGround-to-Snowflake authenticated staging adapter, deterministic Encyclopaedia search/projection and production C4PO/C5PO runtime integration remain incomplete.
+- GitHub Pages deployment has been configured as a preview workflow but no successful deployment URL has yet been verified.
+
+## Tests and evidence
+
+Run local CommonGround tests:
+
+```bash
+cd apps/commonground
+npm test
+node --check app.js
+node --check supabase-client.js
+```
+
+Tests currently cover deterministic matching and handoff contracts. They do not establish security, safeguarding, correctness of educational outcomes or production readiness. Supabase migrations have been applied to the connected project and checked for expected schema/RPC presence; a real multi-role end-to-end cohort test remains outstanding.
+
+## Data handling
+
+Do not enter learner names, contact details, school identifiers, health information, sensitive personal information or identifiable case details until the responsible organisation has approved the privacy notice, retention schedule, safeguarding process and operating controls. This POC is not for emergency, counselling, safeguarding case management or high-stakes educational decisions.
