@@ -1,13 +1,9 @@
 import { withSupabase } from "@supabase/server";
+import { isAllowedTaapAction } from "./action-policy.mjs";
 
 type Json = Record<string, unknown>;
 const json = (value: Json, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
-
-const allowedActions = new Set([
-  "submit", "approve", "verify", "publish", "soft_delete", "restore",
-  "suspend_ai", "resume_ai", "audit_verify",
-]);
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -163,7 +159,7 @@ export default {
       return json({ ok: true, audit: data });
     }
 
-    if (!allowedActions.has(action)) return json({ error: "unsupported_action" }, 400);
+    if (!isAllowedTaapAction(action)) return json({ error: "unsupported_action" }, 400);
     const reason = String(body.reason ?? "").trim();
     if (!reason || reason.length > 1000) return json({ error: "auditable_reason_required" }, 400);
 
