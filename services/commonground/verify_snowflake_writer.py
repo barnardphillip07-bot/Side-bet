@@ -82,6 +82,7 @@ def main() -> int:
             consent_scope="community",
             consent_notice_status="approved",
             consent_version="CG-PRIVACY-TEST-1",
+            current_privacy_notice_version="CG-PRIVACY-TEST-1",
             consented_at="2026-12-02T01:55:00+11:00",
             rights_confirmed=True,
             rights_basis="synthetic_test_fixture",
