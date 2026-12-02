@@ -205,44 +205,14 @@ function renderEmergent(){
     card.append(node("p","small muted","Canonical TAAP item: "+item.canonical_item_id+(item.status==="published"?" · published":" · prepared for publication")));
    }
    if(["admin","educator"].includes(profile.role)&&item.status==="approved"){
-    const publish=node("button","",item.canonical_item_id?"Publish to Encyclopaedia":"Prepare and publish to Encyclopaedia");
-    publish.type="button";
-    publish.onclick=()=>publishEmergentToEncyclopaedia(item,publish);
-    controls.append(publish);
+    card.append(node("p","small muted","Canonical release is disabled in this POC build. This approved contribution remains in CommonGround until the trusted Snowflake writer, projection rebuild and separate human publication gate are deployed and verified."));
    }
-   if(["admin","educator"].includes(profile.role)&&item.status==="published"&&item.canonical_item_id){
-    const confirm=node("button","secondary","Confirm publication record");
-    confirm.type="button";
-    confirm.onclick=async()=>{
-     confirm.disabled=true;
-     try{const {error}=await client.rpc("cg_finalize_emergent_publication",{p_contribution_id:item.contribution_id});if(error)throw error;await loadState();}
-     catch(e){showMessage("emergent-feedback",e.message??"Publication finalisation failed.");confirm.disabled=false;}
-    };
-    controls.append(confirm);
+   if(item.status==="published"&&item.canonical_item_id){
+    card.append(node("p","small muted","Legacy publication record detected. This UI does not modify or re-finalise it; reconcile against the canonical Snowflake object/version before any further release action."));
    }
    card.append(controls);
   }
   host.append(card);
- }
-}
-async function publishEmergentToEncyclopaedia(item,button){
- const reason=window.prompt("Record the auditable publication reason (minimum 5 characters).");
- if(!reason||reason.trim().length<5)return;
- button.disabled=true;
- try{
-  const {data:stage,error:stageError}=await client.rpc("cg_stage_emergent_for_publication",{p_contribution_id:item.contribution_id});
-  if(stageError)throw stageError;
-  if(!stage||!stage.item_id)throw new Error("Canonical TAAP staging did not return an item ID.");
-  if(stage.status!=="published"){
-   await invokeTAAP({action:"publish",itemId:stage.item_id,reason:reason.trim()});
-  }
-  const {error:finalizeError}=await client.rpc("cg_finalize_emergent_publication",{p_contribution_id:item.contribution_id});
-  if(finalizeError)throw finalizeError;
-  showMessage("emergent-feedback","Published to Encyclopaedia through canonical TAAP item "+stage.item_id+". The original contribution, C4PO snapshot and C5PO evidence remain linked.");
-  await loadState();
- }catch(e){
-  showMessage("emergent-feedback",e.message??"Could not publish the approved contribution.");
-  button.disabled=false;
  }
 }
 async function transitionEmergent(item,status){
