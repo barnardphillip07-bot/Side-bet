@@ -38,7 +38,7 @@ This register is the working engineering control for the current education-first
 | C5PO runtime | Not implemented | Human-assigned verifier workflow exists; automated independent verification engine does not |
 | Knowledge Snowflake canonical bridge | Not implemented | No canonical Snowflake write or verified archive-backed Encyclopaedia bridge yet |
 | Study Buddy | Isolated prototype | Current browser/lesson demo is not yet authenticated to canonical Snowflake or C4PO |
-| Deployment | Not yet verified | Pages deployment workflow exists; no successful deployment URL has been confirmed |
+| Deployment | Blocked on repository setting | Pages API returned `Resource not accessible by integration` when attempting enablement. Workflow is manual-only; repository owner must set Settings → Pages → Build and deployment → Source: GitHub Actions, then run the preview workflow. No URL is claimed. |
 | Privacy/safeguarding | Blocked for live cohort | Privacy notice remains draft; no learner cohort may be invited until organisational review and approval |
 | Operational bootstrap | Blocked | No active admin profile, MFA test, real invitation delivery or end-to-end role test yet |
 
@@ -112,7 +112,7 @@ This register is the working engineering control for the current education-first
 | G-009 | Dictionary | Medium | Controlled vocabulary, synonyms, term IDs, ambiguity handling and provenance-aware references |
 | G-010 | Live C4PO/C5PO services | High | Explicit interfaces, service identity, key custody, isolation, independent evaluation and audit trails |
 | G-011 | Study Buddy canonical integration | Medium | Use approved lesson/assessment interfaces and user-consented progress persistence; no test-double presented as live Snowflake |
-| G-012 | Deployment and redirect validation | High | Successful Pages run, verified URL, Supabase allowed redirect URL and browser smoke test |
+| G-012 | Deployment and redirect validation | High | Owner enables Pages with Source=GitHub Actions in repository Settings, manually runs the Pages preview workflow, then verifies URL, Supabase redirect allowlist and browser authentication smoke test |
 | G-013 | Accessibility and mobile UX | Medium | Keyboard, screen-reader, contrast, focus, responsive and low-bandwidth checks |
 | G-014 | Retention, export and deletion | High | Data lifecycle tests, user export, deletion/retention policy and backup implications |
 | G-015 | Backup and recovery | High | Documented backup schedule, restore rehearsal and integrity checks |
