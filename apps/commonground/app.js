@@ -183,10 +183,11 @@ async function createEmergent(){
  if(title.length<3||content.length<10){showMessage("emergent-feedback","Add a title and at least 10 characters of context.");return;}
  try{
   const brief=makeC4POBrief(state);
-  const bytes=new TextEncoder().encode(JSON.stringify(brief));
+  const briefJson=JSON.stringify(brief);
+  const bytes=new TextEncoder().encode(briefJson);
   const digest=await crypto.subtle.digest("SHA-256",bytes);
   const briefHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  const {error}=await client.rpc("cg_create_emergent_contribution_with_brief",{p_title:title,p_type:type,p_content:content,p_c4po_brief_sha256:briefHash});
+  const {error}=await client.rpc("cg_create_emergent_contribution_with_brief",{p_title:title,p_type:type,p_content:content,p_c4po_brief_json:briefJson,p_c4po_brief_sha256:briefHash});
   if(error)throw error;
   $("emergent-title").value="";$("emergent-content").value="";
   showMessage("emergent-feedback","Captured with exact C4PO design-brief SHA-256 "+briefHash.slice(0,16)+"…. This is a design handoff, not a live C4PO execution or verified knowledge.");
