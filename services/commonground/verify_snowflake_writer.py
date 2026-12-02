@@ -55,7 +55,7 @@ def main() -> int:
     repo_root = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(repo_root))
     sys.path.insert(0, str(source))
-    from dingoos_ai_math.object_store import KnowledgeObjectStore
+    from services.encyclopaedia.snowflake_store_runtime import ClosingKnowledgeObjectStore as KnowledgeObjectStore
     from services.commonground.snowflake_writer import ApprovalEvidence, write_approved_contribution
 
     archive_hash_before = hashlib.sha256(args.archive.read_bytes()).hexdigest()
