@@ -192,3 +192,51 @@ class TestReadOnlyBridgeHandoffValidation(unittest.TestCase):
             validate_contribution_handoff(replace(self.envelope, source_version=5))
         with self.assertRaisesRegex(ValueError, "contribution identity mismatch"):
             validate_contribution_handoff(replace(self.envelope, contribution_id="other"))
+
+
+class TestCommonGroundSnowflakeHandoffService(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        self.content = "A complete CommonGround contribution body."
+        self.brief = '{"scope":"C4PO design review"}'
+        self.profile = {"user_id":"user-1","role":"participant","status":"active"}
+        self.contribution = {
+            "contribution_id":"cg-1","current_version":2,"status":"review"
+        }
+        self.version = {
+            "contribution_id":"cg-1","version_number":2,"contributor_id":"user-1",
+            "content":self.content,
+            "content_sha256":hashlib.sha256(self.content.encode()).hexdigest(),
+            "c4po_brief_json":self.brief,
+            "c4po_brief_sha256":hashlib.sha256(self.brief.encode()).hexdigest(),
+        }
+
+    def _service(self):
+        from services.encyclopaedia.commonground_handoff import CommonGroundSnowflakeHandoff
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
+        class Repository:
+            def get_active_profile(inner, actor_id): return self.profile
+            def get_contribution(inner, contribution_id): return self.contribution
+            def get_contribution_version(inner, contribution_id, version_number): return self.version
+        class Bridge:
+            def validate_contribution_handoff(inner, envelope): return validate_contribution_handoff(envelope)
+        return CommonGroundSnowflakeHandoff(Repository(), Bridge())
+
+    def test_authenticated_read_adapter_hands_exact_current_version_to_bridge(self):
+        result = self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
+        self.assertEqual(result.envelope.source_version, 2)
+        self.assertEqual(result.bridge_receipt["result"], "READ_ONLY_VALIDATED_NOT_INGESTED")
+        self.assertFalse(result.bridge_receipt["canonical_write_performed"])
+
+    def test_rejects_profile_subject_mismatch(self):
+        self.profile = {"user_id":"somebody-else","role":"admin","status":"active"}
+        with self.assertRaisesRegex(PermissionError, "active authenticated"):
+            self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
+
+    def test_rejects_stale_or_missing_current_version(self):
+        self.version = {**self.version, "version_number":1}
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
+        self.version = None
+        with self.assertRaisesRegex(LookupError, "exact current"):
+            self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
