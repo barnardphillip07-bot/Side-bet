@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - "apps/commonground/**"
+      - "apps/encyclopaedia/**"
       - "apps/index.html"
       - ".github/workflows/commonground-integrated-checks.yml"
 permissions:
