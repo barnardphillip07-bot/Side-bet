@@ -9,7 +9,7 @@ This is the first user-facing discovery layer over the DingoOS Knowledge Snowfla
 - PostgreSQL `websearch_to_tsquery('simple', ...)` provides deterministic term, phrase and operator parsing over the local discovery projection.
 - Title terms carry greater weight than body terms.
 - Results are ranked with `ts_rank_cd`, with stable date and UUID tie-breaks.
-- Results are paginated (20 per page in the UI; server cap 50).
+- Results are paginated (20 per page in the UI; server cap 50); query length is capped at 200 characters and offset at 5,000.
 - Empty search returns the newest eligible published records.
 - Only non-deleted, `published`, `public` or `community` knowledge is eligible.
 - The `cg_encyclopaedia_search_snowflake` RPC is `SECURITY INVOKER`; existing row-level security still determines what a caller may read. It returns only published records with exact Snowflake object/version pointers.
