@@ -76,13 +76,14 @@ class DiscoveryTests(unittest.TestCase):
         raw = b"Synthetic community contribution with traceable evidence."
         text_entry = Entry(
             "cg-contribution-004", 1, "COMMONGROUND_CONTRIBUTION",
-            "PROPOSED", raw, {"origin": "COMMONGROUND_HUMAN_CONTRIBUTION"}, (),
+            "PROPOSED", raw, {"origin": "COMMONGROUND_HUMAN_CONTRIBUTION", "title": "Synthetic community contribution"}, (),
         )
         hits = search_entries([text_entry], "community contribution", classification="PROPOSED")
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0].pointer.object_id, "cg-contribution-004")
         self.assertEqual(hits[0].pointer.sha256, hashlib.sha256(raw).hexdigest())
         self.assertEqual(hits[0].classification, "PROPOSED")
+        self.assertEqual(hits[0].title, "Synthetic community contribution")
 
     def test_non_object_json_payload_remains_searchable(self):
         raw = json.dumps(["phase-locking", "coherence"]).encode("utf-8")
