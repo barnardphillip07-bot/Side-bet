@@ -133,6 +133,7 @@ def main() -> int:
         assert hits[0].pointer.version == first.version
         assert hits[0].pointer.sha256 == content_hash
         assert hits[0].classification == "PROPOSED"
+        assert hits[0].title == kwargs["title"]
         assert [(h.pointer.object_id, h.pointer.version, h.pointer.sha256) for h in hits] == [
             (h.pointer.object_id, h.pointer.version, h.pointer.sha256) for h in replay_hits
         ]
