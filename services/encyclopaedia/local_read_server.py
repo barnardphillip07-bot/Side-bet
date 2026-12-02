@@ -108,35 +108,33 @@ class ArchiveApplication:
             "note": "Reads append audit events to the temporary copy. The source ZIP and original object-store files are unchanged.",
         }
 
-    def search(self, query: str):
-        results = []
+    def search(self, query: str, *, offset: int = 0, limit: int = 20):
+        from services.encyclopaedia.discovery import search_entries
+
+        if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
+            raise ValueError("offset must be a non-negative integer")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ValueError("limit must be between 1 and 100")
+
+        entries = []
         for meta in self.bridge.list_entries():
-            if meta.get("protected"):
-                continue
-            entry = self.bridge.read_entry(meta["object_id"], int(meta["version"]))
-            value, title, preview = _payload_text(entry.payload)
-            if not title and isinstance(entry.provenance, dict):
-                title = str(entry.provenance.get("title") or "")
-            searchable = " ".join([
-                entry.object_id, entry.kind, entry.classification,
-                json.dumps(entry.provenance, ensure_ascii=False, sort_keys=True),
-                json.dumps(entry.dependencies, ensure_ascii=False, sort_keys=True),
-                entry.payload.decode("utf-8", errors="replace"),
-            ])
-            if query and not _matches_query(searchable, query):
-                continue
-            results.append({
-                "object_id": entry.object_id,
-                "version": entry.version,
-                "kind": entry.kind,
-                "classification": entry.classification,
-                "plaintext_sha256": entry.plaintext_sha256,
-                "title": title or entry.kind.replace("_", " ").title(),
-                "preview": preview,
-                "provenance": entry.provenance,
-                "dependencies": list(entry.dependencies),
-            })
-        return sorted(results, key=lambda x: (x["object_id"], x["version"]))
+            if not meta.get("protected"):
+                entries.append(self.bridge.read_entry(meta["object_id"], int(meta["version"])))
+
+        hits = search_entries(entries, query, limit=max(len(entries), 1))
+        page = hits[offset:offset + limit]
+        return {
+            "results": [{
+                "object_id": h.pointer.object_id, "version": h.pointer.version,
+                "kind": h.kind, "classification": h.classification,
+                "plaintext_sha256": h.pointer.sha256, "title": h.title,
+                "preview": h.snippet, "score": h.score,
+                "match_reasons": list(h.reasons), "provenance": h.provenance,
+                "dependencies": list(h.dependencies)
+            } for h in page],
+            "query": query, "offset": offset, "limit": limit,
+            "total": len(hits), "has_more": offset + limit < len(hits)
+        }
 
     def read_entry(self, object_id: str, version: int):
         meta = self.store.metadata(object_id, version, principal="local-system")
@@ -186,8 +184,14 @@ def make_handler(app: ArchiveApplication):
             if parsed.path == "/api/health":
                 return self._json(app.health())
             if parsed.path == "/api/search":
-                query = parse_qs(parsed.query).get("q", [""])[0][:200]
-                return self._json({"results": app.search(query), "query": query})
+                params = parse_qs(parsed.query)
+                query = params.get("q", [""])[0][:200]
+                try:
+                    offset = int(params.get("offset", ["0"])[0])
+                    limit = int(params.get("limit", ["20"])[0])
+                    return self._json(app.search(query, offset=offset, limit=limit))
+                except (ValueError, TypeError):
+                    return self._json({"error": "invalid_pagination"}, 400)
             if parsed.path == "/api/entry":
                 params = parse_qs(parsed.query)
                 object_id = params.get("object_id", [""])[0]
