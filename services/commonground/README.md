@@ -2,7 +2,7 @@
 
 ## Status
 
-Prototype service adapter implemented and covered by unit tests. It is **not deployed** and does not authenticate callers. It writes only to the existing Knowledge Snowflake object store and only creates PROPOSED objects. It never publishes.
+Prototype service adapter implemented, unit-tested and exercised against a temporary copy of the recovered v0.11.0 data root. The integration test created one synthetic PROPOSED object, confirmed an idempotent retry, preserved the 21 orphan blobs and passed audit/dependency checks. It is **not deployed** and does not authenticate callers. It writes only to the existing Knowledge Snowflake object store and only creates PROPOSED objects. It never publishes.
 
 ## Required service-boundary checks
 
