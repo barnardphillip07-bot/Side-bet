@@ -19,6 +19,7 @@ on:
       - "apps/encyclopaedia/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
+      - "services/commonground/**"
       - "supabase/functions/taap-user-gateway/**"
       - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
