@@ -81,7 +81,7 @@ def _flatten(value: Any) -> str:
 
 
 def _tokens(value: str) -> tuple[str, ...]:
-    return tuple(re.findall(r"[\\w'-]+", value.casefold(), flags=re.UNICODE))
+    return tuple(re.findall(r"[\w'-]+", value.casefold(), flags=re.UNICODE))
 
 
 def _make_row(entry: Any) -> _ProjectionRow:
