@@ -69,3 +69,17 @@ Tests currently cover deterministic matching and handoff contracts. They do not 
 ## Data handling
 
 Do not enter learner names, contact details, school identifiers, health information, sensitive personal information or identifiable case details until the responsible organisation has approved the privacy notice, retention schedule, safeguarding process and operating controls. This POC is not for emergency, counselling, safeguarding case management or high-stakes educational decisions.
+
+
+## Live POC deployment
+
+- **Web app:** https://aoddewfkyzpmljxhzzca.supabase.co/functions/v1/commonground-app
+- **Hosting:** Supabase Edge Function `commonground-app` (static HTML/JS assets only; public GET/HEAD; no database access in the hosting function).
+- **Deployment branch:** `commonground/poc-deploy-001`
+- **Application backend:** Supabase project `aoddewfkyzpmljxhzzca` (Sydney region).
+- **Access model:** invitation-only; no public self-registration.
+- **Current gate:** no Auth users or profiles exist yet. The first administrator must be created in Supabase Auth and then assigned the `admin` role with an active profile before the authenticated workspace can be used.
+- **Release restriction:** privacy notice remains a draft; do not invite real learners or use sensitive/identifiable learner information. The current app is an internal POC, not an approved live education service.
+- **DingoOS boundary:** C4PO handoff is a structured export only, not a live C4PO execution. Knowledge Snowflake remains canonical; CommonGround tables are application/staging projections, not a replacement ledger.
+
+The hosting endpoint is intentionally unauthenticated so browsers can load the static app. The app's data operations remain behind Supabase Auth, the TAAP gateway and database RLS.
