@@ -1,5 +1,5 @@
 import { withSupabase } from "@supabase/server";
-import { isAllowedTaapAction } from "./action-policy.mjs";
+import { canInvite, isAllowedTaapAction } from "./action-policy.mjs";
 
 type Json = Record<string, unknown>;
 const json = (value: Json, status = 200) =>
@@ -76,6 +76,9 @@ export default {
       }
       if (!["educator", "participant"].includes(assignedRole)) {
         return json({ error: "role_not_invitable" }, 400);
+      }
+      if (!canInvite(profile.role, assignedRole, aal2)) {
+        return json({ error: "invitation_role_policy_rejected" }, 403);
       }
 
       const token = randomToken();
