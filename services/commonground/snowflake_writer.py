@@ -33,6 +33,8 @@ class ApprovalEvidence:
     approver_role: str
     approver_status: str
     approved_at: str
+    approved_version: int
+    contribution_status: str
     verifier_id: str
     verifier_role: str
     verifier_status: str
@@ -134,12 +136,20 @@ def write_approved_contribution(
     if not isinstance(principal, str) or not principal.strip():
         raise ValueError("trusted service principal is required")
 
-    if approval.author_id != approval.author_id.strip() or not approval.author_id:
-        raise ValueError("verified author identity is required")
+    identities = (approval.author_id, approval.approver_id, approval.verifier_id)
+    if any(not isinstance(value, str) or not value.strip() or value != value.strip() for value in identities):
+        raise ValueError("verified author, approver and verifier identities are required")
+    try:
+        for identity in identities:
+            uuid.UUID(identity)
+    except ValueError as exc:
+        raise ValueError("author, approver and verifier identities must be Supabase UUIDs") from exc
     if approval.approver_id == approval.author_id:
         raise ValueError("human approver must be independent of the contribution author")
     if approval.approver_role not in {"admin", "educator"} or approval.approver_status != "active":
         raise ValueError("an active admin or educator must approve the contribution")
+    if approval.contribution_status != "approved" or approval.approved_version != contribution_version:
+        raise ValueError("human approval must apply to the exact current approved contribution version")
     if not _valid_timestamp(approval.approved_at):
         raise ValueError("human approval timestamp must be timezone-aware ISO-8601")
     if approval.verifier_role != "verifier_c5po" or approval.verifier_status != "active":
