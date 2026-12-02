@@ -47,7 +47,7 @@ class ContributionEnvelope:
     contribution_id: str
     author_id: str
     target_node: str
-    content: Mapping[str, Any]
+    content_json: bytes
     c4po_handoff_sha256: str
     provenance_class: str = "COMMONGROUND_STAGED_PROPOSAL"
     status: str = "STAGED_PENDING_C5PO"
@@ -123,15 +123,16 @@ class ReadOnlySnowflakeBridge:
             raise ValueError("C4PO handoff must be a full 64-character SHA-256 digest")
         if not contribution_id or not author_id or not target_node:
             raise ValueError("contribution_id, author_id and target_node are required")
-        # Freeze a JSON-safe defensive copy; no local queue or persistent write.
-        copied = json.loads(json.dumps(content, sort_keys=True, ensure_ascii=False))
-        if not isinstance(copied, dict):
+        # Canonicalize into immutable bytes; no local queue or persistent write.
+        copied = json.dumps(content, sort_keys=True, ensure_ascii=False,
+                            separators=(",", ":")).encode("utf-8")
+        if not isinstance(json.loads(copied.decode("utf-8")), dict):
             raise ValueError("contribution content must be a JSON object")
         return ContributionEnvelope(
             contribution_id=contribution_id,
             author_id=author_id,
             target_node=target_node,
-            content=copied,
+            content_json=copied,
             c4po_handoff_sha256=c4po_handoff_sha256,
         )
 
