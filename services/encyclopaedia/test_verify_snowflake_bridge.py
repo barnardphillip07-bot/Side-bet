@@ -141,3 +141,54 @@ class TestVersionedCommonGroundHandoff(unittest.TestCase):
         self.args["contribution_status"] = "archived"
         with self.assertRaisesRegex(ValueError, "archived contributions"):
             make_versioned_contribution_envelope(**self.args)
+
+
+class TestReadOnlyBridgeHandoffValidation(unittest.TestCase):
+    def setUp(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        content = "A verified source string must remain byte-for-byte intact."
+        brief = '{"purpose":"C4PO review","revision":2}'
+        self.envelope = make_versioned_contribution_envelope(
+            contribution_id="cg-123",
+            contributor_id="user-123",
+            current_version=4,
+            version_number=4,
+            content=content,
+            content_sha256=hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            c4po_brief_json=brief,
+            c4po_brief_sha256=hashlib.sha256(brief.encode("utf-8")).hexdigest(),
+            authenticated_actor_id="user-123",
+            actor_role="participant",
+            profile_active=True,
+            contribution_status="review",
+        )
+
+    def test_bridge_validates_without_store_or_canonical_write(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
+        result = validate_contribution_handoff(self.envelope)
+        self.assertEqual(result["result"], "READ_ONLY_VALIDATED_NOT_INGESTED")
+        self.assertEqual(result["contribution_version"], 4)
+        self.assertFalse(result["canonical_write_performed"])
+        self.assertFalse(result["store_audit_event_appended"])
+
+    def test_rejects_modified_envelope_bytes(self):
+        from dataclasses import replace
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
+        tampered = replace(self.envelope, content_json=self.envelope.content_json + b" ")
+        with self.assertRaisesRegex(ValueError, "envelope SHA-256 mismatch"):
+            validate_contribution_handoff(tampered)
+
+    def test_rejects_modified_c4po_snapshot_after_envelope_creation(self):
+        from dataclasses import replace
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
+        tampered = replace(self.envelope, c4po_brief_json=b'{"purpose":"tampered"}')
+        with self.assertRaisesRegex(ValueError, "snapshot bytes changed"):
+            validate_contribution_handoff(tampered)
+
+    def test_rejects_wrong_version_or_contribution_identity(self):
+        from dataclasses import replace
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
+        with self.assertRaisesRegex(ValueError, "contribution version mismatch"):
+            validate_contribution_handoff(replace(self.envelope, source_version=5))
+        with self.assertRaisesRegex(ValueError, "contribution identity mismatch"):
+            validate_contribution_handoff(replace(self.envelope, contribution_id="other"))
