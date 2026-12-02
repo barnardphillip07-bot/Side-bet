@@ -24,7 +24,7 @@ live_session_counts:{offers:state.entries.filter(x=>x.kind==="offer").length,req
 limitations:["This is a derived education POC, not a canonical C4PO invocation.","Production privacy, safeguarding, moderation, backup and independent assurance approvals remain separate release gates."]};}
 
 const $=id=>document.getElementById(id);
-const state={entries:[],exchanges:[],notes:[]};
+const state={entries:[],exchanges:[],notes:[],emergent:[],emergentVersions:[]};
 let client=null,session=null,profile=null,loading=false;
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function showMessage(id,message){const el=$(id);if(el)el.textContent=message;}
@@ -35,15 +35,19 @@ async function loadState(){
  if(!client||!session||!profile||profile.status!=="active")return;
  loading=true;
  try{
-  const [entries,exchanges,notes]=await Promise.all([
+  const [entries,exchanges,notes,emergent,versions]=await Promise.all([
    client.from("cg_entries").select("*").eq("status","active").order("created_at",{ascending:false}),
    client.from("cg_exchanges").select("*").order("created_at",{ascending:false}),
-   client.from("cg_learning_notes").select("*").order("created_at",{ascending:false})
+   client.from("cg_learning_notes").select("*").order("created_at",{ascending:false}),
+   client.from("cg_emergent_contributions").select("*").neq("status","archived").order("updated_at",{ascending:false}),
+   client.from("cg_emergent_versions").select("*").order("version_number",{ascending:false})
   ]);
-  for(const res of [entries,exchanges,notes])if(res.error)throw res.error;
+  for(const res of [entries,exchanges,notes,emergent,versions])if(res.error)throw res.error;
   state.entries=(entries.data??[]).map(mapEntry);
   state.exchanges=exchanges.data??[];
   state.notes=notes.data??[];
+  state.emergent=emergent.data??[];
+  state.emergentVersions=versions.data??[];
   render();
  }catch(error){showMessage("workspace-feedback","Unable to load shared CommonGround data: "+(error?.message??"database error"));}
  finally{loading=false;}
@@ -113,15 +117,62 @@ function renderNotes(){
   }
  }
 }
+function renderEmergent(){
+ const host=$("emergent-list");host.replaceChildren();
+ if(!state.emergent.length)host.append(node("p","muted small","No emergent contributions yet. Add an idea, question, discovery or experiment as it arises."));
+ for(const item of state.emergent){
+  const versions=state.emergentVersions.filter(v=>v.contribution_id===item.contribution_id).sort((a,b)=>b.version_number-a.version_number);
+  const latest=versions[0];const card=node("article","item","");
+  card.append(node("strong","",item.title+" · "+item.status),node("p","small muted",item.contribution_type+" · version "+item.current_version));
+  if(latest){card.append(node("p","",latest.content),node("p","small muted","Latest contribution by "+(latest.contributor_id===session.user.id?"you":"a community contributor")+" · "+niceDate(latest.created_at)),node("p","small muted","Provenance: "+latest.provenance+" · SHA-256 "+latest.content_sha256.slice(0,12)+"…"));}
+  const history=node("details","");const summary=node("summary","","Version history ("+versions.length+")");history.append(summary);
+  for(const v of [...versions].reverse())history.append(node("p","small","v"+v.version_number+" · "+v.change_note+" · "+niceDate(v.created_at)));
+  card.append(history);
+  if(item.status!=="archived"){
+   const controls=node("div","row","");
+   const edit=node("button","secondary","Add development");
+   edit.type="button";edit.onclick=async()=>{const content=window.prompt("Add a new version. The earlier version will be preserved.");if(!content||content.trim().length<10)return;const note=window.prompt("What changed?");if(!note||note.trim().length<3)return;try{const {error}=await client.rpc("cg_add_emergent_version",{p_contribution_id:item.contribution_id,p_content:content,p_change_note:note});if(error)throw error;await loadState();}catch(e){showMessage("emergent-feedback",e.message??"Could not add version.");}};
+   controls.append(edit);
+   if(item.creator_id===session.user.id&&item.status==="proposed"){
+    const develop=node("button","secondary","Start developing");develop.type="button";develop.onclick=()=>transitionEmergent(item,"developing");controls.append(develop);
+   }
+   if(item.creator_id===session.user.id&&["proposed","developing"].includes(item.status)){
+    const review=node("button","secondary","Request review");review.type="button";review.onclick=()=>transitionEmergent(item,"review");controls.append(review);
+   }
+   if(["admin","educator","verifier_c5po"].includes(profile.role)&&item.status==="review"){
+    const approve=node("button","","Approve contribution");approve.type="button";approve.onclick=()=>transitionEmergent(item,"approved");controls.append(approve);
+   }
+   card.append(controls);
+  }
+  host.append(card);
+ }
+}
+async function transitionEmergent(item,status){
+ const reason=window.prompt("Record the reason for this status change (minimum 5 characters).");
+ if(!reason||reason.trim().length<5)return;
+ try{const {error}=await client.rpc("cg_transition_emergent_contribution",{p_contribution_id:item.contribution_id,p_status:status,p_reason:reason});if(error)throw error;await loadState();}
+ catch(e){showMessage("emergent-feedback",e.message??"Status transition failed.");}
+}
+async function createEmergent(){
+ const title=$("emergent-title").value.trim(),type=$("emergent-type").value,content=$("emergent-content").value.trim();
+ if(title.length<3||content.length<10){showMessage("emergent-feedback","Add a title and at least 10 characters of context.");return;}
+ try{
+  const {error}=await client.rpc("cg_create_emergent_contribution",{p_title:title,p_type:type,p_content:content});
+  if(error)throw error;
+  $("emergent-title").value="";$("emergent-content").value="";
+  showMessage("emergent-feedback","Captured as an attributed proposal. It is not yet verified knowledge.");
+  await loadState();tab("emergent");
+ }catch(e){showMessage("emergent-feedback",e.message??"Could not capture the contribution.");}
+}
 function render(){
  renderList("offers-list",state.entries.filter(x=>x.kind==="offer"));
  renderList("requests-list",state.entries.filter(x=>x.kind==="request"));
  $("exchange-count").textContent=state.exchanges.filter(x=>x.status==="accepted").length;
  $("library-count").textContent=state.notes.filter(x=>x.status==="published").length;
- renderMatches();renderNotes();
+ renderMatches();renderNotes();renderEmergent();
 }
 function tab(name){
- for(const x of ["board","matches","library"]){
+ for(const x of ["board","matches","library","emergent"]){
   $(x+"-view").classList.toggle("hidden",x!==name);
   const b=document.querySelector('[data-tab="'+x+'"]');
   b.setAttribute("aria-pressed",String(x===name));b.classList.toggle("secondary",x!==name);
@@ -177,7 +228,7 @@ async function acceptInvitation(){
  }catch(error){showMessage("consent-feedback",error?.message??"Invitation could not be redeemed. Privacy approval or invitation configuration may be outstanding.");}
 }
 async function signOut(){
- try{client=client??await getSupabase();const {error}=await client.auth.signOut();if(error)throw error;session=null;profile=null;state.entries=[];state.exchanges=[];state.notes=[];await showAccessState();}
+ try{client=client??await getSupabase();const {error}=await client.auth.signOut();if(error)throw error;session=null;profile=null;state.entries=[];state.exchanges=[];state.notes=[];state.emergent=[];state.emergentVersions=[];await showAccessState();}
  catch(error){showMessage("workspace-feedback",error?.message??"Sign out failed.");}
 }
 async function publish(){
@@ -214,7 +265,7 @@ function init(){
  $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
  $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
- $("send-invite-button").onclick=sendInvitation;
+ $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported; no live C4PO call was made.");};
  $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
