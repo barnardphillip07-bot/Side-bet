@@ -7,12 +7,16 @@ on:
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
       - "apps/index.html"
+      - "supabase/functions/taap-user-gateway/**"
+      - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
   pull_request:
     paths:
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
       - "apps/index.html"
+      - "supabase/functions/taap-user-gateway/**"
+      - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
 permissions:
   contents: read
@@ -34,6 +38,8 @@ jobs:
           node --check apps/encyclopaedia/app.js
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
+      - name: Verify TAAP gateway action allowlist
+        run: node --test supabase/functions/taap-user-gateway/action-policy.test.mjs
       - name: Verify no demo invitation bypass is presented
         run: |
           ! grep -R "CG-EDU-DEMO" apps/index.html apps/commonground/index.html
