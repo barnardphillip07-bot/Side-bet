@@ -24,6 +24,7 @@ This register is the working engineering control for the current education-first
 |---|---|---|
 | CommonGround education workflow | Implemented prototype | Authenticated invitation model, offers/requests, matching, bilateral exchange, notes and emergent development are in the branch |
 | Authentication | Implemented, not operationally bootstrapped | Supabase Auth uses invited accounts; project currently has no real cohort or active profiles |
+| Snowflake writer adapter | Implemented, not deployed | Strict append-only writer emits PROPOSED objects only; requires trusted JWT/profile verification, current C5PO evidence, human approval, approved privacy consent and rights basis. No live write endpoint is enabled. |
 | Invitation gateway | Source patch prepared | Found and fixed an allowlist omission that made the invitation branch unreachable; patch is in the draft branch, not deployed to the live Edge Function |
 | Emergent version integrity | Implemented | Exact C4PO brief JSON and digest are stored; server independently recomputes SHA-256; content versions are pinned |
 | C5PO evidence | Implemented | Evidence is bound to exact version/content digest; active independent verifier is required |
@@ -106,7 +107,7 @@ This register is the working engineering control for the current education-first
 | G-002 | Invitation gateway patch deployment | High | Review helper/import, run tests, deploy deliberately, confirm function version and negative/positive role tests |
 | G-003 | Privacy notice and safeguarding | Critical | Organisational approval, versioned notice, retention/deletion schedule, safeguarding and appeals owner/process |
 | G-004 | Real multi-role workflow | High | Test owner, participant, educator, independent C5PO and admin accounts through full lifecycle |
-| G-005 | End-to-end canonical publication | High | Implement authenticated Snowflake writer, stage immutable object, verify exact version, build TAAP projection, publish via human gate and query anonymous/authenticated clients; prove exact hashes and audit events |
+| G-005 | End-to-end canonical publication | High | Writer adapter implemented; bind it to a trusted Supabase JWT/profile service, wait for approved privacy/rights evidence, then test immutable Snowflake writes, projection rebuild, human release and exact hash/audit replay |
 | G-006 | Encyclopaedia public/community semantics | High | Test anonymous public-only visibility and authenticated community visibility with seeded non-sensitive test records |
 | G-007 | Knowledge Snowflake archive recovery | Closed for recovered snapshot | Exact v0.11.0 archive recovered; SHA-256 and 146/146 manifest entries pass; 111 Snowflake, 8 adapter and 5 C4PO tests pass; real archive data root read successfully on a temporary copy. Orphan blobs remain preserved. |
 | G-008 | Encyclopaedia Snowflake bridge | High | Read-only bridge passes on actual archive data copied to temp; local loopback browser is implemented. Authenticated deployed read service and canonical projection rebuild remain outstanding. |
@@ -122,8 +123,8 @@ This register is the working engineering control for the current education-first
 
 ## 6. Next execution order
 
-1. Run the loopback-only archive browser end-to-end; verify API routes, protected-object denial, no object-version mutation and audit continuity.
-2. Implement an authenticated Snowflake writer for C5PO-verified, human-approved CommonGround versions; persist exact source dependencies and provenance in immutable objects.
+1. Run the archive-backed bridge and writer verification harnesses against temporary copies; preserve the source archive and orphan blobs.
+2. Build the trusted service boundary that verifies Supabase JWT, active profile, AAL2 for admin, approved privacy notice, contributor consent/rights and current C5PO evidence before invoking the writer.
 3. Implement a rebuildable TAAP search projection pinned to exact Snowflake object/version; exercise the publication lifecycle with disposable identities and test records.
 4. Review and deliberately deploy the invitation gateway patch only after policy and privacy gates are approved.
 5. Integrate Dictionary and Study Buddy against the recovered interfaces.
