@@ -12,6 +12,10 @@ export function createSessionState(){return{entries:[
 {id:"demo-request-physics",kind:"request",owner:"Learner A",topic:"physics",detail:"Looking for help with Newton's second law.",demo:true},
 {id:"demo-offer-algebra",kind:"offer",owner:"Maths mentor",topic:"algebra",detail:"Can explain linear equations.",demo:true},
 {id:"demo-request-science",kind:"request",owner:"Learner B",topic:"science",detail:"Would like help with density.",demo:true}],exchanges:[],notes:[],nextId:1};}
+export function makeC4POHandoffPayload(state,pendingContribution){
+ const brief=makeC4POHandoffPayload(state,pendingContribution);
+ return brief;
+}
 export function makeC4POBrief(state){return{
 schema:"DINGOOS-COMMONGROUND-C4PO-HANDOFF-001",status:"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED",
 deployment:{community:"education",priority:"knowledge",participation:"invitation"},
@@ -35,8 +39,7 @@ function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.classNam
 function showMessage(id,message){const el=$(id);if(el)el.textContent=message;}
 function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
 async function buildC4POHandoff(pendingContribution){
- const brief=makeC4POBrief(state);
- brief.pending_contribution=pendingContribution;
+ const brief=makeC4POHandoffPayload(state,pendingContribution);
  const briefJson=JSON.stringify(brief);
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(briefJson));
  const briefHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
