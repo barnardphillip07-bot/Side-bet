@@ -23,7 +23,7 @@ This is a derived engineering integration record. It does not replace, redefine 
 - Adapter contract adds no Snowflake tables or columns.
 - Fresh isolated rerun in this assessment: 5 C4PO reference tests, 8 adapter tests and 111 Snowflake tests passed (124 total).
 - ZIP CRC checks passed; the v0.11.0 archive SHA-256 matched exactly and all 146 internal manifest entries verified.
-- A read-only bridge contract harness passed against a scratch KnowledgeObjectStore instance using the recovered v0.11.0 API. The test proved exact payload hash checks, stable object-version count across reads, and passing scratch audit/dependency reports. It did not read or mutate the archive's exported JSONL records and is not production qualification.
+- A read-only bridge contract harness passed against a temporary extracted copy of the actual v0.11.0 `knowledge-object-store` data root. It read catalogued object `09366fb8-3fa6-4106-badc-0ce687649146@1` (541-byte payload), verified its exact plaintext hash, and left object_versions at 21. The expected read audit count rose from 78 to 79; audit-chain and dependency checks passed; the 21 unreferenced blobs remained unchanged. The original ZIP was not modified.
 - Adapter principal is a caller-supplied label, not production authentication. It does not implement C5PO.
 
 ### Orphan forensic recovery
@@ -100,7 +100,7 @@ No gate is passed by documentation alone. Each requires executable tests and ret
 
 ## 8. Immediate next actions
 
-1. Bind the recovered v0.11.0 source to a controlled, existing KnowledgeObjectStore data root; inspect its existing manifest/records without reconstituting or adopting unverified orphan blobs.
+1. Run the loopback-only archive browser end-to-end and verify its HTTP routes, protected-object denial and no-write behaviour.
 2. Implement an authenticated Snowflake writer boundary for approved CommonGround contributions, using exact object/version dependencies and immutable `put` calls only.
 3. Implement a projection rebuild job that reads only approved/published Snowflake objects and writes rebuildable pointers/search fields to TAAP.
 4. Add end-to-end replay proving no TAAP-only publication, no duplicate ledger, exact source hash/version pins and complete audit evidence.
@@ -113,7 +113,8 @@ No gate is passed by documentation alone. Each requires executable tests and ret
 - Catalogue reconstruction/adoption: NOT AUTHORIZED / NOT PERFORMED.
 - Adapter and Snowflake archive integrity: VERIFIED; 146/146 manifest entries pass.
 - Fresh tests: 111 Snowflake + 8 adapter + 5 C4PO reference tests PASS.
-- Read-only bridge contract against scratch store: PASS; live archive-backed data-root binding NOT YET VERIFIED.
+- Read-only bridge against a temporary copy of the actual archive data root: PASS; object-version count 21→21, audit events 78→79, orphan blobs 21→21, audit chain PASS, dependency integrity PASS. Original ZIP unchanged.
+- Loopback-only local archive browser: IMPLEMENTED; local runtime test/deployment still required.
 - TAAP-only stage/finalise RPCs: DISABLED; Supabase TAAP rows are projection-only, not canonical DingoOS records.
 - Encyclopaedia search UI: IMPLEMENTED but intentionally returns only published Snowflake-pinned projections; currently zero results because no projection rows exist.
 - Authenticated CommonGround-to-Snowflake write integration: NOT IMPLEMENTED.
