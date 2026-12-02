@@ -29,7 +29,7 @@ class SnowflakeReadAPI(Protocol):
 @dataclass(frozen=True)
 class CanonicalEntry:
     object_id: str
-    version: str
+    version: int
     kind: str
     classification: str
     plaintext_sha256: str
@@ -65,7 +65,12 @@ class VerificationEvidence:
 
 
 class ReadOnlySnowflakeBridge:
-    """Read-only facade over an already-open KnowledgeObjectStore instance."""
+    """Read-only facade over an already-open KnowledgeObjectStore instance.
+
+    Object versions and blob bytes are never written by this bridge. The Snowflake
+    v0.11.0 public get() API appends a normal read-access event to audit_events;
+    this expected audit side effect is not a canonical object/version mutation.
+    """
 
     def __init__(self, store: SnowflakeReadAPI, archive_bytes: bytes, *,
                  principal: str = "local-system") -> None:
@@ -88,7 +93,7 @@ class ReadOnlySnowflakeBridge:
     def list_entries(self) -> Sequence[Any]:
         return self._store.list_objects(principal=self._principal)
 
-    def read_entry(self, object_id: str, version: str) -> CanonicalEntry:
+    def read_entry(self, object_id: str, version: int) -> CanonicalEntry:
         metadata = self._store.metadata(
             object_id, version, principal=self._principal
         )
@@ -102,6 +107,10 @@ class ReadOnlySnowflakeBridge:
             raise ValueError(
                 f"Snowflake payload hash mismatch for {object_id}@{version}"
             )
+        provenance_raw = _metadata_value(metadata, "provenance_json")
+        dependencies_raw = _metadata_value(metadata, "dependencies_json")
+        provenance = json.loads(provenance_raw or "{}") if isinstance(provenance_raw, str) else provenance_raw
+        dependencies = json.loads(dependencies_raw or "[]") if isinstance(dependencies_raw, str) else dependencies_raw
         return CanonicalEntry(
             object_id=object_id,
             version=version,
@@ -109,8 +118,8 @@ class ReadOnlySnowflakeBridge:
             classification=str(_metadata_value(metadata, "classification") or ""),
             plaintext_sha256=actual,
             payload=raw,
-            provenance=_metadata_value(metadata, "provenance"),
-            dependencies=tuple(_metadata_value(metadata, "dependencies") or ()),
+            provenance=provenance,
+            dependencies=tuple(dependencies or ()),
         )
 
     @staticmethod
