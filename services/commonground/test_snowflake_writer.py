@@ -75,6 +75,7 @@ class SnowflakeWriterTests(unittest.TestCase):
             consent_scope="community",
             consent_notice_status="approved",
             consent_version="CG-PRIVACY-1",
+            current_privacy_notice_version="CG-PRIVACY-1",
             consented_at="2026-12-02T01:55:00+11:00",
             rights_confirmed=True,
             rights_basis="author_owned",
@@ -222,6 +223,14 @@ class SnowflakeWriterTests(unittest.TestCase):
         no_rights = ApprovalEvidence(**{**self.approval.__dict__, "rights_confirmed": False})
         with self.assertRaisesRegex(ValueError, "rights/permission"):
             write_approved_contribution(self.store, **dict(self.kwargs, approval=no_rights))
+
+    def test_consent_must_match_current_approved_notice_version(self):
+        stale = ApprovalEvidence(**{
+            **self.approval.__dict__,
+            "consent_version": "CG-PRIVACY-OLD",
+        })
+        with self.assertRaisesRegex(ValueError, "currently approved privacy-notice version"):
+            write_approved_contribution(self.store, **dict(self.kwargs, approval=stale))
 
 
 if __name__ == "__main__":
