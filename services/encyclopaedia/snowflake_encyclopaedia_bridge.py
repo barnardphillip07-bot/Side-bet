@@ -51,6 +51,10 @@ class ContributionEnvelope:
     c4po_handoff_sha256: str
     provenance_class: str = "COMMONGROUND_STAGED_PROPOSAL"
     status: str = "STAGED_PENDING_C5PO"
+    source_version: int = 0
+    content_sha256: str = ""
+    c4po_brief_json: bytes = b""
+    envelope_sha256: str = ""
 
 
 @dataclass(frozen=True)
@@ -160,3 +164,91 @@ def _is_sha256(value: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def make_versioned_contribution_envelope(
+    *,
+    contribution_id: str,
+    contributor_id: str,
+    current_version: int,
+    version_number: int,
+    content: str,
+    content_sha256: str,
+    c4po_brief_json: str,
+    c4po_brief_sha256: str,
+    authenticated_actor_id: str,
+    actor_role: str,
+    profile_active: bool,
+    contribution_status: str,
+) -> ContributionEnvelope:
+    """Build a version-pinned, authenticated CommonGround handoff value.
+
+    The caller MUST obtain the version and profile from the authenticated
+    CommonGround backend, not from client-submitted fields. This function
+    performs local integrity and role/ownership checks; it does not authenticate
+    a JWT, query Supabase, persist a queue item, or write to Knowledge Snowflake.
+    The resulting value is transport-only and safe to pass to a read-only bridge.
+    """
+    required = (
+        contribution_id, contributor_id, authenticated_actor_id,
+        content, c4po_brief_json, content_sha256, c4po_brief_sha256,
+    )
+    if any(not isinstance(value, str) or not value for value in required):
+        raise ValueError("handoff identity, content and digest fields are required")
+    if not profile_active:
+        raise PermissionError("active CommonGround profile required")
+    if actor_role not in {"participant", "educator", "admin", "verifier_c5po"}:
+        raise PermissionError("unsupported CommonGround role")
+    if authenticated_actor_id != contributor_id and actor_role not in {"educator", "admin"}:
+        raise PermissionError("only the contributor or an educator/administrator may hand off this version")
+    if contribution_status == "archived":
+        raise ValueError("archived contributions cannot be handed off")
+    if not isinstance(current_version, int) or not isinstance(version_number, int):
+        raise TypeError("contribution versions must be integers")
+    if current_version < 1 or version_number != current_version:
+        raise ValueError("handoff must pin the exact current contribution version")
+
+    actual_content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    if not _is_sha256(content_sha256) or actual_content_hash != content_sha256:
+        raise ValueError("contribution content SHA-256 does not match exact UTF-8 bytes")
+
+    brief_bytes = c4po_brief_json.encode("utf-8")
+    actual_brief_hash = hashlib.sha256(brief_bytes).hexdigest()
+    if not _is_sha256(c4po_brief_sha256) or actual_brief_hash != c4po_brief_sha256:
+        raise ValueError("C4PO brief SHA-256 does not match exact UTF-8 bytes")
+    try:
+        brief_value = json.loads(c4po_brief_json)
+    except json.JSONDecodeError as exc:
+        raise ValueError("C4PO brief snapshot must be valid JSON") from exc
+    if not isinstance(brief_value, dict):
+        raise ValueError("C4PO brief snapshot must be a JSON object")
+
+    envelope_value = {
+        "schema": "DINGOOS-COMMONGROUND-HANDOFF-001",
+        "contribution_id": contribution_id,
+        "contributor_id": contributor_id,
+        "contribution_version": version_number,
+        "contribution_status_at_handoff": contribution_status,
+        "content": content,
+        "content_sha256": actual_content_hash,
+        "c4po_brief_json": c4po_brief_json,
+        "c4po_brief_sha256": actual_brief_hash,
+        "provenance_class": "COMMONGROUND_HUMAN_CONTRIBUTION",
+        "handoff_status": "READY_FOR_READ_ONLY_BRIDGE",
+    }
+    envelope_bytes = json.dumps(
+        envelope_value, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    return ContributionEnvelope(
+        contribution_id=contribution_id,
+        author_id=contributor_id,
+        target_node="dingoos.knowledge.snowflake",
+        content_json=envelope_bytes,
+        c4po_handoff_sha256=actual_brief_hash,
+        provenance_class="COMMONGROUND_HUMAN_CONTRIBUTION",
+        status="READY_FOR_READ_ONLY_BRIDGE",
+        source_version=version_number,
+        content_sha256=actual_content_hash,
+        c4po_brief_json=brief_bytes,
+        envelope_sha256=hashlib.sha256(envelope_bytes).hexdigest(),
+    )
