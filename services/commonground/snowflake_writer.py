@@ -34,6 +34,13 @@ class ApprovalEvidence:
     approver_status: str
     approver_aal: str
     approver_mfa_verified: bool
+    consent_granted: bool
+    consent_scope: str
+    consent_notice_status: str
+    consent_version: str
+    consented_at: str
+    rights_confirmed: bool
+    rights_basis: str
     approved_at: str
     approved_version: int
     contribution_status: str
@@ -159,6 +166,14 @@ def write_approved_contribution(
         raise ValueError("an active admin or educator must approve the contribution")
     if approval.approver_role == "admin" and (approval.approver_aal != "aal2" or approval.approver_mfa_verified is not True):
         raise ValueError("administrator approval requires verified AAL2/MFA")
+    if approval.consent_granted is not True or approval.consent_scope not in {"public", "community"}:
+        raise ValueError("explicit public/community sharing consent is required")
+    if approval.consent_notice_status != "approved" or not approval.consent_version:
+        raise ValueError("an approved, versioned privacy notice is required before Snowflake ingestion")
+    if not _valid_timestamp(approval.consented_at):
+        raise ValueError("consent timestamp must be timezone-aware ISO-8601")
+    if approval.rights_confirmed is not True or not isinstance(approval.rights_basis, str) or not approval.rights_basis.strip():
+        raise ValueError("contributor rights/permission basis must be explicitly confirmed")
     if approval.contribution_status != "approved" or approval.approved_version != contribution_version:
         raise ValueError("human approval must apply to the exact current approved contribution version")
     if not _valid_timestamp(approval.approved_at):
@@ -196,6 +211,17 @@ def write_approved_contribution(
             "passed": True,
             "verified_version": approval.verification_version,
             "evidence_sha256": approval.verification_evidence_sha256,
+        },
+        "consent": {
+            "granted": approval.consent_granted,
+            "scope": approval.consent_scope,
+            "notice_status": approval.consent_notice_status,
+            "notice_version": approval.consent_version,
+            "consented_at": approval.consented_at,
+        },
+        "rights": {
+            "confirmed": approval.rights_confirmed,
+            "basis": approval.rights_basis.strip(),
         },
         "human_approval": {
             "approved_by": approval.approver_id,
