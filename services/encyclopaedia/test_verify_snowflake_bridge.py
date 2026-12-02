@@ -69,3 +69,75 @@ class TestOrphanBlobSnapshot(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVersionedCommonGroundHandoff(unittest.TestCase):
+    def setUp(self):
+        import json
+        self.content = "Human-authored learning contribution; preserve exactly."
+        self.content_hash = hashlib.sha256(self.content.encode("utf-8")).hexdigest()
+        self.brief = '{"purpose":"review","source":"C4PO","version":1}'
+        self.brief_hash = hashlib.sha256(self.brief.encode("utf-8")).hexdigest()
+        self.args = {
+            "contribution_id": "contribution-001",
+            "contributor_id": "user-001",
+            "current_version": 3,
+            "version_number": 3,
+            "content": self.content,
+            "content_sha256": self.content_hash,
+            "c4po_brief_json": self.brief,
+            "c4po_brief_sha256": self.brief_hash,
+            "authenticated_actor_id": "user-001",
+            "actor_role": "participant",
+            "profile_active": True,
+            "contribution_status": "developing",
+        }
+
+    def test_envelope_pins_exact_version_and_preserves_both_source_snapshots(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        envelope = make_versioned_contribution_envelope(**self.args)
+        import json
+        payload = json.loads(envelope.content_json.decode("utf-8"))
+        self.assertEqual(envelope.source_version, 3)
+        self.assertEqual(payload["contribution_version"], 3)
+        self.assertEqual(payload["content"], self.content)
+        self.assertEqual(payload["c4po_brief_json"], self.brief)
+        self.assertEqual(envelope.content_sha256, self.content_hash)
+        self.assertEqual(envelope.c4po_handoff_sha256, self.brief_hash)
+        self.assertEqual(envelope.c4po_brief_json, self.brief.encode("utf-8"))
+        self.assertEqual(envelope.status, "READY_FOR_READ_ONLY_BRIDGE")
+        self.assertEqual(envelope.envelope_sha256, hashlib.sha256(envelope.content_json).hexdigest())
+
+    def test_rejects_stale_version(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        self.args["version_number"] = 2
+        with self.assertRaisesRegex(ValueError, "exact current contribution version"):
+            make_versioned_contribution_envelope(**self.args)
+
+    def test_rejects_content_hash_mismatch(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        self.args["content"] = "tampered content"
+        with self.assertRaisesRegex(ValueError, "content SHA-256"):
+            make_versioned_contribution_envelope(**self.args)
+
+    def test_rejects_c4po_brief_hash_mismatch(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        self.args["c4po_brief_json"] = '{"purpose":"changed"}'
+        with self.assertRaisesRegex(ValueError, "C4PO brief SHA-256"):
+            make_versioned_contribution_envelope(**self.args)
+
+    def test_rejects_non_owner_participant(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        self.args["authenticated_actor_id"] = "different-user"
+        with self.assertRaisesRegex(PermissionError, "only the contributor"):
+            make_versioned_contribution_envelope(**self.args)
+
+    def test_rejects_inactive_profile_and_archived_contribution(self):
+        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
+        self.args["profile_active"] = False
+        with self.assertRaisesRegex(PermissionError, "active CommonGround profile"):
+            make_versioned_contribution_envelope(**self.args)
+        self.args["profile_active"] = True
+        self.args["contribution_status"] = "archived"
+        with self.assertRaisesRegex(ValueError, "archived contributions"):
+            make_versioned_contribution_envelope(**self.args)
