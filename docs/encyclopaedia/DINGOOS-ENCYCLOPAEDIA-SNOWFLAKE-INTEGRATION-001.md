@@ -38,7 +38,7 @@ This is a derived engineering integration record. It does not replace, redefine 
 ## 3. Canonical flow
 
 1. Capture: CommonGround records a human contribution with immutable source wording, contributor attribution, timestamp and consent/visibility scope.
-2. Stage: create a Snowflake object using the existing object-store API. Initial status is `ARCHIVAL_UNVERIFIED` or `NOT_ASSESSED`; do not silently publish.
+2. Stage: after verified Supabase identity, approved consent/rights, exact C5PO evidence and human approval, use the CommonGround Snowflake writer to create a new immutable `PROPOSED` object. The adapter never publishes or creates `ORIGINAL` material.
 3. Develop: append new versions. Never overwrite the source object. Each derived object pins exact source object IDs and versions.
 4. Index: Encyclopaedia discovery metadata in Supabase is a rebuildable projection/cache only. Snowflake remains the source of truth. Search index entries must retain exact object/version pointers and provenance. TAAP `cg_knowledge_items` is not a second canonical store; the TAAP-only staging/publication RPC was revoked and the Encyclopaedia search RPC now returns only records pinned to an exact Snowflake object/version.
 5. Dictionary: terms and aliases resolve to versioned definitions and source pointers. Unreviewed definitions are `SOURCE_REVIEW_REQUIRED`.
@@ -100,9 +100,9 @@ No gate is passed by documentation alone. Each requires executable tests and ret
 
 ## 8. Immediate next actions
 
-1. Run the loopback-only archive browser end-to-end and verify its HTTP routes, protected-object denial and no-write behaviour.
-2. Implement an authenticated Snowflake writer boundary for approved CommonGround contributions, using exact object/version dependencies and immutable `put` calls only.
-3. Implement a projection rebuild job that reads only approved/published Snowflake objects and writes rebuildable pointers/search fields to TAAP.
+1. Run the archive-backed writer verification harness against a temporary copy and verify no source archive/orphan mutation.
+2. Build the trusted service boundary that verifies Supabase JWT, active profile, admin AAL2/MFA, approved privacy notice, consent/rights, exact C5PO evidence and human approval before calling the writer.
+3. Implement a projection rebuild job that reads only human-released Snowflake objects and writes rebuildable pointers/search fields to TAAP.
 4. Add end-to-end replay proving no TAAP-only publication, no duplicate ledger, exact source hash/version pins and complete audit evidence.
 5. Only then enable Encyclopaedia canonical result display and publication.
 
@@ -117,7 +117,7 @@ No gate is passed by documentation alone. Each requires executable tests and ret
 - Loopback-only local archive browser: IMPLEMENTED; local runtime test/deployment still required.
 - TAAP-only stage/finalise RPCs: DISABLED; Supabase TAAP rows are projection-only, not canonical DingoOS records.
 - Encyclopaedia search UI: IMPLEMENTED but intentionally returns only published Snowflake-pinned projections; currently zero results because no projection rows exist.
-- Authenticated CommonGround-to-Snowflake write integration: NOT IMPLEMENTED.
+- CommonGround-to-Snowflake writer adapter: IMPLEMENTED and unit-tested; not deployed. Trusted authentication/consent service boundary and live write integration: NOT IMPLEMENTED.
 - Dictionary: NOT IMPLEMENTED.
 - C4PO live integration: NOT IMPLEMENTED in CommonGround.
 - C5PO integration: NOT IMPLEMENTED.
