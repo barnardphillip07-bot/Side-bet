@@ -152,6 +152,7 @@ function renderEmergent(){
   for(const v of verificationRows)card.append(node("p","small muted","C5PO evidence · v"+v.verified_version+" · "+(v.passed?"PASS":"NOT VERIFIED")+" · "+niceDate(v.created_at)+" · evidence "+v.evidence_sha256.slice(0,12)+"… · "+v.notes));
   if(item.status!=="archived"){
    const controls=node("div","row","");
+   if(item.creator_id===session.user.id||["admin","educator"].includes(profile.role)){
    const edit=node("button","secondary","Add development");
    edit.type="button";edit.onclick=async()=>{
     const content=window.prompt("Add a new version. The earlier version will be preserved.");
@@ -174,6 +175,7 @@ function renderEmergent(){
     }catch(e){showMessage("emergent-feedback",e.message??"Could not add version.");edit.disabled=false;}
    };
    controls.append(edit);
+   }
    if(item.creator_id===session.user.id&&item.status==="proposed"){
     const develop=node("button","secondary","Start developing");develop.type="button";develop.onclick=()=>transitionEmergent(item,"developing");controls.append(develop);
    }
