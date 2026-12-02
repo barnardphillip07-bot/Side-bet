@@ -167,6 +167,6 @@ Connected project inspection confirms:
 - PR #51 remains open, draft and unmerged.
 - Current branch head at this amendment: `e7faf8e522e14b84dadbbe2dfa19a29a3b06070d`.
 - The latest observed workflow-run lookup for that head returned no runs; the five successful workflows previously observed belong to earlier head `1d5b97363482bc8a82e4f6ff4cc9012130f50fc6` and must not be inherited as proof for these new commits.
-- GitHub compare reports the feature branch 203 commits ahead and 12 behind `main`; PR metadata currently reports `mergeable=false`. Do not merge or rebase automatically. Reconcile the branch divergence and inspect conflicts first.
+- GitHub compare reports the feature branch 203 commits ahead and 12 behind `main`. An initial PR metadata read returned `mergeable=false`; a subsequent refreshed PR metadata read returned `mergeable=true`. The branch remains behind `main`; no automatic rebase or merge has been performed.
 
 **Disposition:** the plain-text contribution discovery defect is patched and regression coverage is committed; latest CI and archive-backed integration replay remain NOT VERIFIED. The integrated POC remains NOT RELEASED / NOT ACCEPTED.
