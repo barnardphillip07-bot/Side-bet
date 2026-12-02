@@ -130,6 +130,27 @@
       "requirement": "Assess material energy, water, materials, waste and lifecycle impacts; report uncertainty and improvement actions.",
       "required_evidence": "environmental_impact_record",
       "mandatory": true
+    },
+    {
+      "control_id": "GOV-03",
+      "domain": "Jurisdiction and regulatory mapping",
+      "requirement": "Identify applicable jurisdictions, statutory duties, regulators, reporting deadlines and sector standards; maintain a reviewed obligations register without treating voluntary frameworks as law.",
+      "required_evidence": "jurisdictional_obligations_register",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-04",
+      "domain": "Physical and personnel security",
+      "requirement": "Assess physical access, insider threats, personnel suitability, visitor controls and secure maintenance access proportionate to asset criticality.",
+      "required_evidence": "physical_personnel_security_assessment",
+      "mandatory": true
+    },
+    {
+      "control_id": "RES-03",
+      "domain": "All-hazards and interdependency resilience",
+      "requirement": "Assess natural hazards, climate-related disruption, public-health events, malicious threats and cross-sector/cross-border dependencies; test cascading-failure scenarios.",
+      "required_evidence": "all_hazards_interdependency_assessment",
+      "mandatory": true
     }
   ],
   "sectors": [
@@ -345,5 +366,145 @@
       "meaning": "Low-consequence supporting service; baseline controls remain mandatory, with proportionate evidence depth."
     }
   ],
-  "governance_note": "This is a DingoOS engineering policy baseline, not a statement of legal compliance or certification. Before deployment, map each service and jurisdiction to applicable laws, regulators and standards; obtain sector-specific safety, privacy, cyber and operational review. A policy pass means only that submitted evidence satisfies this schema, not that the service is safe or compliant in fact."
+  "governance_note": "This is a DingoOS engineering policy baseline, not a statement of legal compliance or certification. Jurisdiction, entity status, asset class, service boundary and current law must be assessed before assigning obligations. Framework mappings are indicative control crosswalks, not a certification. Before deployment obtain sector-specific safety, privacy, cyber and operational review. A policy pass means only that submitted evidence satisfies this schema, not that the service is safe or compliant in fact.",
+  "checked_on": "2026-12-02",
+  "framework_alignment": [
+    {
+      "framework": "Australia Security of Critical Infrastructure Act 2018 and CIRMP Rules LIN 23/006",
+      "status": "in_force_scope_dependent",
+      "reference": "https://www.legislation.gov.au/F2023L00112/latest",
+      "mapping": [
+        "GOV-02",
+        "SEC-03",
+        "SEC-04",
+        "RES-02",
+        "RES-03"
+      ],
+      "note": "Latest Rules compilation surfaced as F2026C00562, C02, 10 June 2026. Applicability and enhanced obligations depend on asset class and responsible-entity status."
+    },
+    {
+      "framework": "ASD Essentials series",
+      "status": "current_guidance_october_2026",
+      "reference": "https://www.cyber.gov.au/news/asd-essentials-evolving-our-approach-to-cyber-security-resilience",
+      "mapping": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "OPS-01",
+        "OBS-01",
+        "RES-01"
+      ],
+      "note": "October 2026 evolution of Essential Eight; initial chapters cover Enterprise IT, OT and Cloud. Use technology-specific chapter, not an old one-size-fits-all checklist."
+    },
+    {
+      "framework": "ASD Information Security Manual September 2026",
+      "status": "current_guidance",
+      "reference": "https://www.cyber.gov.au/ism/2026-09",
+      "mapping": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "OPS-01",
+        "OBS-01"
+      ],
+      "note": "ASD guidance for protecting IT and OT systems; apply risk-based system boundary, owner and authorisation."
+    },
+    {
+      "framework": "APRA CPS 230 Operational Risk Management",
+      "status": "in_force_1_july_2026_scope_dependent",
+      "reference": "https://www.apra.gov.au/standards/cps-230",
+      "mapping": [
+        "GOV-01",
+        "GOV-02",
+        "OPS-02",
+        "RES-01",
+        "RES-02",
+        "RES-03"
+      ],
+      "note": "Applies to APRA-regulated entities; critical operations, tolerance levels, severe-disruption continuity and service-provider risk."
+    },
+    {
+      "framework": "NIST Cybersecurity Framework 2.0",
+      "status": "current_voluntary_framework",
+      "reference": "https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20",
+      "mapping": [
+        "GOV-02",
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "OPS-02",
+        "RES-01",
+        "OBS-01"
+      ],
+      "note": "Cross-sector cybersecurity risk outcomes; not a substitute for applicable law or sector-specific controls."
+    },
+    {
+      "framework": "ISO/IEC 27001:2022",
+      "status": "published_standard",
+      "reference": "https://www.iso.org/standard/27001",
+      "mapping": [
+        "GOV-02",
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "DATA-01",
+        "OPS-01",
+        "OBS-01"
+      ],
+      "note": "Information security management system requirements; obtain the standard and perform a scoped conformity assessment separately."
+    },
+    {
+      "framework": "ISA/IEC 62443 series",
+      "status": "sector_specific_standard_series",
+      "reference": "https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series",
+      "mapping": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SAF-01",
+        "OPS-01"
+      ],
+      "note": "Industrial automation and control systems security; relevant to energy, water, transport, manufacturing and other OT environments."
+    },
+    {
+      "framework": "EU NIS2 Directive (EU) 2022/2555",
+      "status": "applies_since_18_october_2024_transposition_required",
+      "reference": "https://eur-lex.europa.eu/legal-content/EN/LSU/?uri=celex%3A32022L2555",
+      "mapping": [
+        "GOV-02",
+        "SEC-01",
+        "SEC-03",
+        "OPS-02",
+        "RES-02",
+        "OBS-01"
+      ],
+      "note": "Scope depends on entity type, size, sector and Member State implementation; verify national transposition and competent authority."
+    },
+    {
+      "framework": "EU Critical Entities Resilience Directive (EU) 2022/2557",
+      "status": "in_force_member_state_implementation",
+      "reference": "https://eur-lex.europa.eu/legal-content/en/ALL/?uri=CELEX%3A32022L2557",
+      "mapping": [
+        "GOV-02",
+        "RES-01",
+        "RES-02",
+        "RES-03",
+        "SEC-04",
+        "SAF-01"
+      ],
+      "note": "Requires all-hazards and cross-sector/cross-border dependency risk assessment for identified critical entities; Member State identification deadline was 17 July 2026."
+    },
+    {
+      "framework": "ISO 22301:2019 business continuity management",
+      "status": "published_standard_under_revision",
+      "reference": "https://www.iso.org/standard/75106.html",
+      "mapping": [
+        "OPS-02",
+        "RES-01",
+        "RES-03"
+      ],
+      "note": "Use the published edition unless and until a replacement is formally published; ISO/CD 22301:2026 is a committee draft, not an effective replacement."
+    }
+  ]
 }
