@@ -55,10 +55,12 @@ The archive contains 21 catalogued object versions and 21 unreferenced blobs. Th
 ## Tests
 
 ```bash
+cd apps/encyclopaedia
 node --test search-contract.test.js
 node --check app.js
 node --check search-contract.js
 node --check local-archive.js
+cd ../..
 python -m unittest discover -s services/encyclopaedia -p 'test_local_read_server.py' -v
 python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py
 ```
