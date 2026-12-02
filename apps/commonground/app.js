@@ -53,7 +53,7 @@ function renderList(id,items){
  if(!items.length){host.append(node("p","muted small","Nothing here yet."));return;}
  for(const x of items){
   const card=node("article","item","");card.append(node("strong","",x.topic),node("p","small",x.detail),node("p","small muted",x.owner+" · "+niceDate(x.createdAt)));
-  if(x.ownerId===session?.user?.id){const b=node("button secondary","Withdraw");b.type="button";b.onclick=async()=>{try{const {error}=await client.rpc("cg_withdraw_entry",{p_entry_id:x.id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not withdraw entry.");}};card.append(b);}
+  if(x.ownerId===session?.user?.id){const b=node("button","secondary","Withdraw");b.type="button";b.onclick=async()=>{try{const {error}=await client.rpc("cg_withdraw_entry",{p_entry_id:x.id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not withdraw entry.");}};card.append(b);}
   host.append(card);
  }
 }
@@ -68,7 +68,7 @@ function renderMatches(){
   const o=state.entries.find(x=>x.id===m.offerId),r=state.entries.find(x=>x.id===m.requestId);
   const card=node("article","item","");
   card.append(node("strong","","Topic: "+m.topic),node("p","small",o.owner+" can help "+r.owner),node("p","small muted","Exact topic match. No automatic contact or commitment."));
-  const b=node("button","Propose exchange");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_propose_exchange",{p_offer_id:m.offerId,p_request_id:m.requestId});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not propose exchange.");b.disabled=false;}};
+  const b=node("button","","Propose exchange");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_propose_exchange",{p_offer_id:m.offerId,p_request_id:m.requestId});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not propose exchange.");b.disabled=false;}};
   card.append(b);host.append(card);shown++;
  }
  if(!shown)host.append(node("p","muted","No new matches available for your account yet."));
@@ -80,7 +80,7 @@ function renderMatches(){
   const topic=o?.topic??r?.topic??"Knowledge exchange";
   card.append(node("strong","",topic+" · "+ex.status),node("p","small muted","Proposed "+niceDate(ex.created_at)));
   if(ex.status==="proposed"&&session.user.id!==ex.proposed_by&&[ex.offer_owner_id,ex.request_owner_id].includes(session.user.id)){
-   const b=node("button","Confirm mutual agreement");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_confirm_exchange",{p_exchange_id:ex.exchange_id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not confirm exchange.");b.disabled=false;}};
+   const b=node("button","","Confirm mutual agreement");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_confirm_exchange",{p_exchange_id:ex.exchange_id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not confirm exchange.");b.disabled=false;}};
    card.append(b);
   }
   exchangeHost.append(card);
@@ -109,7 +109,7 @@ function renderNotes(){
   if(!submitted.length)moderation.append(node("p","muted small","No notes awaiting moderation."));
   for(const n of submitted){
    const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content));
-   const b=node("button","Publish reviewed note");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_publish_learning_note",{p_note_id:n.note_id});if(error)throw error;await loadState();}catch(e){showMessage("note-feedback",e.message??"Publishing failed.");b.disabled=false;}};card.append(b);moderation.append(card);
+   const b=node("button","","Publish reviewed note");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_publish_learning_note",{p_note_id:n.note_id});if(error)throw error;await loadState();}catch(e){showMessage("note-feedback",e.message??"Publishing failed.");b.disabled=false;}};card.append(b);moderation.append(card);
   }
  }
 }
