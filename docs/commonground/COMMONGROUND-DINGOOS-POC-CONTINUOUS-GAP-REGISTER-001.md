@@ -81,7 +81,7 @@ This register is the working engineering control for the current education-first
 ### P-007 — Canonical-source boundary correction
 - Recovered Knowledge Snowflake v0.11.0 and C4PO adapter archives from the Library; verified exact SHA-256 hashes, ZIP CRC and all 146 internal Snowflake manifest entries.
 - Fresh isolated tests: 111 Snowflake, 8 adapter and 5 C4PO reference tests passed.
-- Read-only bridge contract passed against a scratch `KnowledgeObjectStore`; object-version count remained unchanged across reads, while audit read events were correctly recorded.
+- Read-only bridge passed against a temporary copy of the archive's actual object-store data root: object `09366fb8-3fa6-4106-badc-0ce687649146@1` was read and hash-verified; object versions remained 21, audit events rose 78→79 as expected, orphan blobs remained 21, audit/dependency checks passed, and the source ZIP was unchanged.
 - Identified that Supabase `cg_knowledge_items` is not the Snowflake store. Revoked TAAP-only stage/finalise RPCs and retired the old unpinned search RPC.
 - New Encyclopaedia search requires exact Snowflake object/version pointers. It correctly returns zero results until the authenticated writer and projection rebuild are implemented.
 
@@ -107,8 +107,8 @@ This register is the working engineering control for the current education-first
 | G-004 | Real multi-role workflow | High | Test owner, participant, educator, independent C5PO and admin accounts through full lifecycle |
 | G-005 | End-to-end canonical publication | High | Implement authenticated Snowflake writer, stage immutable object, verify exact version, build TAAP projection, publish via human gate and query anonymous/authenticated clients; prove exact hashes and audit events |
 | G-006 | Encyclopaedia public/community semantics | High | Test anonymous public-only visibility and authenticated community visibility with seeded non-sensitive test records |
-| G-007 | Knowledge Snowflake archive recovery | Closed for source package | Exact v0.11.0 archive recovered; SHA-256 and 146/146 manifest entries pass; 111 Snowflake, 8 adapter and 5 C4PO tests pass. Live store/data-root binding remains separate. |
-| G-008 | Encyclopaedia Snowflake bridge | High | Scratch read-only API contract passes; bind to the actual controlled Snowflake data root, implement authenticated read service and projection rebuild with provenance/dependency/version links |
+| G-007 | Knowledge Snowflake archive recovery | Closed for recovered snapshot | Exact v0.11.0 archive recovered; SHA-256 and 146/146 manifest entries pass; 111 Snowflake, 8 adapter and 5 C4PO tests pass; real archive data root read successfully on a temporary copy. Orphan blobs remain preserved. |
+| G-008 | Encyclopaedia Snowflake bridge | High | Read-only bridge passes on actual archive data copied to temp; local loopback browser is implemented. Authenticated deployed read service and canonical projection rebuild remain outstanding. |
 | G-009 | Dictionary | Medium | Controlled vocabulary, synonyms, term IDs, ambiguity handling and provenance-aware references |
 | G-010 | Live C4PO/C5PO services | High | Explicit interfaces, service identity, key custody, isolation, independent evaluation and audit trails |
 | G-011 | Study Buddy canonical integration | Medium | Use approved lesson/assessment interfaces and user-consented progress persistence; no test-double presented as live Snowflake |
@@ -121,12 +121,11 @@ This register is the working engineering control for the current education-first
 
 ## 6. Next execution order
 
-1. Finish branch CI and preview runs; repair any failures before expanding scope.
-2. Bind the read-only bridge to a controlled existing Snowflake data root and inspect current records without adopting or rewriting forensic orphan blobs.
-3. Implement an authenticated Snowflake writer for C5PO-verified, human-approved CommonGround versions; persist exact source dependencies and provenance in immutable objects.
-4. Implement a rebuildable TAAP search projection pinned to exact Snowflake object/version; exercise the publication lifecycle with disposable identities and test records.
-5. Review and deliberately deploy the invitation gateway patch only after policy and privacy gates are approved.
-6. Integrate Dictionary and Study Buddy against the recovered interfaces.
+1. Run the loopback-only archive browser end-to-end; verify API routes, protected-object denial, no object-version mutation and audit continuity.
+2. Implement an authenticated Snowflake writer for C5PO-verified, human-approved CommonGround versions; persist exact source dependencies and provenance in immutable objects.
+3. Implement a rebuildable TAAP search projection pinned to exact Snowflake object/version; exercise the publication lifecycle with disposable identities and test records.
+4. Review and deliberately deploy the invitation gateway patch only after policy and privacy gates are approved.
+5. Integrate Dictionary and Study Buddy against the recovered interfaces.
 6. Complete admin bootstrap only with an authorised owner identity; complete privacy/safeguarding approvals before learner invitation.
 7. Run independent security, accessibility, backup/restore and user-acceptance checks.
 8. Keep PR #51 draft until all code-level checks pass. Do not merge or claim production readiness while critical release gates remain open.
