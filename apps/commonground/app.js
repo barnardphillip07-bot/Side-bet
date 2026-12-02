@@ -16,7 +16,12 @@ export function makeC4POBrief(state){return{
 schema:"DINGOOS-COMMONGROUND-C4PO-HANDOFF-001",status:"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED",
 deployment:{community:"education",priority:"knowledge",participation:"invitation"},
 purpose:"Evaluate safe, useful knowledge-sharing workflows for an invited education cohort.",
-baseline:"Chronological offers-and-requests board",candidate:"Exact-topic matching with bilateral human-approved exchanges and contributor-submitted knowledge notes",
+baseline:"Chronological offers-and-requests board",candidate:"Exact-topic matching, bilateral human-approved exchanges, moderated knowledge notes and an emergent-development stream for spontaneous ideas and experiments.",
+emergent_development:{
+ principle:"Capture ideas when they arise; develop them collaboratively without losing authorship, original wording or revision history.",
+ records:state.emergent.map(item=>({contribution_id:item.contribution_id,title:item.title,type:item.contribution_type,status:item.status,current_version:item.current_version,versions:state.emergentVersions.filter(v=>v.contribution_id===item.contribution_id).sort((a,b)=>a.version_number-b.version_number).map(v=>({version:v.version_number,contributor_id:v.contributor_id,content:v.content,change_note:v.change_note,provenance:v.provenance,sha256:v.content_sha256,created_at:v.created_at}))})),
+ governance:["Human spontaneous contributions are labelled human_contribution.","AI outputs must be separate ai_proposal versions and may not overwrite human originals.","C4PO may analyse and synthesise but cannot self-approve.","C5PO verification must be independent and recorded separately from human approval.","Only educator/admin approval moves a contribution to approved status."]
+},
 constraints:["No learner profiling, sensitive-trait inference, social-worth score or opaque trust score.","No automatic commitments or contact disclosure.","Both participants must explicitly agree before an exchange is marked accepted.","No learner-identifiable data in reusable notes.","Original DingoOS/C4PO and Knowledge Snowflake sources remain outside this derived POC."],
 measures:[{id:"request_fulfilment_rate",definition:"fulfilled eligible requests / eligible requests",direction:"maximize"},{id:"knowledge_reuse_count",definition:"notes reused in a later learning session",direction:"maximize"},{id:"repeat_exchange_rate",definition:"participants with a second completed exchange / participants with one completed exchange",direction:"maximize"},{id:"unresolved_safety_incidents",definition:"reported incidents not triaged within safeguarding SLA",direction:"minimize"}],
 falsification_tests:["Compare topic matching with a chronological-board control using the same cohort and time window.","Reject the hypothesis if the pre-registered meaningful improvement is not achieved.","Audit every reported safety incident; never reward low reporting volume.","Blind-review knowledge notes for correctness, clarity and attribution."],
@@ -267,7 +272,7 @@ function init(){
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
  $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
- $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported; no live C4PO call was made.");};
+ $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported with emergent-development versions and provenance; no live C4PO call was made.");};
  $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
  $("export-button").onclick=()=>{if(!$("approve-export").checked)return;download("commonground-session-export.json",{schema:"DINGOOS-COMMONGROUND-SESSION-001",status:"USER_APPROVED_LOCAL_EXPORT",exported_at:new Date().toISOString(),deployment:{community:"education",priority:"knowledge",participation:"invitation"},entries:state.entries,exchanges:state.exchanges,knowledge_notes:state.notes,limitations:["Export includes only data visible to this authenticated user.","No learner profiling or inferred trust scores.","Export must be handled under the approved privacy and retention policy."]});showMessage("export-status","Approved local export prepared; no data uploaded.");};
  client=null;showAccessState();
