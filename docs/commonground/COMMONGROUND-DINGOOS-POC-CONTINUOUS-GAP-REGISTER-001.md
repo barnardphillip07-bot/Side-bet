@@ -83,12 +83,13 @@ This register is the working engineering control for the current education-first
 - Fresh isolated tests: 111 Snowflake, 8 adapter and 5 C4PO reference tests passed.
 - Read-only bridge passed against a temporary copy of the archive's actual object-store data root: object `09366fb8-3fa6-4106-badc-0ce687649146@1` was read and hash-verified; object versions remained 21, audit events rose 78→79 as expected, orphan blobs remained 21, audit/dependency checks passed, and the source ZIP was unchanged.
 - Identified that Supabase `cg_knowledge_items` is not the Snowflake store. Revoked TAAP-only stage/finalise RPCs and retired the old unpinned search RPC.
-- New Encyclopaedia search requires exact Snowflake object/version pointers. It correctly returns zero results until the authenticated writer and projection rebuild are implemented.
+- New Encyclopaedia search requires exact Snowflake object/version pointers, is `SECURITY INVOKER`, respects RLS and caps query length at 200 characters, result page size at 50 and offset at 5,000. It correctly returns zero results until the authenticated writer and projection rebuild are implemented.
 
 ## 4. Verification observed
 
 - Supabase security advisor: zero findings at the time of this assessment.
 - Supabase critical issue query: no critical findings returned.
+- Supabase performance advisor: 40 `unused_index` INFO notices; current tables have no real workload and zero rows in the key POC tables. Indexes are retained until workload evidence exists; dropping them now would be premature.
 - Supabase RLS policies were inspected for emergent verification, emergent contribution and canonical knowledge tables. The verification read policy limits access to the contribution owner, the verifier or active educator/admin; canonical reads remain RLS governed.
 - The canonical search function is invoker-security and has explicit execute grants for anon/authenticated; actual row visibility remains determined by RLS.
 - The current project contains zero Auth users, zero profiles, zero emergent contributions, zero C5PO verification rows and zero canonical knowledge items. Therefore no real multi-role journey or published search result has yet been demonstrated.
