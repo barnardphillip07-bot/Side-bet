@@ -72,6 +72,24 @@ class DiscoveryTests(unittest.TestCase):
         hits = dependency_lineage([self.source, self.derived], "lesson-002", 1)
         self.assertEqual([(x.object_id, x.version) for x in hits], [("physics-001", 1)])
 
+    def test_plain_text_contribution_payload_is_searchable(self):
+        raw = b"Synthetic community contribution with traceable evidence."
+        text_entry = Entry(
+            "cg-contribution-004", 1, "COMMONGROUND_CONTRIBUTION",
+            "PROPOSED", raw, {"origin": "COMMONGROUND_HUMAN_CONTRIBUTION"}, (),
+        )
+        hits = search_entries([text_entry], "community contribution", classification="PROPOSED")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].pointer.object_id, "cg-contribution-004")
+        self.assertEqual(hits[0].pointer.sha256, hashlib.sha256(raw).hexdigest())
+        self.assertEqual(hits[0].classification, "PROPOSED")
+
+    def test_non_object_json_payload_remains_searchable(self):
+        raw = json.dumps(["phase-locking", "coherence"]).encode("utf-8")
+        item = Entry("list-payload-005", 1, "ARCHIVE_NOTE", "DERIVED", raw, {}, ())
+        hits = search_entries([item], "phase-locking")
+        self.assertEqual([hit.pointer.object_id for hit in hits], ["list-payload-005"])
+
     def test_empty_query_returns_no_results(self):
         self.assertEqual(search_entries([self.source], "  "), [])
 
