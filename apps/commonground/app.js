@@ -137,7 +137,7 @@ function renderEmergent(){
   card.append(history);
   const verificationRows=state.emergentVerifications.filter(v=>v.contribution_id===item.contribution_id);
   const passingVerification=verificationRows.find(v=>v.verified_version===item.current_version&&v.passed);
-  for(const v of verificationRows)card.append(node("p","small muted","C5PO evidence · v"+v.verified_version+" · "+(v.passed?"PASS":"NOT VERIFIED")+" · "+niceDate(v.created_at)+" · "+v.notes));
+  for(const v of verificationRows)card.append(node("p","small muted","C5PO evidence · v"+v.verified_version+" · "+(v.passed?"PASS":"NOT VERIFIED")+" · "+niceDate(v.created_at)+" · evidence "+v.evidence_sha256.slice(0,12)+"… · "+v.notes));
   if(item.status!=="archived"){
    const controls=node("div","row","");
    const edit=node("button","secondary","Add development");
@@ -150,19 +150,20 @@ function renderEmergent(){
     const review=node("button","secondary","Request review");review.type="button";review.onclick=()=>transitionEmergent(item,"review");controls.append(review);
    }
    if(profile.role==="verifier_c5po"&&item.status==="review"&&latest&&latest.contributor_id!==session.user.id&&!verificationRows.some(v=>v.verified_version===item.current_version&&v.verifier_id===session.user.id)){
-    const verify=node("button","secondary","Record C5PO verification");verify.type="button";
-    verify.onclick=async()=>{
-     const notes=window.prompt("Record independent verification findings (minimum 3 characters).");
+    const recordVerification=async passed=>{
+     const notes=window.prompt("Record independent verification findings and evidence (minimum 3 characters).");
      if(!notes||notes.trim().length<3)return;
-     verify.disabled=true;
+     controls.querySelectorAll("button").forEach(b=>b.disabled=true);
      try{
-      const {error}=await client.rpc("cg_record_emergent_c5po_verification",{p_contribution_id:item.contribution_id,p_passed:true,p_evidence_sha256:latest.content_sha256,p_notes:notes.trim()});
+      const {error}=await client.rpc("cg_record_emergent_c5po_verification",{p_contribution_id:item.contribution_id,p_passed:passed,p_evidence_sha256:latest.content_sha256,p_notes:notes.trim()});
       if(error)throw error;
-      showMessage("emergent-feedback","C5PO verification evidence recorded. Human approval remains separate.");
+      showMessage("emergent-feedback","C5PO "+(passed?"PASS":"FAIL")+" evidence recorded against version "+item.current_version+". Human approval remains separate.");
       await loadState();
-     }catch(e){showMessage("emergent-feedback",e.message??"C5PO verification failed.");verify.disabled=false;}
+     }catch(e){showMessage("emergent-feedback",e.message??"C5PO verification failed.");controls.querySelectorAll("button").forEach(b=>b.disabled=false);}
     };
-    controls.append(verify);
+    const pass=node("button","secondary","Record C5PO PASS");pass.type="button";pass.onclick=()=>recordVerification(true);
+    const fail=node("button","secondary","Record C5PO FAIL");fail.type="button";fail.onclick=()=>recordVerification(false);
+    controls.append(pass,fail);
    }
    if(["admin","educator"].includes(profile.role)&&item.status==="review"){
     const approve=node("button","",passingVerification?"Approve verified version":"Awaiting C5PO verification");approve.type="button";approve.disabled=!passingVerification;approve.onclick=()=>transitionEmergent(item,"approved");controls.append(approve);
