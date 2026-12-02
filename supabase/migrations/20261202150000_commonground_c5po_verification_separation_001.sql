@@ -16,6 +16,15 @@ alter table public.cg_emergent_verifications enable row level security;
 revoke all on public.cg_emergent_verifications from anon, authenticated;
 grant select on public.cg_emergent_verifications to authenticated;
 
+drop policy if exists cg_emergent_verifications_active_read on public.cg_emergent_verifications;
+create policy cg_emergent_verifications_active_read
+  on public.cg_emergent_verifications
+  for select to authenticated
+  using (exists (
+    select 1 from public.cg_profiles p
+     where p.user_id = auth.uid() and p.status = 'active'
+  ));
+
 create or replace function public.cg_record_emergent_c5po_verification(
   p_contribution_id uuid,
   p_passed boolean,
