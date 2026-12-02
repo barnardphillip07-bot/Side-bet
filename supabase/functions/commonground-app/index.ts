@@ -15,7 +15,9 @@ Deno.serve((req: Request) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { ...SECURITY_HEADERS, "Allow": "GET, HEAD" } });
   }
-  const asset = ASSETS[url.pathname.endsWith("/") ? "/" : url.pathname.slice(url.pathname.lastIndexOf("/"))];
+  const isFunctionRoot = url.pathname.endsWith("/commonground-app") || url.pathname.endsWith("/commonground-app/");
+  const assetPath = isFunctionRoot || url.pathname.endsWith("/") ? "/" : url.pathname.slice(url.pathname.lastIndexOf("/"));
+  const asset = ASSETS[assetPath];
   if (!asset) return new Response("Not found", { status: 404, headers: SECURITY_HEADERS });
   const headers = new Headers({
     ...SECURITY_HEADERS,
