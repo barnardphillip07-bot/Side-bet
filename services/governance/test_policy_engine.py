@@ -28,7 +28,7 @@ class CriticalInfrastructurePolicyTests(unittest.TestCase):
     def test_education_first_poc_requires_baseline_and_education_controls(self):
         result = evaluate_evidence("education", {}, self.policy)
         self.assertEqual(result["result"], "BLOCKED")
-        self.assertEqual(result["controls_required"], 19)
+        self.assertEqual(result["controls_required"], 22)
         ids = {gap["control_id"] for gap in result["gaps"]}
         self.assertIn("EDU-01", ids)
         self.assertIn("AI-01", ids)
