@@ -189,6 +189,8 @@ def make_handler(app: ArchiveApplication):
                 try:
                     offset = int(params.get("offset", ["0"])[0])
                     limit = int(params.get("limit", ["20"])[0])
+                    if offset < 0 or not 1 <= limit <= 100:
+                        raise ValueError("pagination bounds are invalid")
                     return self._json(app.search(query, offset=offset, limit=limit))
                 except (ValueError, TypeError):
                     return self._json({"error": "invalid_pagination"}, 400)
