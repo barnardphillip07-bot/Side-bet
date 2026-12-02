@@ -4,7 +4,7 @@ export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
 export function normaliseTopic(value){return String(value??"").trim().toLowerCase().replace(/\s+/g," ");}
 export function findTopicMatches(entries){
  const offers=entries.filter(x=>x.kind==="offer"&&x.status!=="withdrawn"),requests=entries.filter(x=>x.kind==="request"&&x.status!=="withdrawn"),matches=[];
- for(const r of requests)for(const o of offers)if(r.id!==o.id&&r.ownerId!==o.ownerId&&normaliseTopic(r.topic)===normaliseTopic(o.topic))matches.push({id:[o.id,r.id].sort().join("::"),offerId:o.id,requestId:r.id,topic:r.topic,offerOwnerId:o.ownerId,requestOwnerId:r.ownerId});
+ for(const r of requests)for(const o of offers){const requestOwner=r.ownerId??r.owner,offerOwner=o.ownerId??o.owner;if(r.id!==o.id&&requestOwner!==offerOwner&&normaliseTopic(r.topic)===normaliseTopic(o.topic))matches.push({id:[o.id,r.id].sort().join("::"),offerId:o.id,requestId:r.id,topic:r.topic,offerOwnerId:offerOwner,requestOwnerId:requestOwner});}
  return matches;
 }
 export function createSessionState(){return{entries:[
@@ -143,6 +143,7 @@ async function showAccessState(){
   if(profile?.status==="active"){
    $("workspace").classList.remove("hidden");
    $("session-identity").textContent=session.user.email+" · "+profile.role;
+   $("admin-invite-panel").classList.toggle("hidden",profile.role!=="admin");
    window.history.replaceState({},document.title,window.location.pathname);
    await loadState();
   }else if(inviteToken){
@@ -189,6 +190,16 @@ async function publish(){
   $("detail").value="";showMessage("publish-feedback","Saved to the shared CommonGround database.");await loadState();tab("board");
  }catch(error){showMessage("publish-feedback",error?.message??"The entry could not be saved.");}
 }
+async function sendInvitation(){
+ const email=$("invite-email").value.trim().toLowerCase(),role=$("invite-role").value;
+ if(!email||!email.includes("@")){showMessage("invite-admin-feedback","Enter a valid email address.");return;}
+ try{
+  const {data,error}=await client.functions.invoke("taap-user-gateway",{body:{action:"invite",email,assignedRole:role}});
+  if(error)throw error;
+  $("invite-email").value="";
+  showMessage("invite-admin-feedback",data?.message??"Invitation request submitted.");
+ }catch(error){showMessage("invite-admin-feedback",error?.message??"Invitation failed. Admin MFA (AAL2), Edge Function deployment and DINGOOS_APP_ORIGIN must be configured.");}
+}
 async function saveNote(){
  const exchangeId=$("note-exchange").value,topic=$("note-topic").value.trim(),content=$("knowledge-note").value.trim();
  if(!exchangeId||!topic||!content){showMessage("note-feedback","Choose an agreed exchange and add a topic and note.");return;}
@@ -203,6 +214,7 @@ function init(){
  $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
  $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
+ $("send-invite-button").onclick=sendInvitation;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported; no live C4PO call was made.");};
  $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
