@@ -21,3 +21,9 @@ test("a full page signals that another page may exist",()=>{
  assert.equal(searchHasMore(Array(20).fill({})),true);
  assert.equal(searchHasMore(Array(19).fill({})),false);
 });
+
+test("query and offset are bounded to server limits",()=>{
+ const query="x".repeat(250);
+ assert.equal(buildEncyclopaediaSearchParams(query,20,9000).p_query.length,200);
+ assert.equal(buildEncyclopaediaSearchParams(query,20,9000).p_offset,5000);
+});
