@@ -34,13 +34,15 @@ function showRecord(record) {
   meta.append(
     make("span", "tag", humanLabel(record.classification)),
     make("span", "tag", humanLabel(record.origin)),
-    make("span", "tag", "Version " + record.version_num),
+    make("span", "tag", "TAAP projection v" + record.version_num),
+    make("span", "tag", "Snowflake v" + record.snowflake_object_version),
     make("span", "", new Date(record.created_at).toLocaleDateString())
   );
   const body = make("p", "body", record.body);
-  const id = make("p", "hash", "Source item: " + record.item_id);
-  const digest = make("p", "hash", "SHA-256: " + record.content_sha256);
-  article.append(heading, meta, body, id, digest);
+  const id = make("p", "hash", "TAAP projection: " + record.item_id);
+  const snowflake = make("p", "hash", "Canonical Snowflake object: " + record.snowflake_object_id + " @ version " + record.snowflake_object_version);
+  const digest = make("p", "hash", "Content SHA-256: " + record.content_sha256);
+  article.append(heading, meta, body, id, snowflake, digest);
   return article;
 }
 async function search({ reset = false } = {}) {
@@ -57,7 +59,7 @@ async function search({ reset = false } = {}) {
   try {
     supabase ??= await getSupabase();
     const { data, error } = await supabase.rpc(
-      "cg_encyclopaedia_search",
+      "cg_encyclopaedia_search_snowflake",
       buildEncyclopaediaSearchParams(currentQuery, PAGE_SIZE, offset)
     );
     if (error) throw error;
