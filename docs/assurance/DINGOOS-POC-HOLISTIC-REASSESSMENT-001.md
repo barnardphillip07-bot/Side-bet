@@ -3,7 +3,7 @@
 **Assessment date:** 2 December 2026  
 **Repository:** `barnardphillip07-bot/Side-bet`  
 **Branch:** `commonground/taap-foundation-001`  
-**Latest observed branch head:** `6c57c6b58e85fa3d4130aed637c05ec1fa2787a9`  
+**Latest observed branch head:** `e7faf8e522e14b84dadbbe2dfa19a29a3b06070d`  
 **PR:** #51 — open, draft, unmerged  
 **Disposition:** POC engineering progress verified in named scopes; end-to-end deployment and operational acceptance remain BLOCKED.
 
@@ -135,3 +135,38 @@ At the latest status check for amendment commit `183e8f248df4d40b9c0520a1fcc6970
 - Study Buddy browser POC tests: RUNNING.
 
 Do not claim 5/5 until the final two runs complete successfully. The PR remains draft and unmerged.
+
+
+## 10. Reassessment amendment — contribution-to-discovery compatibility and live access review
+
+**Amendment commits:** `3cd776bcdde391a2e7641a4a0e2bf9d004c256f4`, `fcdad52df90cf08ec5c7354bc5bd319a6fcfafcb`, `a1093a12b29a6e0c5d605cd90467c2482d1a9127`, `7dfac96fe2ba0b81e995379508056571aa51bbd5`, `f99f9595fd5d56359a95c1e875ea316cb0cc47c0`, `e7faf8e522e14b84dadbbe2dfa19a29a3b06070d`.
+
+A code review identified an integration defect: the CommonGround writer persists contribution content as UTF-8 text, while the Encyclopaedia discovery projection previously assumed every Snowflake payload was a JSON object. The read-only bridge returned the correct bytes and hash, but discovery could raise a JSON decode error before indexing the contribution. The projection also did not use the title already retained in contribution provenance.
+
+Corrections committed:
+- Discovery now indexes both JSON-object and ordinary UTF-8 text payloads without changing canonical bytes.
+- Non-object JSON values are represented as searchable body content in the ephemeral projection.
+- Contribution title metadata is recovered from provenance when the payload itself has no title field.
+- Regression tests cover plain-text CommonGround payloads, non-object JSON, exact SHA-256 preservation and title recovery.
+- The archive-backed CommonGround writer verification harness now reads the exact written Snowflake object/version through the read-only bridge, rebuilds the deterministic discovery projection twice, and asserts identical object/version/hash, PROPOSED classification, title preservation and exclusion from ORIGINAL-class results. This harness has been updated but has **not yet been run against the recovered archive after these changes**.
+
+### Live Supabase inspection (read-only)
+
+Connected project inspection confirms:
+- RLS is enabled on `cg_emergent_contributions`, `cg_emergent_versions` and `cg_emergent_verifications`.
+- Authenticated users have SELECT only on those tables; no direct table DML grants were found in the inspected ACLs.
+- The verification SELECT policy limits visibility to the contribution creator, the assigned verifier, or active admin/educator profiles.
+- The 5-argument C4PO-snapshot contribution RPC and version RPC are executable by authenticated users; the legacy 3-argument version RPC is postgres-only.
+- TAAP-only stage/finalise publication wrappers are postgres-only and unavailable to application roles.
+- `cg_encyclopaedia_search_snowflake` is SECURITY INVOKER and returns only published public/community projection rows carrying exact Snowflake object/version pointers. Its query is capped at 200 characters, result limit at 50 and offset at 5000.
+- Supabase security issue check returned no warning-or-higher findings and reported the security check complete. This is not a penetration test or independent security certification.
+- Auth users: 0; CommonGround profiles: 0; knowledge items: 0. No real-user or multi-role journey can yet be exercised.
+
+### Current branch/CI disposition
+
+- PR #51 remains open, draft and unmerged.
+- Current branch head at this amendment: `e7faf8e522e14b84dadbbe2dfa19a29a3b06070d`.
+- The latest observed workflow-run lookup for that head returned no runs; the five successful workflows previously observed belong to earlier head `1d5b97363482bc8a82e4f6ff4cc9012130f50fc6` and must not be inherited as proof for these new commits.
+- GitHub compare reports the feature branch 203 commits ahead and 12 behind `main`; PR metadata currently reports `mergeable=false`. Do not merge or rebase automatically. Reconcile the branch divergence and inspect conflicts first.
+
+**Disposition:** the plain-text contribution discovery defect is patched and regression coverage is committed; latest CI and archive-backed integration replay remain NOT VERIFIED. The integrated POC remains NOT RELEASED / NOT ACCEPTED.
