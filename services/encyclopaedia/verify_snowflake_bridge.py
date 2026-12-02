@@ -44,6 +44,57 @@ def extract_store_copy(archive: Path, destination: Path) -> Path:
     return destination
 
 
+def orphan_blob_snapshot(store, store_root: Path) -> dict[str, str]:
+    """Map every scanner-reported orphan identity to its actual on-disk SHA-256.
+
+    The identity is the store-relative path, optionally prefixed by a stable
+    blob_id/id supplied by scan_storage(). Paths must resolve inside the copied
+    store and exist as regular files. Unknown scanner shapes fail closed rather
+    than silently reducing the comparison to a count.
+    """
+    report = store.scan_storage()
+    if not isinstance(report, dict) or not isinstance(report.get("orphan_blobs"), list):
+        raise TypeError("scan_storage() must return an orphan_blobs list")
+
+    root = store_root.resolve(strict=True)
+    snapshot: dict[str, str] = {}
+    for orphan in report["orphan_blobs"]:
+        stable_id = None
+        if isinstance(orphan, (str, Path)):
+            raw_path = orphan
+        elif isinstance(orphan, dict):
+            raw_path = next(
+                (orphan[key] for key in ("path", "blob_path", "file_path", "relative_path")
+                 if orphan.get(key) is not None),
+                None,
+            )
+            stable_id = orphan.get("blob_id", orphan.get("id"))
+        else:
+            raw_path = getattr(orphan, "path", None)
+            stable_id = getattr(orphan, "blob_id", getattr(orphan, "id", None))
+
+        if not isinstance(raw_path, (str, Path)) or not str(raw_path):
+            raise TypeError(f"Unsupported orphan blob record: {orphan!r}")
+
+        candidate = Path(raw_path)
+        if not candidate.is_absolute():
+            candidate = root / candidate
+        resolved = candidate.resolve(strict=True)
+        try:
+            relative = resolved.relative_to(root).as_posix()
+        except ValueError as exc:
+            raise ValueError(f"Orphan blob escapes temporary store: {raw_path}") from exc
+        if not resolved.is_file():
+            raise ValueError(f"Orphan blob is not a regular file: {raw_path}")
+
+        identity = f"{stable_id}:{relative}" if stable_id is not None else relative
+        if identity in snapshot:
+            raise ValueError(f"Duplicate orphan blob identity from scan_storage(): {identity}")
+        snapshot[identity] = hashlib.sha256(resolved.read_bytes()).hexdigest()
+
+    return dict(sorted(snapshot.items()))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", required=True, type=Path)
@@ -72,7 +123,8 @@ def main() -> int:
 
         before_objects = store.storage_report()["object_versions"]
         before_audit = store.verify_audit_chain()["checked"]
-        before_orphans = len(store.scan_storage()["orphan_blobs"])
+        before_orphan_snapshot = orphan_blob_snapshot(store, copied_root)
+        before_orphans = len(before_orphan_snapshot)
         before_dependencies = store.dependency_integrity_report()
 
         bridge = ReadOnlySnowflakeBridge(
@@ -87,13 +139,16 @@ def main() -> int:
         integrity = bridge.integrity_report()
         after_objects = store.storage_report()["object_versions"]
         after_audit = store.verify_audit_chain()["checked"]
-        after_orphans = len(store.scan_storage()["orphan_blobs"])
+        after_orphan_snapshot = orphan_blob_snapshot(store, copied_root)
+        after_orphans = len(after_orphan_snapshot)
         archive_after = hashlib.sha256(args.archive.read_bytes()).hexdigest()
 
         assert entry.plaintext_sha256 == readable["plaintext_sha256"]
         assert before_objects == after_objects, "read-only bridge changed object-version count"
         assert after_audit == before_audit + 1, "get() should append exactly one read audit event"
-        assert before_orphans == after_orphans, "read-only bridge changed orphan blob count"
+        assert before_orphan_snapshot == after_orphan_snapshot, (
+            "read-only bridge changed orphan blob identities or content hashes"
+        )
         assert before_dependencies["passed"] is True
         assert integrity["audit_chain"]["passed"] is True
         assert integrity["dependency_integrity"]["passed"] is True
@@ -111,6 +166,13 @@ def main() -> int:
             "object_versions_before_after": [before_objects, after_objects],
             "audit_events_before_after": [before_audit, after_audit],
             "orphan_blobs_before_after": [before_orphans, after_orphans],
+            "orphan_blob_identity_sha256_before_after": {
+                "before": before_orphan_snapshot,
+                "after": after_orphan_snapshot,
+            },
+            "orphan_blob_identity_sha256_unchanged": (
+                before_orphan_snapshot == after_orphan_snapshot
+            ),
             "audit_chain_pass": integrity["audit_chain"]["passed"],
             "dependency_integrity_pass": integrity["dependency_integrity"]["passed"],
             "source_archive_mutated": False,
