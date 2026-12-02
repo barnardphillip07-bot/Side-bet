@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {CONSENT_VERSION,normaliseTopic,findTopicMatches,makeC4POBrief,makeC4POHandoffPayload,createSessionState} from "./app.js";
@@ -26,4 +27,12 @@ test("C4PO handoff preserves source records and labels generated snapshot as une
  assert.equal(payload.emergent_development.records[0].versions[0].content,"Original wording");
  assert.equal(payload.pending_contribution.version,2);
  assert.equal(payload.status,"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED");
+});
+
+const APP_SOURCE=readFileSync(new URL("./app.js",import.meta.url),"utf8");
+test("Encyclopaedia release stays disabled until canonical Snowflake path is deployed",()=>{
+ assert.match(APP_SOURCE,/Canonical release is disabled in this POC build/);
+ assert.doesNotMatch(APP_SOURCE,/cg_stage_emergent_for_publication/);
+ assert.doesNotMatch(APP_SOURCE,/cg_finalize_emergent_publication/);
+ assert.doesNotMatch(APP_SOURCE,/async function publishEmergentToEncyclopaedia/);
 });
