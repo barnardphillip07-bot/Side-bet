@@ -107,7 +107,11 @@ def _make_row(entry: Any) -> _ProjectionRow:
     digest = str(_field(entry, "plaintext_sha256", "") or "")
     if not object_id or version < 1 or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("exact object ID, positive version and SHA-256 are required")
-    title = str(payload.get("title") or payload.get("name") or object_id)
+    provenance = _field(entry, "provenance", None)
+    title = str(
+        payload.get("title") or payload.get("name")
+        or _field(provenance, "title") or object_id
+    )
     kind = str(_field(entry, "kind", "") or payload.get("kind") or "")
     classification = str(_field(entry, "classification", "") or payload.get("classification") or "")
     body = _flatten({k: v for k, v in payload.items() if k not in {"binary", "attachments"}})
@@ -117,7 +121,7 @@ def _make_row(entry: Any) -> _ProjectionRow:
         kind=kind,
         classification=classification,
         text=body,
-        provenance=_field(entry, "provenance", None),
+        provenance=provenance,
         dependencies=tuple(_field(entry, "dependencies", ()) or ()),
     )
 
