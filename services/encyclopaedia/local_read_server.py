@@ -115,6 +115,8 @@ class ArchiveApplication:
                 continue
             entry = self.bridge.read_entry(meta["object_id"], int(meta["version"]))
             value, title, preview = _payload_text(entry.payload)
+            if not title and isinstance(entry.provenance, dict):
+                title = str(entry.provenance.get("title") or "")
             searchable = " ".join([
                 entry.object_id, entry.kind, entry.classification,
                 json.dumps(entry.provenance, ensure_ascii=False, sort_keys=True),
