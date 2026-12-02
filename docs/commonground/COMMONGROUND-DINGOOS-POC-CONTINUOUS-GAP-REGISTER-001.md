@@ -31,8 +31,8 @@ This register is the working engineering control for the current education-first
 | Canonical TAAP staging | Implemented in database | Human-approved and C5PO-verified content can be staged into the existing knowledge-item tables as `verified`; it is not yet published |
 | Publication gate | Implemented in database | Source-linked item publication is blocked unless exact source version remains approved and active independent C5PO evidence matches |
 | Authorship provenance | Hardened | Source-linked records are labelled `human_original` as authorship provenance, with `is_orig_dingoos_principle=false`; C5PO verification remains separate |
-| Encyclopaedia search | Implemented MVP | PostgreSQL full-text search, title-weighted ranking, stable pagination, source item/version/hash display; respects RLS |
-| Encyclopaedia source of truth | Partial | Search projects existing TAAP published items; no Knowledge Snowflake archive-backed read bridge is yet live |
+| Encyclopaedia search | Implemented, fail-closed | PostgreSQL full-text search, stable pagination and RLS; returns only published TAAP projection rows pinned to an exact Snowflake object ID/version. Current result count is zero, correctly. |
+| Encyclopaedia source of truth | Partial | Knowledge Snowflake v0.11.0 recovered and verified; scratch read-only bridge contract passes. No live archive-backed store binding or projection rebuild is deployed. |
 | Dictionary integration | Not implemented | Controlled terms, aliases, ontology links and ambiguity resolution remain outstanding |
 | C4PO runtime | Not implemented | Stored C4PO handoff is a design brief snapshot, not a live autonomous C4PO execution |
 | C5PO runtime | Not implemented | Human-assigned verifier workflow exists; automated independent verification engine does not |
@@ -51,12 +51,12 @@ This register is the working engineering control for the current education-first
 - Added a browser search page, stable pagination contract, unit tests and documentation.
 - No second content table or ledger created.
 
-### P-002 — Emergent canonical publication lifecycle
-- Added exact source-contribution/version pointers and approval/publication metadata.
-- Added a guarded staging path into existing TAAP canonical knowledge tables.
-- Added a publication trigger requiring the current approved source version and matching independent C5PO evidence.
-- Added a finalisation RPC after canonical TAAP publication.
-- Added lifecycle metadata trigger and foreign-key indexes.
+### P-002 — Emergent publication lifecycle (corrected boundary)
+- Added exact source-contribution/version pointers and approval metadata.
+- An earlier TAAP-only staging route was found to risk duplicating canonical Snowflake content.
+- The TAAP-only stage/finalise RPCs have now been revoked; no DingoOS canonical publication can occur through that path.
+- Publication guard now requires an exact Knowledge Snowflake object ID/version, current approved source version and matching independent C5PO evidence.
+- Added lifecycle metadata trigger and foreign-key indexes. Full publication remains blocked until the authenticated Snowflake writer and projection rebuild exist.
 
 ### P-003 — Version-write authorisation
 - Restricted emergent version append to the contribution owner or active educator/admin.
@@ -78,6 +78,13 @@ This register is the working engineering control for the current education-first
 - Added migration and TAAP gateway paths to integrated CI.
 - Added gateway action-policy regression test to integrated CI.
 
+### P-007 — Canonical-source boundary correction
+- Recovered Knowledge Snowflake v0.11.0 and C4PO adapter archives from the Library; verified exact SHA-256 hashes, ZIP CRC and all 146 internal Snowflake manifest entries.
+- Fresh isolated tests: 111 Snowflake, 8 adapter and 5 C4PO reference tests passed.
+- Read-only bridge contract passed against a scratch `KnowledgeObjectStore`; object-version count remained unchanged across reads, while audit read events were correctly recorded.
+- Identified that Supabase `cg_knowledge_items` is not the Snowflake store. Revoked TAAP-only stage/finalise RPCs and retired the old unpinned search RPC.
+- New Encyclopaedia search requires exact Snowflake object/version pointers. It correctly returns zero results until the authenticated writer and projection rebuild are implemented.
+
 ## 4. Verification observed
 
 - Supabase security advisor: zero findings at the time of this assessment.
@@ -85,6 +92,7 @@ This register is the working engineering control for the current education-first
 - Supabase RLS policies were inspected for emergent verification, emergent contribution and canonical knowledge tables. The verification read policy limits access to the contribution owner, the verifier or active educator/admin; canonical reads remain RLS governed.
 - The canonical search function is invoker-security and has explicit execute grants for anon/authenticated; actual row visibility remains determined by RLS.
 - The current project contains zero Auth users, zero profiles, zero emergent contributions, zero C5PO verification rows and zero canonical knowledge items. Therefore no real multi-role journey or published search result has yet been demonstrated.
+- The earlier TAAP-only staging/publication RPCs have been disabled. The new Encyclopaedia RPC is RLS-aware and returns only records with exact Snowflake pointers; live result count is zero.
 - The first integrated run failed because the gateway-policy test file was missing from that checkout. The source patch and test file were added; the subsequent integrated run passed all steps, including CommonGround tests, Encyclopaedia syntax/search tests, gateway allowlist regression tests, demo-bypass check and draft-privacy release gate.
 - Study Buddy isolated MVP tests, Study Buddy browser tests and the CommonGround education MVP test workflow all passed. The latter is a test workflow, not a GitHub Pages deployment. The actual Pages deployment URL remains unverified.
 - The live invitation Edge Function is still the pre-patch version until a deliberate deployment is performed.
@@ -97,10 +105,10 @@ This register is the working engineering control for the current education-first
 | G-002 | Invitation gateway patch deployment | High | Review helper/import, run tests, deploy deliberately, confirm function version and negative/positive role tests |
 | G-003 | Privacy notice and safeguarding | Critical | Organisational approval, versioned notice, retention/deletion schedule, safeguarding and appeals owner/process |
 | G-004 | Real multi-role workflow | High | Test owner, participant, educator, independent C5PO and admin accounts through full lifecycle |
-| G-005 | End-to-end canonical publication | High | Stage, verify, approve, publish, finalise and query from anonymous/authenticated clients; prove exact hashes and audit events |
+| G-005 | End-to-end canonical publication | High | Implement authenticated Snowflake writer, stage immutable object, verify exact version, build TAAP projection, publish via human gate and query anonymous/authenticated clients; prove exact hashes and audit events |
 | G-006 | Encyclopaedia public/community semantics | High | Test anonymous public-only visibility and authenticated community visibility with seeded non-sensitive test records |
-| G-007 | Knowledge Snowflake archive recovery | High | Recover exact v0.11.0 archive, verify SHA-256 and manifest, run bridge contract tests against source APIs |
-| G-008 | Encyclopaedia Snowflake bridge | High | Authenticated read-only bridge to canonical Snowflake objects with provenance, dependencies and version links |
+| G-007 | Knowledge Snowflake archive recovery | Closed for source package | Exact v0.11.0 archive recovered; SHA-256 and 146/146 manifest entries pass; 111 Snowflake, 8 adapter and 5 C4PO tests pass. Live store/data-root binding remains separate. |
+| G-008 | Encyclopaedia Snowflake bridge | High | Scratch read-only API contract passes; bind to the actual controlled Snowflake data root, implement authenticated read service and projection rebuild with provenance/dependency/version links |
 | G-009 | Dictionary | Medium | Controlled vocabulary, synonyms, term IDs, ambiguity handling and provenance-aware references |
 | G-010 | Live C4PO/C5PO services | High | Explicit interfaces, service identity, key custody, isolation, independent evaluation and audit trails |
 | G-011 | Study Buddy canonical integration | Medium | Use approved lesson/assessment interfaces and user-consented progress persistence; no test-double presented as live Snowflake |
@@ -114,10 +122,11 @@ This register is the working engineering control for the current education-first
 ## 6. Next execution order
 
 1. Finish branch CI and preview runs; repair any failures before expanding scope.
-2. Complete SQL lifecycle regression using disposable test identities/records; do not create fake production users or publish synthetic content.
-3. Review the gateway source patch and its invitation role policy; keep the live function unchanged until approved deployment.
-4. Recover and verify the Knowledge Snowflake archive; then replace provisional search with the read-only canonical bridge.
-5. Integrate Dictionary and Study Buddy against the recovered interfaces.
+2. Bind the read-only bridge to a controlled existing Snowflake data root and inspect current records without adopting or rewriting forensic orphan blobs.
+3. Implement an authenticated Snowflake writer for C5PO-verified, human-approved CommonGround versions; persist exact source dependencies and provenance in immutable objects.
+4. Implement a rebuildable TAAP search projection pinned to exact Snowflake object/version; exercise the publication lifecycle with disposable identities and test records.
+5. Review and deliberately deploy the invitation gateway patch only after policy and privacy gates are approved.
+6. Integrate Dictionary and Study Buddy against the recovered interfaces.
 6. Complete admin bootstrap only with an authorised owner identity; complete privacy/safeguarding approvals before learner invitation.
 7. Run independent security, accessibility, backup/restore and user-acceptance checks.
 8. Keep PR #51 draft until all code-level checks pass. Do not merge or claim production readiness while critical release gates remain open.
