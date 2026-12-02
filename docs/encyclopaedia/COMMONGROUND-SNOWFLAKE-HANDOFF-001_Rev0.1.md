@@ -11,7 +11,7 @@ The backend must load the contribution and the exact current version from the ex
 - `cg_emergent_contributions`: `contribution_id`, `creator_id`, `status`, `current_version`.
 - `cg_emergent_versions`: exact matching `contribution_id` + `version_number`, `contributor_id`, `content`, `content_sha256`, `c4po_brief_json`, `c4po_brief_sha256`.
 
-The actor profile must be loaded from `cg_profiles` using the authenticated JWT subject. Do not trust actor IDs, roles, profile status, contribution version, or digests supplied by the browser.
+The actor profile must be loaded from `cg_profiles` using the authenticated JWT subject. The new `SupabaseRestReadRepository` performs GET-only Data API reads with the user's access token and publishable key; it never uses a service-role credential. Do not trust actor IDs, roles, profile status, contribution version, or digests supplied by the browser.
 
 ## 2. Handoff validation
 
@@ -42,7 +42,7 @@ The existing `ReadOnlySnowflakeBridge` remains read-only. Reads may append the S
 ## 4. Integration sequence
 
 1. Authenticated CommonGround backend reads the current version and active profile.
-2. The `CommonGroundSnowflakeHandoff` adapter reads the exact current version and profile through a user-scoped repository implementation.
+2. The `CommonGroundSnowflakeHandoff` adapter reads the exact current version and profile through `SupabaseRestReadRepository`, using the authenticated user's JWT and RLS.
 3. It passes those database-derived values to `make_versioned_contribution_envelope()`.
 4. The envelope is passed to `ReadOnlySnowflakeBridge.validate_contribution_handoff()` for validation/preview only.
 5. Bridge returns a validation result and exact source pointers; no canonical write or Snowflake store audit event occurs.
