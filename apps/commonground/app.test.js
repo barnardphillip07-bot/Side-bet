@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {CONSENT_VERSION,normaliseTopic,findTopicMatches,makeC4POBrief,createSessionState} from "./app.js";
+import {CONSENT_VERSION,normaliseTopic,findTopicMatches,makeC4POBrief,makeC4POHandoffPayload,createSessionState} from "./app.js";
 test("topic normalisation ignores case and repeated whitespace",()=>assert.equal(normaliseTopic("  Linear   Algebra "),"linear algebra"));
 test("matching requires exact topic and different participants",()=>{const m=findTopicMatches([{id:"o",kind:"offer",owner:"Mentor",topic:"Physics"},{id:"r",kind:"request",owner:"Learner",topic:" physics "},{id:"r2",kind:"request",owner:"Learner2",topic:"chemistry"}]);assert.equal(m.length,1);assert.equal(m[0].offerOwnerId,"Mentor");});
 test("a participant is not matched to their own request",()=>assert.equal(findTopicMatches([{id:"o",kind:"offer",owner:"A",topic:"maths"},{id:"r",kind:"request",owner:"A",topic:"maths"}]).length,0));
@@ -10,3 +10,20 @@ test("session state starts without completed exchanges or notes",()=>{const s=cr
 
 test("live entries use immutable user ids for ownership matching",()=>{const m=findTopicMatches([{id:"o",kind:"offer",ownerId:"u1",topic:"Physics"},{id:"r",kind:"request",ownerId:"u2",topic:"physics"}]);assert.equal(m.length,1);assert.equal(m[0].offerOwnerId,"u1");});
 test("same account cannot match its own entries",()=>assert.equal(findTopicMatches([{id:"o",kind:"offer",ownerId:"u1",topic:"physics"},{id:"r",kind:"request",ownerId:"u1",topic:"physics"}]).length,0));
+
+test("C4PO handoff pins the pending human contribution and intended version",()=>{
+ const state=createSessionState();
+ const pending={contribution_id:"test-contribution",title:"Phase-current experiment",type:"experiment",version:2,content:"A controlled phase reversal test.",change_note:"Adds a reversal condition."};
+ const payload=makeC4POHandoffPayload(state,pending);
+ assert.equal(payload.pending_contribution.contribution_id,pending.contribution_id);
+ assert.equal(payload.pending_contribution.version,2);
+ assert.equal(payload.pending_contribution.content,pending.content);
+ assert.equal(payload.status,"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED");
+});
+test("C4PO handoff preserves source records and labels generated snapshot as unexecuted",()=>{
+ const state={...createSessionState(),emergent:[{contribution_id:"c1",title:"Original",contribution_type:"idea",status:"developing",current_version:1}],emergentVersions:[{contribution_id:"c1",version_number:1,content:"Original wording",content_sha256:"a".repeat(64)}]};
+ const payload=makeC4POHandoffPayload(state,{contribution_id:"c1",version:2,content:"Derived wording"});
+ assert.equal(payload.emergent_development.records[0].versions[0].content,"Original wording");
+ assert.equal(payload.pending_contribution.version,2);
+ assert.equal(payload.status,"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED");
+});
