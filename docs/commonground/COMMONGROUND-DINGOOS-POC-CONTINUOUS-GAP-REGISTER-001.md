@@ -38,7 +38,7 @@ This register is the working engineering control for the current education-first
 | C5PO runtime | Not implemented | Human-assigned verifier workflow exists; automated independent verification engine does not |
 | Knowledge Snowflake canonical bridge | Not implemented | No canonical Snowflake write or verified archive-backed Encyclopaedia bridge yet |
 | Study Buddy | Isolated prototype | Current browser/lesson demo is not yet authenticated to canonical Snowflake or C4PO |
-| Deployment | Not yet verified | Pages preview workflow exists; a successful URL and authenticated redirect path must be checked |
+| Deployment | Not yet verified | Pages deployment workflow exists; no successful deployment URL has been confirmed |
 | Privacy/safeguarding | Blocked for live cohort | Privacy notice remains draft; no learner cohort may be invited until organisational review and approval |
 | Operational bootstrap | Blocked | No active admin profile, MFA test, real invitation delivery or end-to-end role test yet |
 
@@ -85,7 +85,8 @@ This register is the working engineering control for the current education-first
 - Supabase RLS policies were inspected for emergent verification, emergent contribution and canonical knowledge tables. The verification read policy limits access to the contribution owner, the verifier or active educator/admin; canonical reads remain RLS governed.
 - The canonical search function is invoker-security and has explicit execute grants for anon/authenticated; actual row visibility remains determined by RLS.
 - The current project contains zero Auth users, zero profiles, zero emergent contributions, zero C5PO verification rows and zero canonical knowledge items. Therefore no real multi-role journey or published search result has yet been demonstrated.
-- CommonGround unit checks and integrated JavaScript/search contract checks passed on the observed run. Study Buddy isolated MVP tests passed. Study Buddy browser tests and Pages preview were still running at the last observation.
+- CommonGround unit checks and Encyclopaedia JavaScript/search contract checks passed in the observed integrated run before the gateway-policy step failed because its test file was absent from that checkout. The test file and source patch are now present on the branch; a fresh post-fix CI result is still required.
+- Study Buddy isolated MVP tests, Study Buddy browser tests and the CommonGround education MVP test workflow passed. The latter is a test workflow, not a GitHub Pages deployment. The actual Pages deployment URL remains unverified.
 - The live invitation Edge Function is still the pre-patch version until a deliberate deployment is performed.
 
 ## 5. Open gaps and release gates
