@@ -69,6 +69,8 @@ class SnowflakeWriterTests(unittest.TestCase):
             approver_id=self.approver,
             approver_role="educator",
             approver_status="active",
+            approver_aal="aal1",
+            approver_mfa_verified=False,
             approved_at="2026-12-02T02:00:00+11:00",
             approved_version=1,
             contribution_status="approved",
@@ -171,6 +173,34 @@ class SnowflakeWriterTests(unittest.TestCase):
         bad = ApprovalEvidence(**{**self.approval.__dict__, "approved_at": "2026-12-02T02:00:00"})
         with self.assertRaisesRegex(ValueError, "timezone-aware"):
             write_approved_contribution(self.store, **dict(self.kwargs, approval=bad))
+
+    def test_admin_approval_requires_aal2_mfa(self):
+        admin = ApprovalEvidence(**{
+            **self.approval.__dict__,
+            "approver_role": "admin",
+            "approver_aal": "aal1",
+            "approver_mfa_verified": False,
+        })
+        with self.assertRaisesRegex(ValueError, "AAL2/MFA"):
+            write_approved_contribution(self.store, **dict(self.kwargs, approval=admin))
+        approved_admin = ApprovalEvidence(**{
+            **self.approval.__dict__,
+            "approver_role": "admin",
+            "approver_aal": "aal2",
+            "approver_mfa_verified": True,
+        })
+        receipt = write_approved_contribution(self.store, **dict(self.kwargs, approval=approved_admin))
+        self.assertTrue(receipt.created)
+
+    def test_protected_or_original_dependencies_are_rejected(self):
+        self.store.rows["protected-source"] = [{
+            "object_id": "protected-source", "version": 1, "kind": "BIF_ORIGINAL",
+            "classification": "ORIGINAL", "plaintext_sha256": "b" * 64,
+            "provenance_json": "{}", "dependencies_json": "[]", "protected": True,
+        }]
+        dep = {"object_id": "protected-source", "version": 1}
+        with self.assertRaisesRegex(ValueError, "protected/original"):
+            write_approved_contribution(self.store, **dict(self.kwargs, dependencies=[dep]))
 
 
 if __name__ == "__main__":
