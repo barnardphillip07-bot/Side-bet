@@ -38,6 +38,7 @@ class ApprovalEvidence:
     consent_scope: str
     consent_notice_status: str
     consent_version: str
+    current_privacy_notice_version: str
     consented_at: str
     rights_confirmed: bool
     rights_basis: str
@@ -170,6 +171,8 @@ def write_approved_contribution(
         raise ValueError("explicit public/community sharing consent is required")
     if approval.consent_notice_status != "approved" or not approval.consent_version:
         raise ValueError("an approved, versioned privacy notice is required before Snowflake ingestion")
+    if approval.consent_version != approval.current_privacy_notice_version:
+        raise ValueError("consent must match the currently approved privacy-notice version")
     if not _valid_timestamp(approval.consented_at):
         raise ValueError("consent timestamp must be timezone-aware ISO-8601")
     if approval.rights_confirmed is not True or not isinstance(approval.rights_basis, str) or not approval.rights_basis.strip():
