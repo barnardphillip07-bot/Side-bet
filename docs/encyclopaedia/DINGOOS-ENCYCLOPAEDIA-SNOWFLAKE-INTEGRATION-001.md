@@ -117,7 +117,8 @@ No gate is passed by documentation alone. Each requires executable tests and ret
 - Loopback-only local archive browser: IMPLEMENTED; local runtime test/deployment still required.
 - TAAP-only stage/finalise RPCs: DISABLED; Supabase TAAP rows are projection-only, not canonical DingoOS records.
 - Encyclopaedia search UI: IMPLEMENTED but intentionally returns only published Snowflake-pinned projections; currently zero results because no projection rows exist.
-- CommonGround-to-Snowflake writer adapter: IMPLEMENTED and unit-tested; not deployed. Trusted authentication/consent service boundary and live write integration: NOT IMPLEMENTED.
+- CommonGround-to-Snowflake writer adapter: IMPLEMENTED, unit-tested and exercised against a temporary copy of the actual v0.11.0 data root. One synthetic PROPOSED object was written; idempotent retry created no second version; object count 21→22; audit events 78→80; orphan blobs 21→21; audit/dependency checks passed. Original archive unchanged.
+- Writer authentication/consent service boundary and live integration: NOT IMPLEMENTED. The adapter remains disabled until the privacy notice is approved and a trusted JWT/profile verifier is deployed.
 - Dictionary: NOT IMPLEMENTED.
 - C4PO live integration: NOT IMPLEMENTED in CommonGround.
 - C5PO integration: NOT IMPLEMENTED.
