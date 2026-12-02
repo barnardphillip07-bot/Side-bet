@@ -60,7 +60,7 @@ def main() -> int:
     sys.path.insert(0, str(repo_root))
     sys.path.insert(0, str(package_root))
 
-    from dingoos_ai_math.object_store import KnowledgeObjectStore
+    from services.encyclopaedia.snowflake_store_runtime import ClosingKnowledgeObjectStore as KnowledgeObjectStore
     from services.encyclopaedia.snowflake_encyclopaedia_bridge import (
         ReadOnlySnowflakeBridge,
     )
