@@ -114,3 +114,24 @@ No live learner cohort, protected original, BIF confidential source, orphan blob
 - The policy evaluator and this report do not confer statutory compliance, critical-infrastructure classification, safety certification or authority to operate.
 
 **Overall:** the source package is recovered and integrity-verified; core local software suites pass; Supabase table-level privilege hardening is applied and verified; the latest runtime correction awaits CI. The integrated DingoOS POC is not yet end-to-end deployed or operationally accepted.
+
+
+## 9. Reassessment amendment — discovery and runtime fixes
+
+**Amendment commit:** `183e8f248df4d40b9c0520a1fcc69705ab430ab6`
+
+The first widened integrated CI run exposed three issues. They were not waived:
+
+1. The discovery tokenizer used an incorrectly escaped word-character class, so ordinary word searches could return no matches. The expression is corrected to Unicode-aware word tokenization; the exact-version and kind/classification filter tests now pass.
+2. The resource-safe wrapper test originally required the private/recovered Snowflake source package to be present in generic CI. The runtime now has an explicit import-safe boundary, while its connection factory is tested independently of the absent archive. Production verification scripts still load the actual recovered package before instantiating the subclass.
+3. The broader Encyclopaedia suite is now included in integrated CI rather than only the local read-server subset.
+
+At the latest status check for amendment commit `183e8f248df4d40b9c0520a1fcc69705ab430ab6`:
+
+- CommonGround integrated MVP checks: PASS.
+- CommonGround POC checks: PASS.
+- Study Buddy isolated MVP tests: PASS.
+- CommonGround education preview tests: RUNNING.
+- Study Buddy browser POC tests: RUNNING.
+
+Do not claim 5/5 until the final two runs complete successfully. The PR remains draft and unmerged.
