@@ -9,6 +9,7 @@ on:
       - "apps/encyclopaedia/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
+      - "services/commonground/**"
       - "supabase/functions/taap-user-gateway/**"
       - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
@@ -47,8 +48,9 @@ jobs:
           node --check apps/encyclopaedia/local-archive.js
       - name: Verify local archive server syntax and HTTP safety
         run: |
-          python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py
+          python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py services/commonground/snowflake_writer.py
           python -m unittest discover -s services/encyclopaedia -p 'test_local_read_server.py' -v
+          python -m unittest discover -s services/commonground -p 'test_*.py' -v
       - name: Verify TAAP gateway action allowlist
         run: node --test supabase/functions/taap-user-gateway/action-policy.test.mjs
       - name: Verify no demo invitation bypass is presented
