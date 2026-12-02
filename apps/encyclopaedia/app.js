@@ -1,3 +1,4 @@
+import { buildEncyclopaediaSearchParams, nextSearchOffset, searchHasMore } from "./search-contract.js";
 import { getSupabase } from "../commonground/supabase-client.js";
 
 const PAGE_SIZE = 20;
@@ -55,16 +56,15 @@ async function search({ reset = false } = {}) {
   moreButton.disabled = true;
   try {
     supabase ??= await getSupabase();
-    const { data, error } = await supabase.rpc("cg_encyclopaedia_search", {
-      p_query: currentQuery || null,
-      p_limit: PAGE_SIZE,
-      p_offset: offset
-    });
+    const { data, error } = await supabase.rpc(
+      "cg_encyclopaedia_search",
+      buildEncyclopaediaSearchParams(currentQuery, PAGE_SIZE, offset)
+    );
     if (error) throw error;
     const rows = data ?? [];
     for (const row of rows) results.append(showRecord(row));
-    offset += rows.length;
-    exhausted = rows.length < PAGE_SIZE;
+    offset = nextSearchOffset(offset, rows);
+    exhausted = !searchHasMore(rows, PAGE_SIZE);
     setStatus(rows.length
       ? "Showing " + offset + " published result" + (offset === 1 ? "" : "s") + "."
       : offset === 0
