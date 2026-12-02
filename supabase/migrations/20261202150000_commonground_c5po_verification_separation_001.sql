@@ -114,8 +114,19 @@ begin
    for update;
   if not found then raise exception 'TAAP: contribution unavailable'; end if;
 
-  if p_status = 'approved' and v_role not in ('admin','educator') then
-    raise exception 'TAAP: human approval requires educator or administrator';
+  if p_status = 'approved' then
+    if v_role not in ('admin','educator') then
+      raise exception 'TAAP: human approval requires educator or administrator';
+    end if;
+    if not exists (
+      select 1 from public.cg_emergent_verifications v
+       where v.contribution_id = p_contribution_id
+         and v.verified_version = v_item.current_version
+         and v.passed = true
+         and v.verifier_id <> v_item.creator_id
+    ) then
+      raise exception 'TAAP: current version requires independent passing C5PO verification';
+    end if;
   end if;
   if p_status = 'archived' and v_role not in ('admin','educator')
      and v_item.creator_id <> v_uid then
