@@ -1,9 +1,10 @@
 import { getSupabase, invokeTAAP } from "./supabase-client.js";
+
 export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
 export function normaliseTopic(value){return String(value??"").trim().toLowerCase().replace(/\s+/g," ");}
 export function findTopicMatches(entries){
- const offers=entries.filter(x=>x.kind==="offer"),requests=entries.filter(x=>x.kind==="request"),matches=[];
- for(const r of requests)for(const o of offers)if(r.id!==o.id&&r.owner!==o.owner&&normaliseTopic(r.topic)===normaliseTopic(o.topic))matches.push({id:[o.id,r.id].sort().join("::"),offerId:o.id,requestId:r.id,topic:r.topic});
+ const offers=entries.filter(x=>x.kind==="offer"&&x.status!=="withdrawn"),requests=entries.filter(x=>x.kind==="request"&&x.status!=="withdrawn"),matches=[];
+ for(const r of requests)for(const o of offers)if(r.id!==o.id&&r.ownerId!==o.ownerId&&normaliseTopic(r.topic)===normaliseTopic(o.topic))matches.push({id:[o.id,r.id].sort().join("::"),offerId:o.id,requestId:r.id,topic:r.topic,offerOwnerId:o.ownerId,requestOwnerId:r.ownerId});
  return matches;
 }
 export function createSessionState(){return{entries:[
@@ -15,55 +16,135 @@ export function makeC4POBrief(state){return{
 schema:"DINGOOS-COMMONGROUND-C4PO-HANDOFF-001",status:"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED",
 deployment:{community:"education",priority:"knowledge",participation:"invitation"},
 purpose:"Evaluate safe, useful knowledge-sharing workflows for an invited education cohort.",
-baseline:"Chronological offers-and-requests board",candidate:"Exact-topic matching with human-approved exchanges and contributor-submitted knowledge notes",
-constraints:["No learner profiling, sensitive-trait inference, social-worth score or opaque trust score.","No automatic commitments or contact disclosure.","Human approval required before an exchange.","No learner-identifiable data in reusable notes.","Original DingoOS/C4PO and Knowledge Snowflake sources remain outside this derived POC."],
+baseline:"Chronological offers-and-requests board",candidate:"Exact-topic matching with bilateral human-approved exchanges and contributor-submitted knowledge notes",
+constraints:["No learner profiling, sensitive-trait inference, social-worth score or opaque trust score.","No automatic commitments or contact disclosure.","Both participants must explicitly agree before an exchange is marked accepted.","No learner-identifiable data in reusable notes.","Original DingoOS/C4PO and Knowledge Snowflake sources remain outside this derived POC."],
 measures:[{id:"request_fulfilment_rate",definition:"fulfilled eligible requests / eligible requests",direction:"maximize"},{id:"knowledge_reuse_count",definition:"notes reused in a later learning session",direction:"maximize"},{id:"repeat_exchange_rate",definition:"participants with a second completed exchange / participants with one completed exchange",direction:"maximize"},{id:"unresolved_safety_incidents",definition:"reported incidents not triaged within safeguarding SLA",direction:"minimize"}],
 falsification_tests:["Compare topic matching with a chronological-board control using the same cohort and time window.","Reject the hypothesis if the pre-registered meaningful improvement is not achieved.","Audit every reported safety incident; never reward low reporting volume.","Blind-review knowledge notes for correctness, clarity and attribution."],
-live_session_counts:{offers:state.entries.filter(x=>x.kind==="offer").length,requests:state.entries.filter(x=>x.kind==="request").length,completed_exchanges:state.exchanges.length,knowledge_notes:state.notes.length},
-limitations:["This is a handoff brief, not a live C4PO invocation.","Client-only session data; no secure invitation service or shared backend.","Pilot measures are definitions, not observed results."]};}
-const $=id=>document.getElementById(id);let state=createSessionState();
-function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=txt;return n;}
-function renderList(id,items){const host=$(id);host.replaceChildren();if(!items.length){host.append(node("p","muted small","Nothing here yet."));return;}for(const x of items){const card=node("article","item","");card.append(node("strong","",x.topic),node("p","small",x.detail),node("p","small muted",x.owner+(x.demo?" · example":"")));host.append(card);}}
+live_session_counts:{offers:state.entries.filter(x=>x.kind==="offer").length,requests:state.entries.filter(x=>x.kind==="request").length,proposed_exchanges:state.exchanges.filter(x=>x.status==="proposed").length,completed_exchanges:state.exchanges.filter(x=>x.status==="accepted").length,knowledge_notes:state.notes.length},
+limitations:["This is a derived education POC, not a canonical C4PO invocation.","Production privacy, safeguarding, moderation, backup and independent assurance approvals remain separate release gates."]};}
+
+const $=id=>document.getElementById(id);
+const state={entries:[],exchanges:[],notes:[]};
+let client=null,session=null,profile=null,loading=false;
+function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function showMessage(id,message){const el=$(id);if(el)el.textContent=message;}
 function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
-function render(){
- renderList("offers-list",state.entries.filter(x=>x.kind==="offer"));renderList("requests-list",state.entries.filter(x=>x.kind==="request"));
- $("exchange-count").textContent=state.exchanges.length;$("library-count").textContent=state.notes.length;
- const host=$("matches-list");host.replaceChildren();const matches=findTopicMatches(state.entries);
- if(!matches.length)host.append(node("p","muted","No topic matches yet."));
- for(const m of matches){if(state.exchanges.some(x=>x.matchId===m.id))continue;const o=state.entries.find(x=>x.id===m.offerId),r=state.entries.find(x=>x.id===m.requestId),card=node("article","item","");card.append(node("strong","","Topic: "+m.topic),node("p","small",o.owner+" can help "+r.owner),node("p","small muted","Suggested by exact topic match; participants decide whether to connect."));const b=node("button","","Record agreed exchange");b.onclick=()=>{state.exchanges.push({id:"exchange-"+state.nextId++,matchId:m.id,topic:m.topic,participants:[o.owner,r.owner],status:"completed",timestamp:new Date().toISOString()});render();};card.append(b);host.append(card);}
- const lib=$("library-list");lib.replaceChildren();if(!state.notes.length)lib.append(node("p","muted small","No shared notes yet."));for(const n of state.notes){const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content),node("p","small muted","Contributor: "+n.contributor));lib.append(card);}
-}
-async function join(){
- const email=$("login-email").value.trim().toLowerCase();
- if(!email || !email.includes("@")){$("invite-feedback").textContent="Enter the email address that received your invitation.";return;}
+function niceDate(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}}
+function mapEntry(row){return{id:row.entry_id,ownerId:row.owner_id,owner:row.owner_alias,kind:row.kind,topic:row.topic,detail:row.detail,status:row.status,createdAt:row.created_at};}
+async function loadState(){
+ if(!client||!session||!profile||profile.status!=="active")return;
+ loading=true;
  try{
-  const client=await getSupabase();
-  const {error}=await client.auth.signInWithOtp({
-   email,
-   options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}
-  });
-  if(error)throw error;
-  $("invite-feedback").textContent="Secure sign-in link sent. Open it from this same device or browser.";
- }catch(error){$("invite-feedback").textContent="Sign-in could not be started: "+(error?.message??"Please contact your coordinator.");}
+  const [entries,exchanges,notes]=await Promise.all([
+   client.from("cg_entries").select("*").eq("status","active").order("created_at",{ascending:false}),
+   client.from("cg_exchanges").select("*").order("created_at",{ascending:false}),
+   client.from("cg_learning_notes").select("*").order("created_at",{ascending:false})
+  ]);
+  for(const res of [entries,exchanges,notes])if(res.error)throw res.error;
+  state.entries=(entries.data??[]).map(mapEntry);
+  state.exchanges=exchanges.data??[];
+  state.notes=notes.data??[];
+  render();
+ }catch(error){showMessage("workspace-feedback","Unable to load shared CommonGround data: "+(error?.message??"database error"));}
+ finally{loading=false;}
+}
+function renderList(id,items){
+ const host=$(id);host.replaceChildren();
+ if(!items.length){host.append(node("p","muted small","Nothing here yet."));return;}
+ for(const x of items){
+  const card=node("article","item","");card.append(node("strong","",x.topic),node("p","small",x.detail),node("p","small muted",x.owner+" · "+niceDate(x.createdAt)));
+  if(x.ownerId===session?.user?.id){const b=node("button secondary","Withdraw");b.type="button";b.onclick=async()=>{try{const {error}=await client.rpc("cg_withdraw_entry",{p_entry_id:x.id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not withdraw entry.");}};card.append(b);}
+  host.append(card);
+ }
+}
+function renderMatches(){
+ const host=$("matches-list");host.replaceChildren();
+ const matches=findTopicMatches(state.entries);
+ let shown=0;
+ for(const m of matches){
+  const existing=state.exchanges.find(x=>x.offer_id===m.offerId&&x.request_id===m.requestId);
+  const mayPropose=session.user.id===m.offerOwnerId||session.user.id===m.requestOwnerId;
+  if(!mayPropose||existing)continue;
+  const o=state.entries.find(x=>x.id===m.offerId),r=state.entries.find(x=>x.id===m.requestId);
+  const card=node("article","item","");
+  card.append(node("strong","","Topic: "+m.topic),node("p","small",o.owner+" can help "+r.owner),node("p","small muted","Exact topic match. No automatic contact or commitment."));
+  const b=node("button","Propose exchange");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_propose_exchange",{p_offer_id:m.offerId,p_request_id:m.requestId});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not propose exchange.");b.disabled=false;}};
+  card.append(b);host.append(card);shown++;
+ }
+ if(!shown)host.append(node("p","muted","No new matches available for your account yet."));
+ const exchangeHost=$("exchanges-list");exchangeHost.replaceChildren();
+ if(!state.exchanges.length)exchangeHost.append(node("p","muted small","No exchange proposals yet."));
+ for(const ex of state.exchanges){
+  const card=node("article","item","");
+  const o=state.entries.find(x=>x.id===ex.offer_id),r=state.entries.find(x=>x.id===ex.request_id);
+  const topic=o?.topic??r?.topic??"Knowledge exchange";
+  card.append(node("strong","",topic+" · "+ex.status),node("p","small muted","Proposed "+niceDate(ex.created_at)));
+  if(ex.status==="proposed"&&session.user.id!==ex.proposed_by&&[ex.offer_owner_id,ex.request_owner_id].includes(session.user.id)){
+   const b=node("button","Confirm mutual agreement");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_confirm_exchange",{p_exchange_id:ex.exchange_id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not confirm exchange.");b.disabled=false;}};
+   card.append(b);
+  }
+  exchangeHost.append(card);
+ }
+}
+function renderNotes(){
+ const host=$("library-list");host.replaceChildren();
+ if(!state.notes.length)host.append(node("p","muted small","No shared notes yet."));
+ for(const n of state.notes){
+  const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content),node("p","small muted","Status: "+n.status+" · "+niceDate(n.created_at)));
+  host.append(card);
+ }
+ const select=$("note-exchange");
+ if(select){
+  select.replaceChildren();
+  const accepted=state.exchanges.filter(x=>x.status==="accepted"&&[x.offer_owner_id,x.request_owner_id].includes(session.user.id));
+  select.append(new Option("Choose an agreed exchange",""));
+  for(const ex of accepted){const offer=state.entries.find(x=>x.id===ex.offer_id),request=state.entries.find(x=>x.id===ex.request_id);select.append(new Option((offer?.topic??request?.topic??"Topic")+" · "+ex.exchange_id.slice(0,8),ex.exchange_id));}
+  $("save-note-button").disabled=!accepted.length;
+ }
+ const moderation=$("moderation-list");
+ if(moderation){
+  moderation.replaceChildren();
+  if(!["admin","educator"].includes(profile.role)){moderation.append(node("p","muted small","Educator moderation controls are restricted to authorised educators."));return;}
+  const submitted=state.notes.filter(n=>n.status==="submitted");
+  if(!submitted.length)moderation.append(node("p","muted small","No notes awaiting moderation."));
+  for(const n of submitted){
+   const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content));
+   const b=node("button","Publish reviewed note");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_publish_learning_note",{p_note_id:n.note_id});if(error)throw error;await loadState();}catch(e){showMessage("note-feedback",e.message??"Publishing failed.");b.disabled=false;}};card.append(b);moderation.append(card);
+  }
+ }
+}
+function render(){
+ renderList("offers-list",state.entries.filter(x=>x.kind==="offer"));
+ renderList("requests-list",state.entries.filter(x=>x.kind==="request"));
+ $("exchange-count").textContent=state.exchanges.filter(x=>x.status==="accepted").length;
+ $("library-count").textContent=state.notes.filter(x=>x.status==="published").length;
+ renderMatches();renderNotes();
+}
+function tab(name){
+ for(const x of ["board","matches","library"]){
+  $(x+"-view").classList.toggle("hidden",x!==name);
+  const b=document.querySelector('[data-tab="'+x+'"]');
+  b.setAttribute("aria-pressed",String(x===name));b.classList.toggle("secondary",x!==name);
+ }
 }
 async function showAccessState(){
- const inviteToken=new URLSearchParams(window.location.search).get("cg_invite");
  try{
-  const client=await getSupabase();
-  const {data:{session},error:sessionError}=await client.auth.getSession();
-  if(sessionError)throw sessionError;
-  $("invite-panel").classList.toggle("hidden",!!session);
-  $("consent-panel").classList.add("hidden");
-  $("pending-panel").classList.add("hidden");
-  $("workspace").classList.add("hidden");
-  if(!session)return;
-  const {data:profile,error}=await client.from("cg_profiles").select("role,status").eq("user_id",session.user.id).maybeSingle();
+  client=client??await getSupabase();
+  const {data:{session:activeSession},error}=await client.auth.getSession();
   if(error)throw error;
+  session=activeSession;
+  const inviteToken=new URLSearchParams(window.location.search).get("cg_invite");
+  $("invite-panel").classList.toggle("hidden",!!session);
+  $("consent-panel").classList.add("hidden");$("pending-panel").classList.add("hidden");$("workspace").classList.add("hidden");
+  if(!session)return;
+  const {data:row,error:profileError}=await client.from("cg_profiles").select("role,status").eq("user_id",session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  profile=row;
   if(profile?.status==="active"){
-   window.history.replaceState({},document.title,window.location.pathname);
    $("workspace").classList.remove("hidden");
    $("session-identity").textContent=session.user.email+" · "+profile.role;
-   render();
+   window.history.replaceState({},document.title,window.location.pathname);
+   await loadState();
   }else if(inviteToken){
    $("consent-panel").classList.remove("hidden");
   }else{
@@ -71,37 +152,61 @@ async function showAccessState(){
   }
  }catch(error){
   $("invite-panel").classList.remove("hidden");
-  $("invite-feedback").textContent="Unable to verify access. Please sign out and try again. "+(error?.message??"");
+  showMessage("invite-feedback","Unable to verify access. "+(error?.message??"Contact your coordinator."));
  }
+}
+async function signIn(){
+ const email=$("login-email").value.trim().toLowerCase();
+ if(!email||!email.includes("@")){showMessage("invite-feedback","Enter your invited email address.");return;}
+ try{
+  client=client??await getSupabase();
+  const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.href.split("?")[0] }});
+  if(error)throw error;
+  showMessage("invite-feedback","Secure sign-in email sent. Open it in this browser to continue.");
+ }catch(error){showMessage("invite-feedback",error?.message??"Sign-in could not be started.");}
 }
 async function acceptInvitation(){
  const token=new URLSearchParams(window.location.search).get("cg_invite");
- if(!token){$("consent-feedback").textContent="Invitation token is missing. Reopen the invitation email.";return;}
- if(!$("consent-check").checked){$("consent-feedback").textContent="Read the published privacy notice and community terms before accepting.";return;}
+ if(!token){showMessage("consent-feedback","Invitation token is missing. Reopen the invitation email.");return;}
+ if(!$("consent-check").checked){showMessage("consent-feedback","Read and accept the approved privacy notice and community terms.");return;}
  try{
-  const result=await invokeTAAP({action:"redeem_invitation",token,consent:true,consentVersion:CONSENT_VERSION});
-  $("consent-feedback").textContent="Invitation accepted.";
+  await invokeTAAP({action:"redeem_invitation",token,consent:true,consentVersion:CONSENT_VERSION});
+  showMessage("consent-feedback","Invitation accepted. Loading CommonGround.");
   await showAccessState();
- }catch(error){$("consent-feedback").textContent=error?.message??"Invitation could not be redeemed. The privacy notice may not yet be approved and configured.";}
+ }catch(error){showMessage("consent-feedback",error?.message??"Invitation could not be redeemed. Privacy approval or invitation configuration may be outstanding.");}
 }
 async function signOut(){
- const client=await getSupabase();
- await client.auth.signOut();
- $("workspace").classList.add("hidden");
- await showAccessState();
+ try{client=client??await getSupabase();const {error}=await client.auth.signOut();if(error)throw error;session=null;profile=null;state.entries=[];state.exchanges=[];state.notes=[];await showAccessState();}
+ catch(error){showMessage("workspace-feedback",error?.message??"Sign out failed.");}
 }
-function publish(){const owner=$("alias").value.trim(),topic=$("topic").value.trim(),detail=$("detail").value.trim();if(!owner||!topic||!detail){$("publish-feedback").textContent="Add an alias, topic and short description.";return;}state.entries.push({id:"entry-"+state.nextId++,kind:$("kind").value,owner,topic,detail,demo:false});$("detail").value="";$("publish-feedback").textContent="Added to this browser session only.";render();tab("board");}
-function tab(name){for(const x of ["board","matches","library"]){$(x+"-view").classList.toggle("hidden",x!==name);const b=document.querySelector('[data-tab="'+x+'"]');b.setAttribute("aria-pressed",String(x===name));b.classList.toggle("secondary",x!==name);}}
+async function publish(){
+ const owner=$("alias").value.trim(),topic=$("topic").value.trim(),detail=$("detail").value.trim(),kind=$("kind").value;
+ if(!owner||!topic||!detail){showMessage("publish-feedback","Add an alias, topic and short description.");return;}
+ if(owner.length>32||topic.length>60||detail.length>500){showMessage("publish-feedback","Please shorten the alias, topic or description.");return;}
+ try{
+  const {error}=await client.from("cg_entries").insert({owner_id:session.user.id,owner_alias:owner,kind,topic,detail});
+  if(error)throw error;
+  $("detail").value="";showMessage("publish-feedback","Saved to the shared CommonGround database.");await loadState();tab("board");
+ }catch(error){showMessage("publish-feedback",error?.message??"The entry could not be saved.");}
+}
+async function saveNote(){
+ const exchangeId=$("note-exchange").value,topic=$("note-topic").value.trim(),content=$("knowledge-note").value.trim();
+ if(!exchangeId||!topic||!content){showMessage("note-feedback","Choose an agreed exchange and add a topic and note.");return;}
+ if(topic.length>60||content.length>1000){showMessage("note-feedback","Please shorten the topic or note.");return;}
+ try{
+  const {error}=await client.from("cg_learning_notes").insert({exchange_id:exchangeId,contributor_id:session.user.id,topic,content,status:"submitted"});
+  if(error)throw error;
+  $("knowledge-note").value="";showMessage("note-feedback","Note submitted for educator review.");await loadState();
+ }catch(error){showMessage("note-feedback",error?.message??"Note could not be saved.");}
+}
 function init(){
- $("join-button").onclick=join;$("login-email").onkeydown=e=>{if(e.key==="Enter")join();};
+ $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
  $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
- $("publish-button").onclick=publish;$("refresh-button").onclick=render;
- if(typeof window!=="undefined")showAccessState();
- window.addEventListener("hashchange",showAccessState);
+ $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
- $("save-note-button").onclick=()=>{const e=state.exchanges.at(-1),topic=$("note-topic").value.trim(),content=$("knowledge-note").value.trim(),contributor=$("alias").value.trim();if(!e){$("note-feedback").textContent="Record an agreed exchange first.";return;}if(!topic||!content||!contributor){$("note-feedback").textContent="Add alias, topic and note.";return;}state.notes.push({id:"note-"+state.nextId++,topic,content,contributor,exchangeId:e.id,permission:"SESSION_LOCAL_CONTRIBUTOR_SUBMITTED"});$("knowledge-note").value="";$("note-feedback").textContent="Note added to this session library.";render();};
- $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));$("handoff-status").textContent="Design brief exported; no live C4PO call was made.";};
+ $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported; no live C4PO call was made.");};
  $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
- $("export-button").onclick=()=>{if(!$("approve-export").checked)return;download("commonground-session-export.json",{schema:"DINGOOS-COMMONGROUND-SESSION-001",status:"USER_APPROVED_LOCAL_EXPORT",deployment:{community:"education",priority:"knowledge",participation:"invitation"},entries:state.entries,exchanges:state.exchanges,knowledge_notes:state.notes,limitations:["Session-local data only.","No secure invitation authentication or server persistence.","No claim of verified learner comprehension."]});$("export-status").textContent="Local export prepared; no data uploaded.";};
+ $("export-button").onclick=()=>{if(!$("approve-export").checked)return;download("commonground-session-export.json",{schema:"DINGOOS-COMMONGROUND-SESSION-001",status:"USER_APPROVED_LOCAL_EXPORT",exported_at:new Date().toISOString(),deployment:{community:"education",priority:"knowledge",participation:"invitation"},entries:state.entries,exchanges:state.exchanges,knowledge_notes:state.notes,limitations:["Export includes only data visible to this authenticated user.","No learner profiling or inferred trust scores.","Export must be handled under the approved privacy and retention policy."]});showMessage("export-status","Approved local export prepared; no data uploaded.");};
+ client=null;showAccessState();
 }
 if(typeof document!=="undefined")init();
