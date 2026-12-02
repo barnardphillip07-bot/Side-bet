@@ -51,15 +51,29 @@ class _ProjectionRow:
     dependencies: tuple[Any, ...]
 
 
-def _payload(entry: Any) -> Any:
-    if hasattr(entry, "json_payload"):
-        return entry.json_payload()
+def _payload(entry: Any) -> Mapping[str, Any]:
+    """Return a searchable mapping for JSON objects and ordinary text payloads.
+
+    CommonGround contributions are stored as UTF-8 text, while many recovered
+    Snowflake records are JSON objects. Discovery must support both without
+    changing or reserializing the canonical payload bytes.
+    """
     raw = getattr(entry, "payload", b"{}")
-    if isinstance(raw, bytes):
-        return json.loads(raw.decode("utf-8"))
-    if isinstance(raw, str):
-        return json.loads(raw)
-    return raw
+    try:
+        if hasattr(entry, "json_payload"):
+            value = entry.json_payload()
+        elif isinstance(raw, bytes):
+            value = json.loads(raw.decode("utf-8"))
+        elif isinstance(raw, str):
+            value = json.loads(raw)
+        else:
+            value = raw
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        value = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+
+    if isinstance(value, Mapping):
+        return value
+    return {"body": value}
 
 
 def _field(value: Any, name: str, default: Any = None) -> Any:
