@@ -71,6 +71,13 @@ class SnowflakeWriterTests(unittest.TestCase):
             approver_status="active",
             approver_aal="aal1",
             approver_mfa_verified=False,
+            consent_granted=True,
+            consent_scope="community",
+            consent_notice_status="approved",
+            consent_version="CG-PRIVACY-1",
+            consented_at="2026-12-02T01:55:00+11:00",
+            rights_confirmed=True,
+            rights_basis="author_owned",
             approved_at="2026-12-02T02:00:00+11:00",
             approved_version=1,
             contribution_status="approved",
@@ -201,6 +208,20 @@ class SnowflakeWriterTests(unittest.TestCase):
         dep = {"object_id": "protected-source", "version": 1}
         with self.assertRaisesRegex(ValueError, "protected/original"):
             write_approved_contribution(self.store, **dict(self.kwargs, dependencies=[dep]))
+
+    def test_consent_and_rights_are_mandatory(self):
+        no_consent = ApprovalEvidence(**{**self.approval.__dict__, "consent_granted": False})
+        with self.assertRaisesRegex(ValueError, "sharing consent"):
+            write_approved_contribution(self.store, **dict(self.kwargs, approval=no_consent))
+        draft_notice = ApprovalEvidence(**{**self.approval.__dict__, "consent_notice_status": "draft"})
+        with self.assertRaisesRegex(ValueError, "approved, versioned privacy notice"):
+            write_approved_contribution(self.store, **dict(self.kwargs, approval=draft_notice))
+        private_scope = ApprovalEvidence(**{**self.approval.__dict__, "consent_scope": "private"})
+        with self.assertRaisesRegex(ValueError, "sharing consent"):
+            write_approved_contribution(self.store, **dict(self.kwargs, approval=private_scope))
+        no_rights = ApprovalEvidence(**{**self.approval.__dict__, "rights_confirmed": False})
+        with self.assertRaisesRegex(ValueError, "rights/permission"):
+            write_approved_contribution(self.store, **dict(self.kwargs, approval=no_rights))
 
 
 if __name__ == "__main__":
