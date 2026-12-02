@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - commonground/taap-foundation-001
+      - commonground/poc-deploy-001
     paths:
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
