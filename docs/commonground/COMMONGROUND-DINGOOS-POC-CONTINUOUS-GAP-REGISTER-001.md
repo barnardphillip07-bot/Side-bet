@@ -94,7 +94,7 @@ This register is the working engineering control for the current education-first
 - The current project contains zero Auth users, zero profiles, zero emergent contributions, zero C5PO verification rows and zero canonical knowledge items. Therefore no real multi-role journey or published search result has yet been demonstrated.
 - The earlier TAAP-only staging/publication RPCs have been disabled. The new Encyclopaedia RPC is RLS-aware and returns only records with exact Snowflake pointers; live result count is zero.
 - The first integrated run failed because the gateway-policy test file was missing from that checkout. The source patch and test file were added; the subsequent integrated run passed all steps, including CommonGround tests, Encyclopaedia syntax/search tests, gateway allowlist regression tests, demo-bypass check and draft-privacy release gate.
-- Study Buddy isolated MVP tests, Study Buddy browser tests and the CommonGround education MVP test workflow all passed. The latter is a test workflow, not a GitHub Pages deployment. The actual Pages deployment URL remains unverified.
+- CommonGround POC checks, CommonGround browser tests, Study Buddy isolated tests, Study Buddy browser tests and the integrated CommonGround/Encyclopaedia/gateway/local-archive HTTP safety checks all passed. The Pages deployment itself remains blocked by repository settings.
 - The live invitation Edge Function is still the pre-patch version until a deliberate deployment is performed.
 
 ## 5. Open gaps and release gates
