@@ -1,4 +1,5 @@
 name: CommonGround integrated MVP checks
+# Covers application, gateway policy and database migration changes.
 on:
   push:
     branches:
