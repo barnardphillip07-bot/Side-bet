@@ -129,7 +129,7 @@ function renderEmergent(){
   const versions=state.emergentVersions.filter(v=>v.contribution_id===item.contribution_id).sort((a,b)=>b.version_number-a.version_number);
   const latest=versions[0];const card=node("article","item","");
   card.append(node("strong","",item.title+" · "+item.status),node("p","small muted",item.contribution_type+" · version "+item.current_version));
-  if(latest){card.append(node("p","",latest.content),node("p","small muted","Latest contribution by "+(latest.contributor_id===session.user.id?"you":"a community contributor")+" · "+niceDate(latest.created_at)),node("p","small muted","Provenance: "+latest.provenance+" · SHA-256 "+latest.content_sha256.slice(0,12)+"…"));}
+  if(latest){card.append(node("p","",latest.content),node("p","small muted","Latest contribution by "+(latest.contributor_id===session.user.id?"you":"a community contributor")+" · "+niceDate(latest.created_at)),node("p","small muted","Provenance: "+latest.provenance+" · content SHA-256 "+latest.content_sha256.slice(0,12)+"…"+(latest.c4po_brief_sha256?" · C4PO brief SHA-256 "+latest.c4po_brief_sha256.slice(0,12)+"…":"")));}
   const history=node("details","");const summary=node("summary","","Version history ("+versions.length+")");history.append(summary);
   for(const v of [...versions].reverse())history.append(node("p","small","v"+v.version_number+" · "+v.change_note+" · "+niceDate(v.created_at)));
   card.append(history);
@@ -162,10 +162,14 @@ async function createEmergent(){
  const title=$("emergent-title").value.trim(),type=$("emergent-type").value,content=$("emergent-content").value.trim();
  if(title.length<3||content.length<10){showMessage("emergent-feedback","Add a title and at least 10 characters of context.");return;}
  try{
-  const {error}=await client.rpc("cg_create_emergent_contribution",{p_title:title,p_type:type,p_content:content});
+  const brief=makeC4POBrief(state);
+  const bytes=new TextEncoder().encode(JSON.stringify(brief));
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  const briefHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const {error}=await client.rpc("cg_create_emergent_contribution_with_brief",{p_title:title,p_type:type,p_content:content,p_c4po_brief_sha256:briefHash});
   if(error)throw error;
   $("emergent-title").value="";$("emergent-content").value="";
-  showMessage("emergent-feedback","Captured as an attributed proposal. It is not yet verified knowledge.");
+  showMessage("emergent-feedback","Captured with exact C4PO design-brief SHA-256 "+briefHash.slice(0,16)+"…. This is a design handoff, not a live C4PO execution or verified knowledge.");
   await loadState();tab("emergent");
  }catch(e){showMessage("emergent-feedback",e.message??"Could not capture the contribution.");}
 }
