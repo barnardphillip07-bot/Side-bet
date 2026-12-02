@@ -56,6 +56,17 @@ create table public.cg_knowledge_items (
 create index cg_knowledge_owner_idx on public.cg_knowledge_items(owner_id, created_at desc);
 create index cg_knowledge_visibility_idx on public.cg_knowledge_items(classification, status) where deleted_at is null;
 alter table public.cg_knowledge_items enable row level security;
+create or replace function public.cg_current_role()
+returns public.cg_role
+language sql stable security definer
+set search_path = ''
+as $
+  select p.role from public.cg_profiles p
+  where p.user_id = (select auth.uid()) and p.status = 'active'
+$;
+revoke all on function public.cg_current_role() from public, anon;
+grant execute on function public.cg_current_role() to authenticated;
+
 create policy "active users read permitted knowledge"
 on public.cg_knowledge_items for select to authenticated
 using (
@@ -65,8 +76,8 @@ using (
   and (
     owner_id = (select auth.uid())
     or (classification in ('public','community') and status = 'published')
-    or (classification = 'confidential' and private.cg_current_role() in ('admin','educator','verifier_c5po'))
-    or (classification = 'restricted' and private.cg_current_role() in ('admin','verifier_c5po'))
+    or (classification = 'confidential' and public.cg_current_role() in ('admin','educator','verifier_c5po'))
+    or (classification = 'restricted' and public.cg_current_role() in ('admin','verifier_c5po'))
   )
 );
 create policy "public published knowledge is readable"
@@ -96,8 +107,8 @@ using (
       and (
         k.owner_id = (select auth.uid())
         or (k.classification in ('public','community') and k.status = 'published')
-        or (k.classification = 'confidential' and private.cg_current_role() in ('admin','educator','verifier_c5po'))
-        or (k.classification = 'restricted' and private.cg_current_role() in ('admin','verifier_c5po'))
+        or (k.classification = 'confidential' and public.cg_current_role() in ('admin','educator','verifier_c5po'))
+        or (k.classification = 'restricted' and public.cg_current_role() in ('admin','verifier_c5po'))
       )
   )
 );
