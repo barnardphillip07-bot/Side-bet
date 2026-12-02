@@ -12,7 +12,7 @@ The caller must construct ApprovalEvidence only after independently verifying:
 - Current contribution is approved at the exact version.
 - Human approver is an active educator/admin; admin approval requires AAL2 and verified MFA.
 - C5PO verifier is active, has the verifier_c5po role, is independent of author and approver, and passed the exact content SHA-256 for the exact version.
-- Explicit consent to public or community sharing, tied to an approved privacy-notice version and timezone-aware consent timestamp.
+- Explicit consent to public or community sharing, tied to the currently approved privacy-notice version and timezone-aware consent timestamp.
 - Contributor rights/permission basis is explicitly confirmed.
 - Any dependencies refer to exact existing Snowflake object/version pairs and are not protected/ORIGINAL sources.
 
