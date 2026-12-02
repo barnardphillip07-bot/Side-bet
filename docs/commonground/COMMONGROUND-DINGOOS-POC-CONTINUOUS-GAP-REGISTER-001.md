@@ -143,3 +143,12 @@ This register is the working engineering control for the current education-first
 - **Released** — all applicable operational, privacy, security and user-acceptance gates are closed.
 
 These states are not interchangeable.
+
+
+## Engineering standard update — 2 December 2026
+
+- Adopted `docs/engineering/DINGOOS-ENGINEERING-STANDARD-001.md` as mandatory repository practice for new and amended POC work.
+- Added a pull-request template requiring requirement traceability, provenance classification, security/privacy/safety impact review, negative tests, rollback, evidence and explicit PASS/FAIL/BLOCKED decisions.
+- Integrated cross-sector governance policy tests into the CommonGround assurance workflow; added the missing governance path filter for pull requests.
+- Release descriptions must distinguish implemented, tested, independently verified, deployed, operational and released. The POC remains draft and must not be merged/released by implication.
+- CI after these changes: CommonGround integrated checks and browser preview are running; Study Buddy isolated tests and CommonGround unit checks have passed. Do not infer the running jobs' outcomes.
