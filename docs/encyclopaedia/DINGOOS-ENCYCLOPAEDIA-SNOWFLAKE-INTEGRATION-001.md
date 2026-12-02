@@ -21,8 +21,9 @@ This is a derived engineering integration record. It does not replace, redefine 
 ### C4PO–Snowflake adapter v0.1.0
 - Recovered adapter archive SHA-256: `2eaa53b7f9aff703cbfd1620af31a83d75f68cf9cc003bc03b3634390936d434`.
 - Adapter contract adds no Snowflake tables or columns.
-- Its tests report 5 C4PO reference tests, 8 adapter tests and 111 Snowflake tests passed in the recorded local environment (124 total).
-- These results are archive-reported software tests, not a fresh rerun in this repository and not production qualification.
+- Fresh isolated rerun in this assessment: 5 C4PO reference tests, 8 adapter tests and 111 Snowflake tests passed (124 total).
+- ZIP CRC checks passed; the v0.11.0 archive SHA-256 matched exactly and all 146 internal manifest entries verified.
+- A read-only bridge contract harness passed against a scratch KnowledgeObjectStore instance using the recovered v0.11.0 API. The test proved exact payload hash checks, stable object-version count across reads, and passing scratch audit/dependency reports. It did not read or mutate the archive's exported JSONL records and is not production qualification.
 - Adapter principal is a caller-supplied label, not production authentication. It does not implement C5PO.
 
 ### Orphan forensic recovery
@@ -39,7 +40,7 @@ This is a derived engineering integration record. It does not replace, redefine 
 1. Capture: CommonGround records a human contribution with immutable source wording, contributor attribution, timestamp and consent/visibility scope.
 2. Stage: create a Snowflake object using the existing object-store API. Initial status is `ARCHIVAL_UNVERIFIED` or `NOT_ASSESSED`; do not silently publish.
 3. Develop: append new versions. Never overwrite the source object. Each derived object pins exact source object IDs and versions.
-4. Index: Encyclopaedia discovery metadata is a rebuildable projection/cache only. Snowflake remains the source of truth. Search index entries must retain exact object/version pointers and provenance.
+4. Index: Encyclopaedia discovery metadata in Supabase is a rebuildable projection/cache only. Snowflake remains the source of truth. Search index entries must retain exact object/version pointers and provenance. TAAP `cg_knowledge_items` is not a second canonical store; the TAAP-only staging/publication RPC was revoked and the Encyclopaedia search RPC now returns only records pinned to an exact Snowflake object/version.
 5. Dictionary: terms and aliases resolve to versioned definitions and source pointers. Unreviewed definitions are `SOURCE_REVIEW_REQUIRED`.
 6. Assess: C4PO creates derived assessment/synthesis objects, labelled as proposals or derived material, with dependencies on every source version.
 7. Verify: C5PO operates independently and writes a separate verification record. It cannot modify source objects or approve its own C4PO output.
@@ -86,8 +87,8 @@ Semantic/vector retrieval is a later additive retrieval method. It must not repl
 
 | Gate | Deliverable | Exit condition |
 |---|---|---|
-| G0 | Source recovery | v0.11.0 archive and adapter hashes independently reproduced; source paths mapped |
-| G1 | Read-only bridge | Can list, retrieve and verify exact Snowflake object versions without mutation |
+| G0 | Source recovery | PASS — v0.11.0 and adapter archive hashes reproduced; 146/146 internal manifest entries verified; 124 tests freshly passed |
+| G1 | Read-only bridge | PASS — scratch-store contract harness verified list/read/hash/audit/dependency API behaviour without changing object-version count; live recovered data-store binding still outstanding |
 | G2 | Contribution staging | CommonGround contribution staged as a new versioned object with provenance and visibility controls |
 | G3 | Encyclopaedia projection | Rebuildable index maps search hits to exact Snowflake object/version references |
 | G4 | Dictionary | Versioned term/alias/definition cross-references with source lineage |
@@ -99,21 +100,24 @@ No gate is passed by documentation alone. Each requires executable tests and ret
 
 ## 8. Immediate next actions
 
-1. Re-materialise and independently hash the exact v0.11.0 source archive and C4PO adapter archive.
-2. Extract into a clean, isolated working directory; verify manifests before running code.
-3. Run the v0.11.0 test suite and adapter suite without touching any preserved source snapshot.
-4. Add a read-only integration harness that calls the public object-store API and verifies audit/dependency reports.
-5. Only after G1 passes, implement CommonGround contribution staging and the Encyclopaedia projection.
+1. Bind the recovered v0.11.0 source to a controlled, existing KnowledgeObjectStore data root; inspect its existing manifest/records without reconstituting or adopting unverified orphan blobs.
+2. Implement an authenticated Snowflake writer boundary for approved CommonGround contributions, using exact object/version dependencies and immutable `put` calls only.
+3. Implement a projection rebuild job that reads only approved/published Snowflake objects and writes rebuildable pointers/search fields to TAAP.
+4. Add end-to-end replay proving no TAAP-only publication, no duplicate ledger, exact source hash/version pins and complete audit evidence.
+5. Only then enable Encyclopaedia canonical result display and publication.
 
 ## 9. Current disposition
 
 - Forensic orphan content recovery: COMPLETE for the two recovered snapshots.
 - Orphan transaction/author provenance: UNRESOLVED.
 - Catalogue reconstruction/adoption: NOT AUTHORIZED / NOT PERFORMED.
-- Adapter archive integrity: SHA-256 reproduced during this work.
-- Fresh adapter/Snowflake test rerun in Side-bet: NOT YET PERFORMED.
-- CommonGround-to-Snowflake write integration: NOT IMPLEMENTED.
-- Encyclopaedia/Dictionary search UI: NOT IMPLEMENTED.
+- Adapter and Snowflake archive integrity: VERIFIED; 146/146 manifest entries pass.
+- Fresh tests: 111 Snowflake + 8 adapter + 5 C4PO reference tests PASS.
+- Read-only bridge contract against scratch store: PASS; live archive-backed data-root binding NOT YET VERIFIED.
+- TAAP-only stage/finalise RPCs: DISABLED; Supabase TAAP rows are projection-only, not canonical DingoOS records.
+- Encyclopaedia search UI: IMPLEMENTED but intentionally returns only published Snowflake-pinned projections; currently zero results because no projection rows exist.
+- Authenticated CommonGround-to-Snowflake write integration: NOT IMPLEMENTED.
+- Dictionary: NOT IMPLEMENTED.
 - C4PO live integration: NOT IMPLEMENTED in CommonGround.
 - C5PO integration: NOT IMPLEMENTED.
 - Production deployment: NOT CLAIMED.
