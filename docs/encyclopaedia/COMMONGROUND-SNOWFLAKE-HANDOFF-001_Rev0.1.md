@@ -42,10 +42,11 @@ The existing `ReadOnlySnowflakeBridge` remains read-only. Reads may append the S
 ## 4. Integration sequence
 
 1. Authenticated CommonGround backend reads the current version and active profile.
-2. Backend passes those database-derived values to `make_versioned_contribution_envelope()`.
-3. The envelope is handed to the read-only bridge for validation/preview only.
-4. Bridge returns a validation result and exact source pointers; no canonical write occurs.
-5. A future writer must independently revalidate identity, hashes, version pin, C5PO evidence and human approval before creating an immutable Snowflake object/version. That writer is not part of this change.
+2. The `CommonGroundSnowflakeHandoff` adapter reads the exact current version and profile through a user-scoped repository implementation.
+3. It passes those database-derived values to `make_versioned_contribution_envelope()`.
+4. The envelope is passed to `ReadOnlySnowflakeBridge.validate_contribution_handoff()` for validation/preview only.
+5. Bridge returns a validation result and exact source pointers; no canonical write or Snowflake store audit event occurs.
+6. A future writer must independently revalidate identity, hashes, version pin, C5PO evidence and human approval before creating an immutable Snowflake object/version. That writer is not part of this change.
 
 ## 5. Test contract
 
