@@ -32,6 +32,8 @@ class ApprovalEvidence:
     approver_id: str
     approver_role: str
     approver_status: str
+    approver_aal: str
+    approver_mfa_verified: bool
     approved_at: str
     approved_version: int
     contribution_status: str
@@ -87,8 +89,11 @@ def _validate_dependencies(store: SnowflakeWriteAPI, dependencies, principal: st
         if key in seen:
             raise ValueError("duplicate exact-version dependency")
         seen.add(key)
-        if store.metadata(object_id, version, principal=principal) is None:
+        metadata = store.metadata(object_id, version, principal=principal)
+        if metadata is None:
             raise ValueError(f"pinned Snowflake dependency does not exist: {object_id}@{version}")
+        if metadata.get("protected") or metadata.get("classification") == "ORIGINAL":
+            raise ValueError("protected/original source material is outside the CommonGround writer scope")
         normalized.append({"object_id": object_id, "version": version})
     return sorted(normalized, key=lambda item: (item["object_id"], item["version"]))
 
@@ -107,6 +112,8 @@ def write_approved_contribution(
     principal: str,
 ) -> SnowflakeWriteReceipt:
     """Persist an approved human contribution as PROPOSED; never publish it."""
+    if not isinstance(approval, ApprovalEvidence):
+        raise TypeError("verified ApprovalEvidence from the trusted service boundary is required")
     try:
         stable_id = str(uuid.UUID(contribution_id))
     except (ValueError, TypeError, AttributeError) as exc:
@@ -117,6 +124,8 @@ def write_approved_contribution(
         raise ValueError("title must contain 3..160 characters")
     if not isinstance(content, str):
         raise TypeError("contribution content must be UTF-8 text")
+    if not content.strip():
+        raise ValueError("contribution content cannot be blank")
     content_bytes = content.encode("utf-8")
     if not 10 <= len(content_bytes) <= 4000:
         raise ValueError("contribution content must be 10..4000 UTF-8 bytes")
@@ -148,6 +157,8 @@ def write_approved_contribution(
         raise ValueError("human approver must be independent of the contribution author")
     if approval.approver_role not in {"admin", "educator"} or approval.approver_status != "active":
         raise ValueError("an active admin or educator must approve the contribution")
+    if approval.approver_role == "admin" and (approval.approver_aal != "aal2" or approval.approver_mfa_verified is not True):
+        raise ValueError("administrator approval requires verified AAL2/MFA")
     if approval.contribution_status != "approved" or approval.approved_version != contribution_version:
         raise ValueError("human approval must apply to the exact current approved contribution version")
     if not _valid_timestamp(approval.approved_at):
