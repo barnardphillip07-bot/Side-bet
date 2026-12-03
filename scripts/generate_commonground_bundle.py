@@ -10,7 +10,7 @@ ROUTES = {
     "/index.html": ("apps/commonground/index.html", "text/html; charset=utf-8"),
     "/app.js": ("apps/commonground/app.js", "text/javascript; charset=utf-8"),
     "/supabase-client.js": ("apps/commonground/supabase-client.js", "text/javascript; charset=utf-8"),
-    "/encyclopaedia/knowledge-search.js": ("apps/encyclopaedia/knowledge-search.js", "text/javascript; charset=utf-8"),
+    "/commonground/knowledge-search.js": ("apps/commonground/knowledge-search.js", "text/javascript; charset=utf-8"),
     "/privacy-notice.html": ("apps/commonground/privacy-notice.html", "text/html; charset=utf-8"),
     "/commonground/supabase-client.js": ("apps/commonground/supabase-client.js", "text/javascript; charset=utf-8"),
     "/study-buddy/": ("apps/study-buddy/index.html", "text/html; charset=utf-8"),
@@ -32,7 +32,10 @@ def render_bundle(index_source: str, root: Path) -> str:
         path = root / relative
         if not path.is_file():
             raise ValueError(f"required bundle source missing: {relative}")
-        assets[route] = {"body": path.read_text(encoding="utf-8"), "type": content_type}
+        body = path.read_text(encoding="utf-8")
+        if route == "/app.js":
+            body = body.replace('from "./knowledge-search.js"', 'from "./commonground/knowledge-search.js"')
+        assets[route] = {"body": body, "type": content_type}
     match = matches[0]
     replacement = "const ASSETS = " + json.dumps(assets, ensure_ascii=False, separators=(",", ":")) + ";"
     return index_source[:match.start()] + replacement + index_source[match.end():]
