@@ -76,6 +76,37 @@ class TestOrphanBlobSnapshot(unittest.TestCase):
             self.assertEqual(len(before), len(after))
             self.assertNotEqual(before, after)
 
+    def test_resolves_scan_storage_paths_from_store_blob_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            blob_root = root / "objects"
+            nested = blob_root / "01"
+            nested.mkdir(parents=True)
+            blob = nested / "orphan.blob"
+            blob.write_bytes(b"actual Snowflake blob-root layout")
+
+            class Store:
+                blobs = blob_root
+
+                def scan_storage(self):
+                    return {"orphan_blobs": ["01/orphan.blob"]}
+
+            result = orphan_blob_snapshot(Store(), root)
+            self.assertEqual(result, {
+                "01/orphan.blob": hashlib.sha256(b"actual Snowflake blob-root layout").hexdigest()
+            })
+
+    def test_rejects_blob_directory_outside_temporary_store(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            class Store:
+                blobs = Path(outside)
+
+                def scan_storage(self):
+                    return {"orphan_blobs": []}
+
+            with self.assertRaisesRegex(ValueError, "Blob directory escapes temporary store"):
+                orphan_blob_snapshot(Store(), Path(tmp))
+
     def test_rejects_paths_outside_the_temporary_store(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
             outside_blob = Path(outside) / "orphan.blob"
@@ -85,7 +116,7 @@ class TestOrphanBlobSnapshot(unittest.TestCase):
                 def scan_storage(self):
                     return {"orphan_blobs": [str(outside_blob)]}
 
-            with self.assertRaisesRegex(ValueError, "escapes temporary store"):
+            with self.assertRaisesRegex(ValueError, "escapes temporary blob directory"):
                 orphan_blob_snapshot(Store(), Path(tmp))
 
     def test_fails_closed_on_unknown_scanner_record_shape(self):
