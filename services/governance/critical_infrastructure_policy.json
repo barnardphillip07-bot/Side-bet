@@ -1,0 +1,510 @@
+{
+  "policy_id": "DINGOOS-HOLISTIC-CRITICAL-INFRASTRUCTURE-BASELINE-001",
+  "version": "1.0.0",
+  "status": "POC_BASELINE_NOT_LEGAL_CERTIFICATION",
+  "principles": [
+    "Human dignity, rights, safety and public benefit",
+    "Trustworthy evidence, provenance and correction",
+    "Least privilege, privacy and data minimisation",
+    "Resilience, continuity, recoverability and interoperability",
+    "Proportional controls based on consequence and exposure",
+    "Independent verification and accountable human decisions",
+    "No sector-specific overlay may weaken the common baseline"
+  ],
+  "baseline_controls": [
+    {
+      "control_id": "GOV-01",
+      "domain": "Accountability",
+      "requirement": "Every service has a named accountable operator, owner, decision authority and escalation path.",
+      "required_evidence": "approved_owner_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "GOV-02",
+      "domain": "Risk management",
+      "requirement": "Maintain a living risk register covering safety, cyber, privacy, operational, societal and environmental harm.",
+      "required_evidence": "current_risk_register",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-01",
+      "domain": "Identity and access",
+      "requirement": "Use unique identities, least privilege, separation of duties, strong authentication for privileged access and periodic access review.",
+      "required_evidence": "access_review_and_auth_policy",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-02",
+      "domain": "Asset and configuration",
+      "requirement": "Maintain an asset/dependency inventory, secure configuration baseline and controlled change history.",
+      "required_evidence": "asset_inventory_and_config_audit",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-03",
+      "domain": "Cyber hygiene",
+      "requirement": "Operate vulnerability disclosure, patch prioritisation, secure development, secrets management and tested recovery from compromise.",
+      "required_evidence": "vulnerability_and_patch_report",
+      "mandatory": true
+    },
+    {
+      "control_id": "DATA-01",
+      "domain": "Data integrity and provenance",
+      "requirement": "Classify data; preserve source, version, integrity hashes, lineage, retention and correction history; distinguish originals from derived claims.",
+      "required_evidence": "data_lineage_and_integrity_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "DATA-02",
+      "domain": "Privacy and rights",
+      "requirement": "Minimise personal data; document purpose and lawful basis/consent as applicable; provide access, correction, retention and deletion processes.",
+      "required_evidence": "privacy_impact_and_rights_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "AI-01",
+      "domain": "AI integrity and oversight",
+      "requirement": "Identify AI use; record model/tool provenance and uncertainty; prohibit self-certification; provide human review, override and appeal for consequential decisions.",
+      "required_evidence": "ai_system_card_and_human_oversight_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "OPS-01",
+      "domain": "Change and release control",
+      "requirement": "Require tested changes, independent review for high-impact changes, rollback plans and signed release evidence.",
+      "required_evidence": "change_record_and_release_test",
+      "mandatory": true
+    },
+    {
+      "control_id": "OPS-02",
+      "domain": "Incident management",
+      "requirement": "Maintain detection, triage, containment, recovery, communication and post-incident learning procedures with exercises.",
+      "required_evidence": "incident_plan_and_exercise_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "RES-01",
+      "domain": "Continuity and recovery",
+      "requirement": "Set service-specific recovery objectives, maintain independent backups and test restoration and continuity under realistic failure.",
+      "required_evidence": "continuity_plan_and_restore_test",
+      "mandatory": true
+    },
+    {
+      "control_id": "RES-02",
+      "domain": "Supply-chain resilience",
+      "requirement": "Map critical suppliers and concentration risks; assess assurance, dependencies, substitutability and exit/transition plans.",
+      "required_evidence": "supplier_dependency_and_exit_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "SAF-01",
+      "domain": "Safety and harm prevention",
+      "requirement": "Maintain hazard analysis, safe operating envelope, fail-safe behaviour, human intervention and stop-work authority.",
+      "required_evidence": "safety_case_and_hazard_register",
+      "mandatory": true
+    },
+    {
+      "control_id": "OBS-01",
+      "domain": "Monitoring and audit",
+      "requirement": "Monitor service health and security; protect tamper-evident audit trails; synchronise time and alert on material deviations.",
+      "required_evidence": "monitoring_and_audit_evidence",
+      "mandatory": true
+    },
+    {
+      "control_id": "INT-01",
+      "domain": "Interoperability and portability",
+      "requirement": "Use documented interfaces, open export formats and tested data/service portability; avoid a single opaque point of control.",
+      "required_evidence": "interface_and_portability_test",
+      "mandatory": true
+    },
+    {
+      "control_id": "HUM-01",
+      "domain": "Human rights and accessibility",
+      "requirement": "Assess accessibility, fairness, non-discrimination, worker/community impact and meaningful redress.",
+      "required_evidence": "rights_accessibility_and_redress_assessment",
+      "mandatory": true
+    },
+    {
+      "control_id": "ENV-01",
+      "domain": "Environmental stewardship",
+      "requirement": "Assess material energy, water, materials, waste and lifecycle impacts; report uncertainty and improvement actions.",
+      "required_evidence": "environmental_impact_record",
+      "mandatory": true
+    },
+    {
+      "control_id": "GOV-03",
+      "domain": "Jurisdiction and regulatory mapping",
+      "requirement": "Identify applicable jurisdictions, statutory duties, regulators, reporting deadlines and sector standards; maintain a reviewed obligations register without treating voluntary frameworks as law.",
+      "required_evidence": "jurisdictional_obligations_register",
+      "mandatory": true
+    },
+    {
+      "control_id": "SEC-04",
+      "domain": "Physical and personnel security",
+      "requirement": "Assess physical access, insider threats, personnel suitability, visitor controls and secure maintenance access proportionate to asset criticality.",
+      "required_evidence": "physical_personnel_security_assessment",
+      "mandatory": true
+    },
+    {
+      "control_id": "RES-03",
+      "domain": "All-hazards and interdependency resilience",
+      "requirement": "Assess natural hazards, climate-related disruption, public-health events, malicious threats and cross-sector/cross-border dependencies; test cascading-failure scenarios.",
+      "required_evidence": "all_hazards_interdependency_assessment",
+      "mandatory": true
+    }
+  ],
+  "sectors": [
+    {
+      "sector": "education",
+      "additional_controls": [
+        {
+          "control_id": "EDU-01",
+          "domain": "Learner safeguarding",
+          "requirement": "Protect learners, especially minors; apply suitability, supervision, reporting, accessibility and age-appropriate data controls.",
+          "required_evidence": "safeguarding_and_child_safe_design_review",
+          "mandatory": true
+        },
+        {
+          "control_id": "EDU-02",
+          "domain": "Learning integrity",
+          "requirement": "Distinguish learning support from assessment decisions; preserve educator oversight and learner appeal.",
+          "required_evidence": "assessment_integrity_and_appeal_policy",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "health",
+      "additional_controls": [
+        {
+          "control_id": "HLT-01",
+          "domain": "Clinical safety",
+          "requirement": "Validate clinical workflows, patient safety hazards, clinical accountability and human clinician override.",
+          "required_evidence": "clinical_safety_case",
+          "mandatory": true
+        },
+        {
+          "control_id": "HLT-02",
+          "domain": "Health information",
+          "requirement": "Apply health-record access boundaries, consent/legal basis, clinical retention and breach response.",
+          "required_evidence": "health_data_access_and_breach_controls",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "energy",
+      "additional_controls": [
+        {
+          "control_id": "ENG-01",
+          "domain": "Operational technology",
+          "requirement": "Separate IT and OT trust zones; protect safety-critical control systems and engineering workstations.",
+          "required_evidence": "ot_segmentation_and_access_test",
+          "mandatory": true
+        },
+        {
+          "control_id": "ENG-02",
+          "domain": "Grid and plant resilience",
+          "requirement": "Demonstrate safe degraded operation, black-start/recovery where relevant and manual control fallback.",
+          "required_evidence": "energy_continuity_and_manual_fallback_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "water",
+      "additional_controls": [
+        {
+          "control_id": "WAT-01",
+          "domain": "Water safety",
+          "requirement": "Protect treatment quality, process integrity and public-health monitoring with independent sampling and alarms.",
+          "required_evidence": "water_quality_and_process_safety_plan",
+          "mandatory": true
+        },
+        {
+          "control_id": "WAT-02",
+          "domain": "OT resilience",
+          "requirement": "Maintain safe manual operation and isolation of treatment/distribution control networks.",
+          "required_evidence": "water_ot_recovery_test",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "food",
+      "additional_controls": [
+        {
+          "control_id": "FOOD-01",
+          "domain": "Food safety",
+          "requirement": "Maintain traceability, contamination controls, recall readiness and cold-chain monitoring where applicable.",
+          "required_evidence": "food_traceability_and_recall_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "transport",
+      "additional_controls": [
+        {
+          "control_id": "TRN-01",
+          "domain": "Transport safety",
+          "requirement": "Assess safety-critical control, signalling, dispatch, vehicle and human operator interfaces.",
+          "required_evidence": "transport_safety_assurance_case",
+          "mandatory": true
+        },
+        {
+          "control_id": "TRN-02",
+          "domain": "Service continuity",
+          "requirement": "Provide safe degraded modes, emergency communications and recovery coordination.",
+          "required_evidence": "transport_disruption_and_recovery_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "communications",
+      "additional_controls": [
+        {
+          "control_id": "COM-01",
+          "domain": "Network resilience",
+          "requirement": "Protect routing, DNS, time, identity and interconnection dependencies; test alternate paths and emergency priority.",
+          "required_evidence": "communications_resilience_test",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "finance",
+      "additional_controls": [
+        {
+          "control_id": "FIN-01",
+          "domain": "Financial integrity",
+          "requirement": "Protect transaction integrity, reconciliation, fraud controls, segregation of duties and orderly service recovery.",
+          "required_evidence": "transaction_integrity_and_recovery_test",
+          "mandatory": true
+        },
+        {
+          "control_id": "FIN-02",
+          "domain": "Systemic risk",
+          "requirement": "Assess correlated exposures, concentration, liquidity/settlement dependencies and contagion scenarios.",
+          "required_evidence": "systemic_dependency_stress_assessment",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "emergency_services",
+      "additional_controls": [
+        {
+          "control_id": "EMS-01",
+          "domain": "Emergency operations",
+          "requirement": "Prioritise life safety, dispatch integrity, interoperable communications and continuity under surge conditions.",
+          "required_evidence": "emergency_surge_and_interoperability_exercise",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "government",
+      "additional_controls": [
+        {
+          "control_id": "GOVS-01",
+          "domain": "Public authority",
+          "requirement": "Maintain lawful authority, transparency, records retention, procurement integrity and independent review.",
+          "required_evidence": "public_authority_and_transparency_record",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "cloud_digital",
+      "additional_controls": [
+        {
+          "control_id": "CLD-01",
+          "domain": "Cloud control plane",
+          "requirement": "Secure tenant isolation, privileged control plane, key custody, region failure and provider exit.",
+          "required_evidence": "cloud_isolation_and_exit_test",
+          "mandatory": true
+        },
+        {
+          "control_id": "CLD-02",
+          "domain": "Software supply chain",
+          "requirement": "Pin dependencies, attest build provenance, scan artifacts and protect signing/release credentials.",
+          "required_evidence": "software_supply_chain_attestation",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "sector": "manufacturing",
+      "additional_controls": [
+        {
+          "control_id": "MFG-01",
+          "domain": "Industrial production",
+          "requirement": "Protect safety-critical process control, product quality traceability and safe equipment maintenance.",
+          "required_evidence": "manufacturing_process_safety_and_quality_case",
+          "mandatory": true
+        }
+      ]
+    }
+  ],
+  "criticality_tiers": [
+    {
+      "tier": "T1",
+      "meaning": "Potential for catastrophic or widespread harm; highest assurance, independent verification and tested continuity required."
+    },
+    {
+      "tier": "T2",
+      "meaning": "Major essential service; strong assurance and regular resilience exercises required."
+    },
+    {
+      "tier": "T3",
+      "meaning": "Important service; baseline controls and proportionate assurance required."
+    },
+    {
+      "tier": "T4",
+      "meaning": "Low-consequence supporting service; baseline controls remain mandatory, with proportionate evidence depth."
+    }
+  ],
+  "governance_note": "This is a DingoOS engineering policy baseline, not a statement of legal compliance or certification. Jurisdiction, entity status, asset class, service boundary and current law must be assessed before assigning obligations. Framework mappings are indicative control crosswalks, not a certification. Before deployment obtain sector-specific safety, privacy, cyber and operational review. A policy pass means only that submitted evidence satisfies this schema, not that the service is safe or compliant in fact.",
+  "checked_on": "2026-12-02",
+  "framework_alignment": [
+    {
+      "framework": "Australia Security of Critical Infrastructure Act 2018 and CIRMP Rules LIN 23/006",
+      "status": "in_force_scope_dependent",
+      "reference": "https://www.legislation.gov.au/F2023L00112/latest",
+      "mapping": [
+        "GOV-02",
+        "SEC-03",
+        "SEC-04",
+        "RES-02",
+        "RES-03"
+      ],
+      "note": "Latest Rules compilation surfaced as F2026C00562, C02, 10 June 2026. Applicability and enhanced obligations depend on asset class and responsible-entity status."
+    },
+    {
+      "framework": "ASD Essentials series",
+      "status": "current_guidance_october_2026",
+      "reference": "https://www.cyber.gov.au/news/asd-essentials-evolving-our-approach-to-cyber-security-resilience",
+      "mapping": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "OPS-01",
+        "OBS-01",
+        "RES-01"
+      ],
+      "note": "October 2026 evolution of Essential Eight; initial chapters cover Enterprise IT, OT and Cloud. Use technology-specific chapter, not an old one-size-fits-all checklist."
+    },
+    {
+      "framework": "ASD Information Security Manual September 2026",
+      "status": "current_guidance",
+      "reference": "https://www.cyber.gov.au/ism/2026-09",
+      "mapping": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "OPS-01",
+        "OBS-01"
+      ],
+      "note": "ASD guidance for protecting IT and OT systems; apply risk-based system boundary, owner and authorisation."
+    },
+    {
+      "framework": "APRA CPS 230 Operational Risk Management",
+      "status": "in_force_1_july_2026_scope_dependent",
+      "reference": "https://www.apra.gov.au/standards/cps-230",
+      "mapping": [
+        "GOV-01",
+        "GOV-02",
+        "OPS-02",
+        "RES-01",
+        "RES-02",
+        "RES-03"
+      ],
+      "note": "Applies to APRA-regulated entities; critical operations, tolerance levels, severe-disruption continuity and service-provider risk."
+    },
+    {
+      "framework": "NIST Cybersecurity Framework 2.0",
+      "status": "current_voluntary_framework",
+      "reference": "https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20",
+      "mapping": [
+        "GOV-02",
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "OPS-02",
+        "RES-01",
+        "OBS-01"
+      ],
+      "note": "Cross-sector cybersecurity risk outcomes; not a substitute for applicable law or sector-specific controls."
+    },
+    {
+      "framework": "ISO/IEC 27001:2022",
+      "status": "published_standard",
+      "reference": "https://www.iso.org/standard/27001",
+      "mapping": [
+        "GOV-02",
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "DATA-01",
+        "OPS-01",
+        "OBS-01"
+      ],
+      "note": "Information security management system requirements; obtain the standard and perform a scoped conformity assessment separately."
+    },
+    {
+      "framework": "ISA/IEC 62443 series",
+      "status": "sector_specific_standard_series",
+      "reference": "https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series",
+      "mapping": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SAF-01",
+        "OPS-01"
+      ],
+      "note": "Industrial automation and control systems security; relevant to energy, water, transport, manufacturing and other OT environments."
+    },
+    {
+      "framework": "EU NIS2 Directive (EU) 2022/2555",
+      "status": "applies_since_18_october_2024_transposition_required",
+      "reference": "https://eur-lex.europa.eu/legal-content/EN/LSU/?uri=celex%3A32022L2555",
+      "mapping": [
+        "GOV-02",
+        "SEC-01",
+        "SEC-03",
+        "OPS-02",
+        "RES-02",
+        "OBS-01"
+      ],
+      "note": "Scope depends on entity type, size, sector and Member State implementation; verify national transposition and competent authority."
+    },
+    {
+      "framework": "EU Critical Entities Resilience Directive (EU) 2022/2557",
+      "status": "in_force_member_state_implementation",
+      "reference": "https://eur-lex.europa.eu/legal-content/en/ALL/?uri=CELEX%3A32022L2557",
+      "mapping": [
+        "GOV-02",
+        "RES-01",
+        "RES-02",
+        "RES-03",
+        "SEC-04",
+        "SAF-01"
+      ],
+      "note": "Requires all-hazards and cross-sector/cross-border dependency risk assessment for identified critical entities; Member State identification deadline was 17 July 2026."
+    },
+    {
+      "framework": "ISO 22301:2019 business continuity management",
+      "status": "published_standard_under_revision",
+      "reference": "https://www.iso.org/standard/75106.html",
+      "mapping": [
+        "OPS-02",
+        "RES-01",
+        "RES-03"
+      ],
+      "note": "Use the published edition unless and until a replacement is formally published; ISO/CD 22301:2026 is a committee draft, not an effective replacement."
+    }
+  ]
+}
