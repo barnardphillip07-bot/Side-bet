@@ -9,6 +9,9 @@ from services.governance.dingoos_mathematics_gate import (
     spice_reciprocal_piezo_balance,
     evidence_manifest,
 )
+from services.governance.dingoos_integrated_poc_runner import (
+    run_taap, run_o6, run_math, run_human_attestation,
+)
 
 
 class TestDingoOSMathematicsGate(unittest.TestCase):
@@ -74,6 +77,12 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
         manifest = evidence_manifest([blocked], source_hashes={"equation": "a" * 64})
         self.assertFalse(manifest["promotion_eligible"])
         self.assertEqual(len(manifest["manifest_sha256"]), 64)
+
+    def test_integrated_runner_fails_closed_without_upstream_evidence(self):
+        self.assertEqual(run_taap(None)["status"], "BLOCKED")
+        self.assertEqual(run_o6(None)["status"], "BLOCKED")
+        self.assertEqual(run_math(None)["status"], "BLOCKED")
+        self.assertEqual(run_human_attestation(None, False)["status"], "BLOCKED")
 
 
 if __name__ == "__main__":
