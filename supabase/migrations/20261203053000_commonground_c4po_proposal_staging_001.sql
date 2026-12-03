@@ -180,7 +180,7 @@ DECLARE
   v_id uuid;
   v_hash text;
 BEGIN
-  IF p_action NOT IN (
+  IF p_action IS NULL OR p_action NOT IN (
     'submit','approve','verify','publish','soft_delete','restore',
     'suspend_ai','resume_ai'
   ) THEN
