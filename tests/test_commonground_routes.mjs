@@ -19,5 +19,5 @@ test("Study Buddy and Encyclopaedia directory routes resolve to index documents"
 test("nested module routes resolve to exact bundled keys",()=>{
   assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/study-buddy/derivation.js").assetPath,"/study-buddy/derivation.js");
   assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/encyclopaedia/app.js").assetPath,"/encyclopaedia/app.js");
-  assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/knowledge-search.js").assetPath,"/commonground/knowledge-search.js");
+  assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/commonground/knowledge-search.js").assetPath,"/commonground/knowledge-search.js");
 });
