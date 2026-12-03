@@ -34,6 +34,30 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def verify_openssl_signature(payload: Path, signature: Path, public_key: Path | None,
+                              expected_key_sha256: str | None) -> tuple[bool, dict]:
+    if public_key is None or expected_key_sha256 is None:
+        return False, {"reason": "trusted public key and pinned SHA-256 are required"}
+    if not payload.is_file() or not signature.is_file() or not public_key.is_file():
+        return False, {"reason": "payload, signature or public key file missing"}
+    actual_key_hash = sha256_file(public_key)
+    if actual_key_hash != expected_key_sha256:
+        return False, {"reason": "public key fingerprint mismatch",
+                       "expected": expected_key_sha256, "actual": actual_key_hash}
+    try:
+        result = subprocess.run(
+            ["openssl", "dgst", "-sha256", "-verify", str(public_key),
+             "-signature", str(signature), str(payload)],
+            text=True, capture_output=True, check=False,
+        )
+    except OSError as exc:
+        return False, {"reason": f"OpenSSL unavailable: {exc}"}
+    return result.returncode == 0, {
+        "public_key_sha256": actual_key_hash,
+        "verification_output": (result.stdout + result.stderr).strip(),
+    }
+
+
 def gate(gate_id: str, status: str, evidence_class: str, detail: str, evidence: dict | None = None) -> dict:
     evidence = evidence or {}
     canonical = json.dumps(evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
@@ -123,40 +147,53 @@ def run_taap(path: Path | None) -> dict:
                  "catalog_export_sha256": sha256_file(path)})
 
 
-def run_o6(path: Path | None) -> dict:
+def run_o6(path: Path | None, public_key: Path | None = None,
+            expected_key_sha256: str | None = None) -> dict:
     if path is None or not path.is_file():
         return gate("C5PO_O6", "BLOCKED", "UNV",
                     "Independent C5PO evidence envelope and raw evaluation dataset are required.")
     try:
         d = json.loads(path.read_text())
         raw_path = Path(d["raw_dataset_path"])
+        envelope_path = Path(d["evidence_envelope_path"])
+        signature_path = Path(d["signature_path"])
         metrics = d["metrics"]
         verifier = d["c5po_verifier_id"]
         permutation = d["permutation_surrogate_pass"]
-        envelope_hash = d["evidence_envelope_sha256"]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return gate("C5PO_O6", "BLOCKED", "UNV", f"Malformed O6 evidence: {exc}")
-    if not raw_path.is_file():
-        return gate("C5PO_O6", "BLOCKED", "UNV", "Raw O6 evaluation dataset is missing.")
+    if not raw_path.is_file() or not envelope_path.is_file() or not signature_path.is_file():
+        return gate("C5PO_O6", "BLOCKED", "UNV",
+                    "Raw dataset, signed evidence envelope and detached signature are all required.")
     try:
+        envelope = json.loads(envelope_path.read_text())
         lower = float(metrics["paired_bootstrap_skill_ci_025_lower"])
         ece90 = float(metrics["ece90"])
         sharpness = float(metrics["interval_sharpness_ratio"])
-    except (KeyError, TypeError, ValueError):
-        return gate("C5PO_O6", "BLOCKED", "UNV", "Required O6 metrics are missing or invalid.")
-    hash_ok = isinstance(envelope_hash, str) and len(envelope_hash) == 64
-    ok = (
-        bool(verifier) and hash_ok and permutation is True
-        and lower > 0.0 and 0.0 <= ece90 <= 0.08
-        and 0.0 < sharpness <= 1.15
+    except (OSError, ValueError, KeyError, TypeError):
+        return gate("C5PO_O6", "BLOCKED", "UNV", "Required O6 metrics or signed envelope are invalid.")
+    raw_hash = sha256_file(raw_path)
+    signature_ok, signature_evidence = verify_openssl_signature(
+        envelope_path, signature_path, public_key, expected_key_sha256
     )
-    return gate("C5PO_O6", "PASS" if ok else "FAIL", "OBS",
-                "O6 thresholds and independent evidence fields checked; no claim beyond supplied dataset."
-                if ok else "O6 evidence failed one or more required thresholds or provenance checks.",
+    envelope_binds_data = envelope.get("raw_dataset_sha256") == raw_hash
+    envelope_binds_metrics = envelope.get("metrics") == metrics
+    thresholds_pass = (
+        bool(verifier) and permutation is True and lower > 0.0
+        and 0.0 <= ece90 <= 0.08 and 0.0 < sharpness <= 1.15
+    )
+    ok = thresholds_pass and signature_ok and envelope_binds_data and envelope_binds_metrics
+    return gate("C5PO_O6", "PASS" if ok else ("FAIL" if not thresholds_pass else "BLOCKED"),
+                "REP" if signature_ok else "UNV",
+                "C5PO signed envelope, dataset binding and O6 thresholds verified."
+                if ok else "O6 threshold failure or missing/unverified C5PO signature, trusted key, or dataset binding.",
                 {"c5po_verifier_id": verifier, "metrics": metrics,
                  "permutation_surrogate_pass": permutation,
-                 "raw_dataset_sha256": sha256_file(raw_path),
-                 "evidence_envelope_sha256": envelope_hash,
+                 "raw_dataset_sha256": raw_hash,
+                 "evidence_envelope_sha256": sha256_file(envelope_path),
+                 "signature_verification": signature_evidence,
+                 "envelope_binds_dataset": envelope_binds_data,
+                 "envelope_binds_metrics": envelope_binds_metrics,
                  "thresholds": {"skill_ci_025_lower_gt": 0.0, "ece90_max": 0.08,
                                 "interval_sharpness_ratio_max": 1.15}})
 
@@ -192,24 +229,32 @@ def run_math(path: Path | None) -> dict:
                  "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6."})
 
 
-def run_human_attestation(path: Path | None, prerequisites_pass: bool) -> dict:
+def run_human_attestation(path: Path | None, prerequisites_pass: bool,
+                          public_key: Path | None = None,
+                          expected_key_sha256: str | None = None,
+                          signature_path: Path | None = None) -> dict:
     if not prerequisites_pass:
         return gate("HUMAN_GOVERNANCE", "BLOCKED", "UNV",
                     "Human approval is not considered until all technical gates pass.")
-    if path is None or not path.is_file():
+    if path is None or signature_path is None or not path.is_file() or not signature_path.is_file():
         return gate("HUMAN_GOVERNANCE", "BLOCKED", "UNV",
-                    "Explicit human governance attestation file is required.")
+                    "Signed human governance attestation and detached signature are required.")
     try:
         d = json.loads(path.read_text())
-        ok = (d.get("decision") == "APPROVE" and bool(d.get("signer"))
-              and bool(d.get("signed_at")) and d.get("scope") == "CommonGround Encyclopaedia projection")
+        fields_ok = (d.get("decision") == "APPROVE" and bool(d.get("signer"))
+                     and bool(d.get("signed_at"))
+                     and d.get("scope") == "CommonGround Encyclopaedia projection")
     except (OSError, ValueError):
-        ok = False
-        d = {}
-    return gate("HUMAN_GOVERNANCE", "PASS" if ok else "BLOCKED", "UNV",
-                "Human attestation fields present; signature authenticity must be verified by the configured identity system."
-                if ok else "Human governance attestation absent or incomplete.",
-                {"attestation": d, "attestation_file_sha256": sha256_file(path) if path.is_file() else None})
+        fields_ok, d = False, {}
+    signature_ok, signature_evidence = verify_openssl_signature(
+        path, signature_path, public_key, expected_key_sha256
+    )
+    ok = fields_ok and signature_ok
+    return gate("HUMAN_GOVERNANCE", "PASS" if ok else "BLOCKED", "REP" if signature_ok else "UNV",
+                "Human governance attestation signature verified against pinned governance key."
+                if ok else "Human attestation fields or trusted-key signature verification are incomplete.",
+                {"attestation": d, "attestation_file_sha256": sha256_file(path),
+                 "signature_verification": signature_evidence})
 
 
 def main() -> int:
@@ -220,7 +265,12 @@ def main() -> int:
     parser.add_argument("--taap-evidence", type=Path)
     parser.add_argument("--math-vectors", type=Path)
     parser.add_argument("--o6-evidence", type=Path)
+    parser.add_argument("--c5po-public-key", type=Path)
+    parser.add_argument("--c5po-public-key-sha256")
     parser.add_argument("--human-attestation", type=Path)
+    parser.add_argument("--human-signature", type=Path)
+    parser.add_argument("--governance-public-key", type=Path)
+    parser.add_argument("--governance-public-key-sha256")
     parser.add_argument("--output", type=Path, default=Path("dingoos_integrated_evidence.json"))
     args = parser.parse_args()
 
@@ -229,10 +279,13 @@ def main() -> int:
         run_g1(args.archive, args.snowflake_source, args.repo_root),
         run_taap(args.taap_evidence),
         run_math(args.math_vectors),
-        run_o6(args.o6_evidence),
+        run_o6(args.o6_evidence, args.c5po_public_key, args.c5po_public_key_sha256),
     ]
     tech_pass = all(r["status"] == "PASS" for r in results)
-    results.append(run_human_attestation(args.human_attestation, tech_pass))
+    results.append(run_human_attestation(
+        args.human_attestation, tech_pass, args.governance_public_key,
+        args.governance_public_key_sha256, args.human_signature
+    ))
     promotion = all(r["status"] == "PASS" for r in results)
     manifest = {
         "schema": "DINGOOS-INTEGRATED-POC-EVIDENCE-001",
