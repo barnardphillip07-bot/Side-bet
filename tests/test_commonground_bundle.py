@@ -11,7 +11,7 @@ class CommonGroundBundleTests(unittest.TestCase):
         source=(ROOT/"supabase/functions/commonground-app/index.ts").read_text(encoding="utf-8")
         generated=BUNDLE.render_bundle(source,ROOT)
         assets=json.loads(BUNDLE.ASSETS_RE.search(generated).group(1))
-        required={"/","/index.html","/app.js","/supabase-client.js","/knowledge-search.js","/study-buddy/","/study-buddy/index.html","/study-buddy/app.js","/study-buddy/derivation.js","/encyclopaedia/","/encyclopaedia/index.html","/encyclopaedia/app.js","/encyclopaedia/search-contract.js","/privacy-notice.html"}
+        required={"/","/index.html","/app.js","/supabase-client.js","/encyclopaedia/knowledge-search.js","/study-buddy/","/study-buddy/index.html","/study-buddy/app.js","/study-buddy/derivation.js","/encyclopaedia/","/encyclopaedia/index.html","/encyclopaedia/app.js","/encyclopaedia/search-contract.js","/privacy-notice.html"}
         self.assertTrue(required.issubset(assets))
         self.assertEqual(assets["/"]["body"],(ROOT/"apps/commonground/index.html").read_text(encoding="utf-8"))
         self.assertIn("knowledge-search-form",assets["/"]["body"])
