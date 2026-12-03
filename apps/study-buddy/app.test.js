@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LESSONS, evaluateAnswer, createProgressRecord } from "./app.js";
@@ -66,3 +67,5 @@ test("progress export requires explicit approval, complete valid results and a k
   assert.equal(record.results[0].attempts, 2);
   assert.match(record.persistence, /NOT CONNECTED TO KNOWLEDGE SNOWFLAKE/);
 });
+
+test("browser Study Buddy exposes and wires the restricted derivation evaluator",()=>{const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");const app=readFileSync(new URL("./app.js",import.meta.url),"utf8");assert.match(html,/id="derivation-check-button"/);assert.match(app,/import \{ evaluateLinearDerivation \}/);assert.match(app,/addEventListener\("click", checkDerivation\)/);assert.match(app,/Mastery is NOT ASSESSED/);});
