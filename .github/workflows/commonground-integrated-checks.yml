@@ -27,6 +27,7 @@ on:
       - "services/governance/**"
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
+      - "apps/study-buddy/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
       - "services/commonground/**"
