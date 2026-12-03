@@ -1,3 +1,4 @@
+import { evaluateLinearDerivation } from "./derivation.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -249,7 +250,22 @@ function downloadProgress() {
   $("export-status").textContent = "Your approved progress export was prepared as a local file. It has not been written to Knowledge Snowflake.";
 }
 
+function checkDerivation() {
+  const result = evaluateLinearDerivation({
+    initialEquation: $("derivation-initial").value,
+    expectedValue: Number($("derivation-expected").value),
+    steps: [
+      { operation: $("derivation-op-1").value, operand: Number($("derivation-operand-1").value), equation: $("derivation-equation-1").value, source: "LEARNER" },
+      { operation: $("derivation-op-2").value, operand: Number($("derivation-operand-2").value), equation: $("derivation-equation-2").value, source: "LEARNER" }
+    ]
+  });
+  $("derivation-feedback").textContent = result.valid
+    ? "Both transformations are valid for this restricted exercise; solution x = " + result.solution + ". Mastery is NOT ASSESSED."
+    : "Derivation not accepted at step " + result.firstFailedStep + ": " + result.reason + " Mastery is NOT ASSESSED.";
+}
+
 function init() {
+  $("derivation-check-button").addEventListener("click", checkDerivation);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
     state.level = $("level").value;
