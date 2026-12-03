@@ -1,4 +1,5 @@
 import { getSupabase, invokeTAAP } from "./supabase-client.js";
+import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "./knowledge-search.js";
 
 export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
 export function normaliseTopic(value){return String(value??"").trim().toLowerCase().replace(/\s+/g," ");}
@@ -330,9 +331,77 @@ async function saveNote(){
   $("knowledge-note").value="";showMessage("note-feedback","Note submitted for educator review.");await loadState();
  }catch(error){showMessage("note-feedback",error?.message??"Note could not be saved.");}
 }
+
+const KNOWLEDGE_SEARCH_PAGE_SIZE = 20;
+let knowledgeSearchOffset = 0;
+let knowledgeSearchBusy = false;
+let knowledgeSearchExhausted = false;
+let knowledgeSearchQuery = "";
+
+function renderKnowledgeSearchResult(record) {
+ const card=node("article","item","");
+ card.append(node("strong","",record.title));
+ const meta=node("p","small muted","");
+ meta.textContent="Classification: "+record.classification+" · Origin: "+record.origin+" · Published: "+(record.createdAt?niceDate(record.createdAt):"date unavailable");
+ card.append(meta);
+ if(record.body)card.append(node("p","small",record.body.length>520?record.body.slice(0,520)+"…":record.body));
+ card.append(node("p","small","Canonical Knowledge Snowflake pointer: "+record.snowflakeObjectId+" @ version "+record.snowflakeObjectVersion));
+ card.append(node("p","small muted","CommonGround catalogue projection: "+record.itemId+" · projection version "+record.projectionVersion));
+ card.append(node("p","small muted","Projection content SHA-256: "+record.projectionSha256+" (not asserted to be the canonical Snowflake blob digest)"));
+ return card;
+}
+
+async function searchKnowledge({reset=false}={}) {
+ const form=$("knowledge-search-form"), queryInput=$("knowledge-search-query"), results=$("knowledge-search-results");
+ const searchButton=$("knowledge-search-button"), moreButton=$("knowledge-search-more");
+ if(!form||!queryInput||!results||!searchButton||!moreButton)return;
+ if(knowledgeSearchBusy||(knowledgeSearchExhausted&&!reset))return;
+ if(!client||!session||profile?.status!=="active"){
+  showMessage("knowledge-search-status","Sign in with an active CommonGround invitation to search published knowledge.");
+  return;
+ }
+ if(reset){
+  knowledgeSearchQuery=queryInput.value.trim();
+  knowledgeSearchOffset=0;
+  knowledgeSearchExhausted=false;
+  results.replaceChildren();
+ }
+ knowledgeSearchBusy=true;
+ searchButton.disabled=true;
+ moreButton.disabled=true;
+ try{
+  const {data,error}=await client.rpc("cg_encyclopaedia_search_snowflake",
+   buildKnowledgeSearchParams(knowledgeSearchQuery,KNOWLEDGE_SEARCH_PAGE_SIZE,knowledgeSearchOffset));
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  const mapped=mapKnowledgeSearchRows(rows);
+  for(const record of mapped.results)results.append(renderKnowledgeSearchResult(record));
+  knowledgeSearchOffset=nextSearchOffset(knowledgeSearchOffset,rows);
+  knowledgeSearchExhausted=!searchHasMore(rows,KNOWLEDGE_SEARCH_PAGE_SIZE);
+  if(rows.length===0&&knowledgeSearchOffset===0){
+   showMessage("knowledge-search-status","No published, Snowflake-linked knowledge records match this search. Drafts and unverified proposals are intentionally excluded.");
+  }else{
+   let message="Loaded "+mapped.results.length+" provenance-complete result"+(mapped.results.length===1?"":"s")+".";
+   if(mapped.rejected)message+=" Withheld "+mapped.rejected+" row(s) with incomplete source pointers or invalid projection digests.";
+   if(!knowledgeSearchExhausted)message+=" More results are available.";
+   showMessage("knowledge-search-status",message);
+  }
+  moreButton.classList.toggle("hidden",knowledgeSearchExhausted||rows.length===0);
+ }catch(error){
+  showMessage("knowledge-search-status","Knowledge search unavailable: "+(error?.message??"database request failed"));
+  moreButton.classList.add("hidden");
+ }finally{
+  knowledgeSearchBusy=false;
+  searchButton.disabled=false;
+  moreButton.disabled=false;
+ }
+}
+
 function init(){
  $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
  $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
+ $("knowledge-search-form").addEventListener("submit",event=>{event.preventDefault();void searchKnowledge({reset:true});});
+ $("knowledge-search-more").onclick=()=>void searchKnowledge();
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
  $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
