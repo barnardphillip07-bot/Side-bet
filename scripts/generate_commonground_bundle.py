@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
-"""Deterministically synchronise CommonGround HTML into its Edge Function bundle."""
+"""Deterministically build the complete CommonGround Edge application bundle."""
 from __future__ import annotations
-import argparse
-import json
-import re
-import sys
+import argparse, json, re, sys
 from pathlib import Path
 
 ASSETS_RE = re.compile(r"(?m)^const ASSETS = (\{.*\});$")
+ROUTES = {
+    "/": ("apps/commonground/index.html", "text/html; charset=utf-8"),
+    "/index.html": ("apps/commonground/index.html", "text/html; charset=utf-8"),
+    "/app.js": ("apps/commonground/app.js", "text/javascript; charset=utf-8"),
+    "/supabase-client.js": ("apps/commonground/supabase-client.js", "text/javascript; charset=utf-8"),
+    "/knowledge-search.js": ("apps/commonground/knowledge-search.js", "text/javascript; charset=utf-8"),
+    "/privacy-notice.html": ("apps/commonground/privacy-notice.html", "text/html; charset=utf-8"),
+    "/commonground/supabase-client.js": ("apps/commonground/supabase-client.js", "text/javascript; charset=utf-8"),
+    "/study-buddy/": ("apps/study-buddy/index.html", "text/html; charset=utf-8"),
+    "/study-buddy/index.html": ("apps/study-buddy/index.html", "text/html; charset=utf-8"),
+    "/study-buddy/app.js": ("apps/study-buddy/app.js", "text/javascript; charset=utf-8"),
+    "/study-buddy/derivation.js": ("apps/study-buddy/derivation.js", "text/javascript; charset=utf-8"),
+    "/encyclopaedia/": ("apps/encyclopaedia/index.html", "text/html; charset=utf-8"),
+    "/encyclopaedia/index.html": ("apps/encyclopaedia/index.html", "text/html; charset=utf-8"),
+    "/encyclopaedia/app.js": ("apps/encyclopaedia/app.js", "text/javascript; charset=utf-8"),
+    "/encyclopaedia/search-contract.js": ("apps/encyclopaedia/search-contract.js", "text/javascript; charset=utf-8"),
+}
 
-def render_bundle(index_source: str, html_source: str) -> str:
+def render_bundle(index_source: str, root: Path) -> str:
     matches = list(ASSETS_RE.finditer(index_source))
     if len(matches) != 1:
         raise ValueError(f"expected exactly one ASSETS declaration, found {len(matches)}")
+    assets = {}
+    for route, (relative, content_type) in ROUTES.items():
+        path = root / relative
+        if not path.is_file():
+            raise ValueError(f"required bundle source missing: {relative}")
+        assets[route] = {"body": path.read_text(encoding="utf-8"), "type": content_type}
     match = matches[0]
-    assets = json.loads(match.group(1))
-    for route in ("/", "/index.html"):
-        if route not in assets:
-            raise ValueError(f"required HTML route missing from ASSETS: {route}")
-        if assets[route].get("type") != "text/html; charset=utf-8":
-            raise ValueError(f"unexpected content type for {route}")
-        assets[route]["body"] = html_source
     replacement = "const ASSETS = " + json.dumps(assets, ensure_ascii=False, separators=(",", ":")) + ";"
     return index_source[:match.start()] + replacement + index_source[match.end():]
 
@@ -30,21 +43,19 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     index_path = root / "supabase/functions/commonground-app/index.ts"
-    html_path = root / "apps/commonground/index.html"
     original = index_path.read_text(encoding="utf-8")
-    canonical_html = html_path.read_text(encoding="utf-8")
-    generated = render_bundle(original, canonical_html)
+    generated = render_bundle(original, root)
     if args.check:
         if generated != original:
             print("CommonGround Edge bundle is stale; run scripts/generate_commonground_bundle.py", file=sys.stderr)
             return 1
-        print("CommonGround Edge bundle matches canonical HTML.")
+        print("Complete CommonGround Edge bundle matches all canonical application sources.")
         return 0
     if generated != original:
         index_path.write_text(generated, encoding="utf-8", newline="")
-        print("Updated embedded HTML routes from apps/commonground/index.html.")
+        print("Updated complete CommonGround Edge application bundle.")
     else:
-        print("CommonGround Edge bundle already matches canonical HTML.")
+        print("CommonGround Edge bundle is already current.")
     return 0
 
 if __name__ == "__main__":
