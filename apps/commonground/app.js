@@ -310,6 +310,13 @@ function evaluateAssuranceInput(){
   showMessage("assurance-feedback","Assessment calculated in this browser session only. It has not been written to Supabase or Knowledge Snowflake.");
  }catch(error){showMessage("assurance-feedback","Cannot evaluate evidence: "+error.message);}
 }
+function validateAssuranceEvidenceInput(){
+ try{
+  const record=JSON.parse($("assurance-record").value||"{}");
+  const result=validateAssuranceEvidence(record);
+  showMessage("assurance-record-feedback",result.status+(result.errors.length?": "+result.errors.join(" "):". Classification validated; no evidence promotion or persistence performed."));
+ }catch(error){showMessage("assurance-record-feedback","Cannot validate evidence record: "+error.message);}
+}
 function exportAssuranceReport(){
  const result=window.__cgAssuranceResult??evaluateAssuranceMetrics({});
  download("dingoos-assurance-report.json",{...result,created_at:new Date().toISOString(),
@@ -417,7 +424,7 @@ function init(){
  $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
  $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
- $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;$("assurance-evaluate-button").onclick=evaluateAssuranceInput;$("assurance-export-button").onclick=exportAssuranceReport;
+ $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;$("assurance-evaluate-button").onclick=evaluateAssuranceInput;$("assurance-export-button").onclick=exportAssuranceReport;$("assurance-record-validate-button").onclick=validateAssuranceEvidenceInput;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported with emergent-development versions and provenance; no live C4PO call was made.");};
  $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
