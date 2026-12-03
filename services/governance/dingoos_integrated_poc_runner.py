@@ -168,7 +168,12 @@ def run_math(path: Path | None) -> dict:
     try:
         d = json.loads(path.read_text())
         a = ambient_coherence(d["ambient_coherence"]["phases"])
-        b = dingo_information_current(**d["information_current"])
+        info = dict(d["information_current"])
+        # JSON encodes complex values as [real, imag] pairs.
+        info["psi"] = complex(*info["psi"]) if isinstance(info["psi"], list) else complex(info["psi"])
+        info["alpha"] = complex(*info["alpha"]) if isinstance(info["alpha"], list) else complex(info["alpha"])
+        info["grad_psi"] = [complex(*z) if isinstance(z, list) else complex(z) for z in info["grad_psi"]]
+        b = dingo_information_current(**info)
         c = probability_weaving(**d["probability_weaving"])
         t = thermodynamic_circulation(**d["thermodynamic_circulation"])
         s = spice_reciprocal_piezo_balance(**d["spice_reciprocal_piezo"])
