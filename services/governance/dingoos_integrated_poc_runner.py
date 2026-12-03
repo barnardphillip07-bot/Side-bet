@@ -12,6 +12,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -226,11 +228,156 @@ def run_taap(path: Path | None) -> dict:
         },
     )
 
+def validate_o6_evidence(
+    envelope: dict, metrics: dict, raw_dataset_sha256: str, expected_verifier_id: str
+) -> dict:
+    """Validate the *signed* O6 protocol record; never trust an unsigned PASS flag.
+
+    The verifier checks evidence completeness and internal consistency. It does not
+    recompute bootstrap/calibration/permutation statistics; those computations belong
+    to the independent C5PO evaluator, whose envelope is signature-verified by run_o6.
+    """
+    checks: dict[str, bool] = {}
+    reasons: list[str] = []
+
+    def check(name: str, passed: bool, reason: str) -> None:
+        checks[name] = bool(passed)
+        if not passed:
+            reasons.append(reason)
+
+    def finite_number(value: object) -> bool:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+    def positive_integer(value: object) -> bool:
+        return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+    def nonnegative_integer(value: object) -> bool:
+        return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+    def sha256_value(value: object) -> bool:
+        return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+    check("envelope_schema", envelope.get("schema") == "DINGOOS-C5PO-O6-ENVELOPE-001",
+          "Missing or unsupported C5PO O6 envelope schema.")
+    check("verifier_identity", envelope.get("verifier_id") == expected_verifier_id
+          and envelope.get("verifier_role") == "verifier_c5po",
+          "Envelope verifier identity/role does not match the independently authorised C5PO verifier.")
+    check("raw_dataset_binding", envelope.get("raw_dataset_sha256") == raw_dataset_sha256,
+          "Signed envelope is not bound to the supplied raw dataset SHA-256.")
+    check("metric_spec_binding", isinstance(envelope.get("metric_spec_id"), str)
+          and bool(envelope.get("metric_spec_id", "").strip())
+          and sha256_value(envelope.get("metric_spec_sha256")),
+          "Signed envelope must identify and hash the exact metric specification used.")
+
+    paired = envelope.get("paired_bootstrap")
+    paired = paired if isinstance(paired, dict) else {}
+    lower = metrics.get("paired_bootstrap_skill_ci_025_lower")
+    check("paired_bootstrap_method", isinstance(paired.get("method"), str)
+          and bool(paired.get("method", "").strip())
+          and paired.get("paired") is True
+          and isinstance(paired.get("resampling_unit"), str)
+          and bool(paired.get("resampling_unit", "").strip()),
+          "Paired bootstrap method, pairing flag and resampling unit are required.")
+    check("paired_bootstrap_reproducibility", positive_integer(paired.get("n_pairs"))
+          and positive_integer(paired.get("replicates"))
+          and nonnegative_integer(paired.get("seed")),
+          "Paired bootstrap must record pair count, replicate count and random seed.")
+    check("paired_bootstrap_quantile", finite_number(paired.get("lower_quantile"))
+          and math.isclose(float(paired.get("lower_quantile")), 0.025, rel_tol=0.0, abs_tol=1e-12)
+          and finite_number(paired.get("lower_bound"))
+          and finite_number(lower)
+          and math.isclose(float(paired.get("lower_bound")), float(lower), rel_tol=1e-9, abs_tol=1e-12),
+          "Signed paired-bootstrap 2.5% lower bound must equal the manifest metric.")
+
+    calibration = envelope.get("calibration_90")
+    calibration = calibration if isinstance(calibration, dict) else {}
+    ece90 = metrics.get("ece90")
+    check("calibration_definition", isinstance(calibration.get("method"), str)
+          and bool(calibration.get("method", "").strip())
+          and isinstance(calibration.get("definition"), str)
+          and bool(calibration.get("definition", "").strip()),
+          "ECE90 method and exact metric definition must be stated in the signed envelope.")
+    check("calibration_sample_spec", finite_number(calibration.get("nominal_coverage"))
+          and math.isclose(float(calibration.get("nominal_coverage")), 0.90, rel_tol=0.0, abs_tol=1e-12)
+          and positive_integer(calibration.get("sample_count"))
+          and positive_integer(calibration.get("bin_count")),
+          "ECE90 must record 90% nominal coverage, sample count and bin count.")
+    check("calibration_metric_binding", finite_number(calibration.get("ece90"))
+          and finite_number(ece90)
+          and math.isclose(float(calibration.get("ece90")), float(ece90), rel_tol=1e-9, abs_tol=1e-12)
+          and calibration.get("raw_dataset_sha256") == raw_dataset_sha256,
+          "Signed ECE90 value must match the manifest and bind to the raw dataset.")
+
+    sharp = envelope.get("interval_sharpness")
+    sharp = sharp if isinstance(sharp, dict) else {}
+    sharpness_ratio = metrics.get("interval_sharpness_ratio")
+    candidate_width = sharp.get("candidate_mean_width")
+    baseline_width = sharp.get("baseline_mean_width")
+    ratio = sharp.get("ratio")
+    widths_valid = finite_number(candidate_width) and finite_number(baseline_width) \
+        and float(candidate_width) > 0 and float(baseline_width) > 0
+    calculated_ratio = float(candidate_width) / float(baseline_width) if widths_valid else float("nan")
+    check("sharpness_definition", isinstance(sharp.get("method"), str)
+          and bool(sharp.get("method", "").strip())
+          and isinstance(sharp.get("unit"), str) and bool(sharp.get("unit", "").strip())
+          and finite_number(sharp.get("nominal_coverage"))
+          and math.isclose(float(sharp.get("nominal_coverage")), 0.90, rel_tol=0.0, abs_tol=1e-12),
+          "Interval sharpness method, width unit and 90% nominal coverage are required.")
+    check("sharpness_ratio_recomputed", widths_valid and finite_number(ratio)
+          and math.isclose(float(ratio), calculated_ratio, rel_tol=1e-9, abs_tol=1e-12)
+          and finite_number(sharpness_ratio)
+          and math.isclose(float(sharpness_ratio), calculated_ratio, rel_tol=1e-9, abs_tol=1e-12),
+          "Signed interval-width ratio must equal candidate mean width divided by baseline mean width.")
+
+    permutation = envelope.get("permutation_surrogate")
+    permutation = permutation if isinstance(permutation, dict) else {}
+    p_value = permutation.get("p_value")
+    alpha = permutation.get("alpha")
+    p_numeric = finite_number(p_value) and 0.0 <= float(p_value) <= 1.0
+    alpha_numeric = finite_number(alpha) and 0.0 < float(alpha) < 1.0
+    check("permutation_method", isinstance(permutation.get("method"), str)
+          and bool(permutation.get("method", "").strip())
+          and isinstance(permutation.get("null_hypothesis"), str)
+          and bool(permutation.get("null_hypothesis", "").strip())
+          and permutation.get("paired") is True,
+          "Permutation surrogate method, paired design and null hypothesis are required.")
+    check("permutation_reproducibility", positive_integer(permutation.get("n_permutations"))
+          and positive_integer(permutation.get("sample_count"))
+          and nonnegative_integer(permutation.get("random_seed")),
+          "Permutation surrogate must record sample count, permutation count and seed.")
+    check("permutation_dataset_binding", permutation.get("raw_dataset_sha256") == raw_dataset_sha256
+          and sha256_value(permutation.get("surrogate_dataset_sha256")),
+          "Permutation surrogate results must bind to the raw dataset and identify the surrogate dataset digest.")
+    check("permutation_significance", p_numeric and alpha_numeric
+          and permutation.get("passed") is (bool(p_numeric and alpha_numeric and float(p_value) <= float(alpha))),
+          "Permutation PASS must be consistent with the recorded p-value and alpha.")
+
+    complete = all(checks.values())
+    thresholds_pass = (
+        complete
+        and finite_number(lower) and float(lower) > 0.0
+        and finite_number(ece90) and 0.0 <= float(ece90) <= 0.08
+        and finite_number(sharpness_ratio) and 0.0 < float(sharpness_ratio) <= 1.15
+        and permutation.get("passed") is True
+        and p_numeric and alpha_numeric and float(p_value) <= float(alpha)
+    )
+    return {
+        "complete": complete,
+        "thresholds_pass": thresholds_pass,
+        "checks": checks,
+        "reasons": reasons,
+        "metric_spec_id": envelope.get("metric_spec_id"),
+        "metric_spec_sha256": envelope.get("metric_spec_sha256"),
+        "permutation_p_value": p_value,
+        "permutation_alpha": alpha,
+    }
+
+
 def run_o6(path: Path | None, public_key: Path | None = None,
             expected_key_sha256: str | None = None) -> dict:
     if path is None or not path.is_file():
         return gate("C5PO_O6", "BLOCKED", "UNV",
-                    "Independent C5PO evidence envelope and raw evaluation dataset are required.")
+                    "Independent C5PO signed evidence envelope and raw evaluation dataset are required.")
     try:
         d = json.loads(path.read_text())
         raw_path = Path(d["raw_dataset_path"])
@@ -238,19 +385,16 @@ def run_o6(path: Path | None, public_key: Path | None = None,
         signature_path = Path(d["signature_path"])
         metrics = d["metrics"]
         verifier = d["c5po_verifier_id"]
-        permutation = d["permutation_surrogate_pass"]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return gate("C5PO_O6", "BLOCKED", "UNV", f"Malformed O6 evidence: {exc}")
-    if not raw_path.is_file() or not envelope_path.is_file() or not signature_path.is_file():
+    if not isinstance(metrics, dict) or not raw_path.is_file() \
+            or not envelope_path.is_file() or not signature_path.is_file():
         return gate("C5PO_O6", "BLOCKED", "UNV",
-                    "Raw dataset, signed evidence envelope and detached signature are all required.")
+                    "Raw dataset, signed envelope, detached signature and metrics object are all required.")
     try:
         envelope = json.loads(envelope_path.read_text())
-        lower = float(metrics["paired_bootstrap_skill_ci_025_lower"])
-        ece90 = float(metrics["ece90"])
-        sharpness = float(metrics["interval_sharpness_ratio"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return gate("C5PO_O6", "BLOCKED", "UNV", "Required O6 metrics or signed envelope are invalid.")
+    except (OSError, ValueError, TypeError):
+        return gate("C5PO_O6", "BLOCKED", "UNV", "C5PO signed evidence envelope is not valid JSON.")
 
     raw_hash = sha256_file(raw_path)
     signature_ok, signature_evidence = verify_openssl_signature(
@@ -258,32 +402,39 @@ def run_o6(path: Path | None, public_key: Path | None = None,
     )
     envelope_binds_data = envelope.get("raw_dataset_sha256") == raw_hash
     envelope_binds_metrics = envelope.get("metrics") == metrics
-    evidence_authenticated = signature_ok and envelope_binds_data and envelope_binds_metrics
-    thresholds_pass = (
-        bool(verifier) and permutation is True and lower > 0.0
-        and 0.0 <= ece90 <= 0.08 and 0.0 < sharpness <= 1.15
+    protocol = validate_o6_evidence(envelope, metrics, raw_hash, verifier)
+    evidence_authenticated = (
+        signature_ok and envelope_binds_data and envelope_binds_metrics
+        and protocol["complete"]
     )
+
     if not evidence_authenticated:
         status, evidence_class = "BLOCKED", "UNV"
-        detail = "C5PO evidence signature, trusted-key fingerprint, raw-dataset binding or metric binding is missing/invalid."
-    elif not thresholds_pass:
+        detail = "C5PO signature/key, raw-data and metric binding, or structured O6 evidence protocol is incomplete."
+    elif not protocol["thresholds_pass"]:
         status, evidence_class = "FAIL", "REP"
         detail = "Authenticated C5PO evidence fails one or more O6 statistical acceptance thresholds."
     else:
         status, evidence_class = "PASS", "REP"
-        detail = "C5PO signed envelope, raw dataset binding, metric binding and O6 thresholds verified."
+        detail = "C5PO signature, trusted-key fingerprint, raw-data binding and structured O6 thresholds verified."
 
     return gate("C5PO_O6", status, evidence_class, detail,
-                {"c5po_verifier_id": verifier, "metrics": metrics,
-                 "permutation_surrogate_pass": permutation,
-                 "raw_dataset_sha256": raw_hash,
-                 "evidence_envelope_sha256": sha256_file(envelope_path),
-                 "signature_verification": signature_evidence,
-                 "evidence_authenticated": evidence_authenticated,
-                 "envelope_binds_dataset": envelope_binds_data,
-                 "envelope_binds_metrics": envelope_binds_metrics,
-                 "thresholds": {"skill_ci_025_lower_gt": 0.0, "ece90_max": 0.08,
-                                "interval_sharpness_ratio_max": 1.15}})
+                {
+                    "c5po_verifier_id": verifier,
+                    "raw_dataset_sha256": raw_hash,
+                    "evidence_envelope_sha256": sha256_file(envelope_path),
+                    "signature_verification": signature_evidence,
+                    "envelope_binds_dataset": envelope_binds_data,
+                    "envelope_binds_metrics": envelope_binds_metrics,
+                    "evidence_authenticated": evidence_authenticated,
+                    "o6_protocol": protocol,
+                    "thresholds": {
+                        "paired_bootstrap_ci_025_lower_gt": 0.0,
+                        "ece90_max": 0.08,
+                        "interval_sharpness_ratio_max": 1.15,
+                        "permutation_surrogate": "signed paired test; recorded p_value <= recorded alpha",
+                    },
+                })
 
 def run_math(path: Path | None) -> dict:
     if path is None or not path.is_file():

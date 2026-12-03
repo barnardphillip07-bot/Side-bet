@@ -13,7 +13,7 @@ from services.governance.dingoos_mathematics_gate import (
     evidence_manifest,
 )
 from services.governance.dingoos_integrated_poc_runner import (
-    run_taap, run_o6, run_math, run_human_attestation, gate, attach_gate_chain,
+    run_taap, run_o6, run_math, run_human_attestation, gate, attach_gate_chain, validate_o6_evidence,
 )
 
 
@@ -178,6 +178,130 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
         ]
         changed_root = attach_gate_chain(changed)
         self.assertNotEqual(root, changed_root)
+
+    def test_o6_requires_signed_structured_permutation_and_calibration_evidence(self):
+        metrics = {
+            "paired_bootstrap_skill_ci_025_lower": 0.03,
+            "ece90": 0.04,
+            "interval_sharpness_ratio": 1.10,
+        }
+        incomplete = {
+            "schema": "DINGOOS-C5PO-O6-ENVELOPE-001",
+            "verifier_id": "c5po-independent-01",
+            "verifier_role": "verifier_c5po",
+            "raw_dataset_sha256": "a" * 64,
+            "metrics": metrics,
+            "permutation_surrogate_pass": True,
+        }
+        result = validate_o6_evidence(incomplete, metrics, "a" * 64, "c5po-independent-01")
+        self.assertFalse(result["complete"])
+        self.assertFalse(result["thresholds_pass"])
+        self.assertIn("permutation_method", result["checks"])
+        self.assertFalse(result["checks"]["permutation_method"])
+
+    def test_o6_structured_signed_evidence_validates_consistent_metrics(self):
+        metrics = {
+            "paired_bootstrap_skill_ci_025_lower": 0.03,
+            "ece90": 0.04,
+            "interval_sharpness_ratio": 1.10,
+        }
+        raw_hash = "a" * 64
+        envelope = {
+            "schema": "DINGOOS-C5PO-O6-ENVELOPE-001",
+            "verifier_id": "c5po-independent-01",
+            "verifier_role": "verifier_c5po",
+            "raw_dataset_sha256": raw_hash,
+            "metric_spec_id": "DINGOOS-O6-METRIC-SPEC-001",
+            "metric_spec_sha256": "b" * 64,
+            "metrics": metrics,
+            "paired_bootstrap": {
+                "method": "paired_percentile_bootstrap",
+                "paired": True,
+                "resampling_unit": "participant_id",
+                "n_pairs": 120,
+                "replicates": 10000,
+                "seed": 20261203,
+                "lower_quantile": 0.025,
+                "lower_bound": 0.03,
+            },
+            "calibration_90": {
+                "method": "empirical_90_percent_interval_coverage",
+                "definition": "absolute deviation between empirical and nominal 90% interval coverage",
+                "nominal_coverage": 0.90,
+                "sample_count": 120,
+                "bin_count": 10,
+                "ece90": 0.04,
+                "raw_dataset_sha256": raw_hash,
+            },
+            "interval_sharpness": {
+                "method": "mean_prediction_interval_width",
+                "unit": "normalised_score",
+                "nominal_coverage": 0.90,
+                "candidate_mean_width": 0.88,
+                "baseline_mean_width": 0.80,
+                "ratio": 1.10,
+            },
+            "permutation_surrogate": {
+                "method": "paired_sign_flip_permutation",
+                "null_hypothesis": "candidate and baseline have equal expected paired skill",
+                "paired": True,
+                "sample_count": 120,
+                "n_permutations": 10000,
+                "random_seed": 20261203,
+                "p_value": 0.02,
+                "alpha": 0.05,
+                "passed": True,
+                "raw_dataset_sha256": raw_hash,
+                "surrogate_dataset_sha256": "c" * 64,
+            },
+        }
+        result = validate_o6_evidence(envelope, metrics, raw_hash, "c5po-independent-01")
+        self.assertTrue(result["complete"], result["reasons"])
+        self.assertTrue(result["thresholds_pass"], result["checks"])
+
+    def test_o6_permutation_boolean_cannot_override_failed_p_value(self):
+        metrics = {
+            "paired_bootstrap_skill_ci_025_lower": 0.03,
+            "ece90": 0.04,
+            "interval_sharpness_ratio": 1.10,
+        }
+        raw_hash = "a" * 64
+        envelope = {
+            "schema": "DINGOOS-C5PO-O6-ENVELOPE-001",
+            "verifier_id": "c5po-independent-01",
+            "verifier_role": "verifier_c5po",
+            "raw_dataset_sha256": raw_hash,
+            "metric_spec_id": "DINGOOS-O6-METRIC-SPEC-001",
+            "metric_spec_sha256": "b" * 64,
+            "metrics": metrics,
+            "paired_bootstrap": {
+                "method": "paired_percentile_bootstrap", "paired": True,
+                "resampling_unit": "participant_id", "n_pairs": 120,
+                "replicates": 10000, "seed": 1, "lower_quantile": 0.025,
+                "lower_bound": 0.03,
+            },
+            "calibration_90": {
+                "method": "empirical_90_percent_interval_coverage",
+                "definition": "absolute coverage error at 90% nominal coverage",
+                "nominal_coverage": 0.90, "sample_count": 120,
+                "bin_count": 10, "ece90": 0.04, "raw_dataset_sha256": raw_hash,
+            },
+            "interval_sharpness": {
+                "method": "mean_prediction_interval_width", "unit": "score",
+                "nominal_coverage": 0.90, "candidate_mean_width": 0.88,
+                "baseline_mean_width": 0.80, "ratio": 1.10,
+            },
+            "permutation_surrogate": {
+                "method": "paired_sign_flip_permutation",
+                "null_hypothesis": "equal paired skill", "paired": True,
+                "sample_count": 120, "n_permutations": 10000, "random_seed": 1,
+                "p_value": 0.30, "alpha": 0.05, "passed": True,
+                "raw_dataset_sha256": raw_hash, "surrogate_dataset_sha256": "c" * 64,
+            },
+        }
+        result = validate_o6_evidence(envelope, metrics, raw_hash, "c5po-independent-01")
+        self.assertTrue(result["complete"], result["reasons"])
+        self.assertFalse(result["thresholds_pass"])
 
     def test_manifest_hash_is_deterministic_and_not_empty_pass(self):
         blocked = ambient_coherence([])
