@@ -295,7 +295,7 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
                 "method": "paired_sign_flip_permutation",
                 "null_hypothesis": "equal paired skill", "paired": True,
                 "sample_count": 120, "n_permutations": 10000, "random_seed": 1,
-                "p_value": 0.30, "alpha": 0.05, "passed": True,
+                "p_value": 0.30, "alpha": 0.05, "passed": False,
                 "raw_dataset_sha256": raw_hash, "surrogate_dataset_sha256": "c" * 64,
             },
         }

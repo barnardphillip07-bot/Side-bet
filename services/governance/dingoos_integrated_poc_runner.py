@@ -395,6 +395,8 @@ def run_o6(path: Path | None, public_key: Path | None = None,
         envelope = json.loads(envelope_path.read_text())
     except (OSError, ValueError, TypeError):
         return gate("C5PO_O6", "BLOCKED", "UNV", "C5PO signed evidence envelope is not valid JSON.")
+    if not isinstance(envelope, dict):
+        return gate("C5PO_O6", "BLOCKED", "UNV", "C5PO signed evidence envelope must be a JSON object.")
 
     raw_hash = sha256_file(raw_path)
     signature_ok, signature_evidence = verify_openssl_signature(
