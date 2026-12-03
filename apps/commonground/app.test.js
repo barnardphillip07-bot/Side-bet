@@ -112,3 +112,19 @@ test("CommonGround search uses the canonical-pointer RPC and describes the prove
  assert.match(APP_SOURCE,/not asserted to be the canonical Snowflake blob digest/);
  assert.match(APP_SOURCE,/provenance-complete result/);
 });
+
+test("synthetic demo workspace is explicitly separate from live and canonical records",()=>{
+ const demo=createDemoSessionState();
+ assert.ok(demo.entries.length>0);
+ assert.ok(demo.entries.every(x=>x.demo===true));
+ assert.equal(demo.entries.find(x=>x.owner==="Learner A").ownerId,"demo-learner");
+ assert.equal(demo.exchanges.length,0);
+ assert.equal(demo.notes.length,0);
+ assert.equal(demo.emergent.length,0);
+ assert.ok(demo.entries.every(x=>!Object.hasOwn(x,"source_snowflake_object_id")));
+});
+test("synthetic demo mode is labelled and prevents live Encyclopaedia search",()=>{
+ assert.match(APP_SOURCE,/DEMO MODE/);
+ assert.match(APP_SOURCE,/No Supabase reads or writes occur/);
+ assert.match(APP_SOURCE,/live Encyclopaedia search is disabled/);
+});
