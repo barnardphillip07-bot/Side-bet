@@ -54,6 +54,7 @@ jobs:
         run: |
           python scripts/generate_commonground_bundle.py --check
           python -m unittest discover -s tests -p 'test_commonground_bundle.py' -v
+          node --test tests/test_commonground_routes.mjs
       - name: JavaScript syntax checks
         run: |
           node --check apps/commonground/app.js
