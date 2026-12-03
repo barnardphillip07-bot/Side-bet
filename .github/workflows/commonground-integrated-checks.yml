@@ -11,6 +11,7 @@ on:
       - "scripts/generate_commonground_bundle.py"
       - "tests/test_commonground_bundle.py"
       - "apps/encyclopaedia/**"
+      - "apps/study-buddy/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
       - "services/commonground/**"
@@ -56,10 +57,15 @@ jobs:
         run: |
           node --check apps/commonground/app.js
           node --check apps/commonground/supabase-client.js
+          node --check apps/commonground/knowledge-search.js
+          node --check apps/study-buddy/app.js
+          node --check apps/study-buddy/derivation.js
+          node --test apps/study-buddy/app.test.js apps/study-buddy/derivation.test.js
           node --check apps/encyclopaedia/app.js
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
           node --check apps/encyclopaedia/local-archive.js
+          node --test apps/encyclopaedia/search-contract.test.js
       - name: Verify local archive server syntax and HTTP safety
         run: |
           python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py services/encyclopaedia/snowflake_store_runtime.py services/encyclopaedia/commonground_handoff.py services/encyclopaedia/supabase_read_repository.py services/encyclopaedia/test_supabase_read_repository.py services/encyclopaedia/test_snowflake_store_runtime.py services/commonground/snowflake_writer.py services/commonground/verify_snowflake_writer.py services/governance/policy_engine.py services/governance/test_policy_engine.py
