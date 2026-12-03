@@ -110,16 +110,22 @@ def audit_event_snapshot(store) -> list[dict]:
 def orphan_blob_snapshot(store, store_root: Path) -> dict[str, str]:
     """Map every scanner-reported orphan identity to its actual on-disk SHA-256.
 
-    The identity is the store-relative path, optionally prefixed by a stable
-    blob_id/id supplied by scan_storage(). Paths must resolve inside the copied
-    store and exist as regular files. Unknown scanner shapes fail closed rather
-    than silently reducing the comparison to a count.
+    KnowledgeObjectStore.scan_storage() returns paths relative to store.blobs,
+    not the database/store root. The blob directory is therefore the resolution
+    root. It must remain inside the supplied temporary store root. Scanner records
+    may carry a stable blob_id/id; unknown shapes fail closed.
     """
     report = store.scan_storage()
     if not isinstance(report, dict) or not isinstance(report.get("orphan_blobs"), list):
         raise TypeError("scan_storage() must return an orphan_blobs list")
 
-    root = store_root.resolve(strict=True)
+    store_root_resolved = store_root.resolve(strict=True)
+    blob_root = Path(getattr(store, "blobs", store_root_resolved)).resolve(strict=True)
+    try:
+        blob_root.relative_to(store_root_resolved)
+    except ValueError as exc:
+        raise ValueError("Blob directory escapes temporary store") from exc
+
     snapshot: dict[str, str] = {}
     for orphan in report["orphan_blobs"]:
         stable_id = None
@@ -141,12 +147,12 @@ def orphan_blob_snapshot(store, store_root: Path) -> dict[str, str]:
 
         candidate = Path(raw_path)
         if not candidate.is_absolute():
-            candidate = root / candidate
+            candidate = blob_root / candidate
         resolved = candidate.resolve(strict=True)
         try:
-            relative = resolved.relative_to(root).as_posix()
+            relative = resolved.relative_to(blob_root).as_posix()
         except ValueError as exc:
-            raise ValueError(f"Orphan blob escapes temporary store: {raw_path}") from exc
+            raise ValueError(f"Orphan blob escapes temporary blob directory: {raw_path}") from exc
         if not resolved.is_file():
             raise ValueError(f"Orphan blob is not a regular file: {raw_path}")
 
