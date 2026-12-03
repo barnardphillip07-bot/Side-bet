@@ -192,3 +192,13 @@ The executable builder therefore exits with the expected fail-closed status unti
 The source snapshot package contains the 71 source files, manifest, appendix, builder and intake crosswalk. It does not include protected BIF/IP originals or root-level protected verification archives, which were not opened or included in the `/DingoOS/` scan.
 
 **Rev 0.2 disposition:** SOURCE HASH MANIFEST GENERATED; 71/71 SOURCE HASHES CAPTURED; 9/9 INTAKE WORKSTREAM LINKS VALID; EXACT MFR SET DELTA OPEN; AUDIT RELEASE REMAINS FAIL-CLOSED FOR HUMAN REVIEW.
+
+
+### 10.1 Integrity pins and CI status
+
+The Rev 0.2 integrity pins are recorded in `DINGOOS-AUDIT-MANIFEST-001-Rev0.2.sha256`:
+- JSON manifest SHA-256: `4a8d8c1c12460638447854907e0f74a95204a7c76bf56cd962472fec2530bd4a`.
+- Builder SHA-256: `998c4bacdb0259050ceb90137fb32708c2405b0805b19a822a6aefbe1e753491`.
+- Source snapshot ZIP SHA-256: `c2deace6b561c1a578910cd2c22eb3cb25819e05a04b476a26701df0895cbdd1`.
+
+Builder self-tests passed. The full manifest command returned exit code 2 by design because the exact historical 67-path/hash roster is unavailable; the generated JSON and Markdown outputs are valid count-only intake records and remain fail-closed. No GitHub Actions workflow run or combined status was returned for the latest PR head at the time of this check; CI is therefore **NOT RUN / NOT VERIFIED**, not passed.
