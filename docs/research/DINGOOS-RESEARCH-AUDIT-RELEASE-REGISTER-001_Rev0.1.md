@@ -170,3 +170,25 @@ This register is a consolidated **audit navigation and integration release**. It
 It does **not** certify completeness of all historical research, closure of all audit findings, live runtime integration, CommonGround production readiness, physical prototype readiness, experimental validation, BIF source authentication or GR/QM unification.
 
 **Disposition: AUDIT INDEX RELEASED FOR REVIEW; SOURCE INVENTORY PARTIAL; INDEPENDENT REVIEW OPEN; SCIENTIFIC AND PRODUCTION RELEASES REMAIN GATED.**
+
+
+## 10. Rev 0.2 source-by-source manifest and snapshot reconciliation
+
+**New controlling appendix:** [DINGOOS-AUDIT-MANIFEST-001 Rev 0.2](DINGOOS-AUDIT-MANIFEST-001-Rev0.2.md).
+
+The current recursive Library source tree was materialised as a read-only working copy and hashed from its exact bytes:
+- 71 files / 12 folders.
+- 60 `RELEASED_FOR_AUDIT`; 11 `DRAFT_UNRESOLVED`; 0 `RESTRICTED_EXCLUDED` within this specific `/DingoOS/` snapshot; 0 `VERIFIED_EVIDENCE` source documents.
+- Nine workstream intake findings link all 71 source entries. These are intake links, not substantive finding closure.
+- High-confidence private-key/token pattern scan: zero matches. This is not a general DLP or IP-rights certification.
+- The source files were not modified.
+
+### Historical MFR snapshot reconciliation
+
+`DINGOOS-MFR-REC-001 Rev0.1` §3 records 67 files under `/DingoOS/` at 2026-11-27, excluding `/DingoOS-Mathematics/SW-ZPE-01/`. The recovered report supplies the count, but not an exact 67-path/hash roster. The current snapshot has 71 files, giving a **count delta of +4 only**. Exact added, removed and modified sets cannot be computed without the historical roster. No filenames are guessed or inferred as the four additions.
+
+The executable builder therefore exits with the expected fail-closed status until the exact historical roster is supplied. It generates both JSON and Markdown outputs, enforces explicit tier/finding links, redacts restricted source paths, requires controlled vault references for restricted-source release readiness, and binds `VERIFIED_EVIDENCE` to exact commit SHA, command and result.
+
+The source snapshot package contains the 71 source files, manifest, appendix, builder and intake crosswalk. It does not include protected BIF/IP originals or root-level protected verification archives, which were not opened or included in the `/DingoOS/` scan.
+
+**Rev 0.2 disposition:** SOURCE HASH MANIFEST GENERATED; 71/71 SOURCE HASHES CAPTURED; 9/9 INTAKE WORKSTREAM LINKS VALID; EXACT MFR SET DELTA OPEN; AUDIT RELEASE REMAINS FAIL-CLOSED FOR HUMAN REVIEW.
