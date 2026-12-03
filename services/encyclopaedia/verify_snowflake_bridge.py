@@ -8,13 +8,15 @@ Example:
 
 The script extracts only the archived object-store directory to a temporary copy.
 The source ZIP is never modified. A normal get() appends one read-access audit
-event to the temporary copy; it must not change object versions or orphan blobs.
+event to the temporary copy; it must not change canonical object/dependency
+records or orphan blobs.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -44,19 +46,86 @@ def extract_store_copy(archive: Path, destination: Path) -> Path:
     return destination
 
 
+def _canonical_row_map(rows, identity_fields: tuple[str, ...], table: str) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for row in rows:
+        identity = ":".join(str(row[field]) for field in identity_fields)
+        if identity in result:
+            raise ValueError(f"Duplicate canonical identity in {table}: {identity}")
+        payload = json.dumps(
+            row, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        result[identity] = hashlib.sha256(payload).hexdigest()
+    return dict(sorted(result.items()))
+
+
+def canonical_record_snapshot(store) -> dict[str, dict[str, str]]:
+    """Hash every canonical object-version and dependency row through SQLite read-only.
+
+    Counts alone cannot detect same-count record substitution or metadata changes.
+    This captures the complete persisted row for each immutable object version and
+    each normalized dependency edge. Missing/unknown schema fails closed.
+    """
+    db_uri = store.db_path.resolve().as_uri() + "?mode=ro"
+    with sqlite3.connect(db_uri, uri=True) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA query_only=ON")
+        object_rows = [
+            dict(row) for row in db.execute(
+                "SELECT * FROM object_versions ORDER BY object_id, version"
+            ).fetchall()
+        ]
+        dependency_rows = [
+            dict(row) for row in db.execute(
+                "SELECT * FROM dependency_edges "
+                "ORDER BY object_id, version, dependency_id, dependency_version"
+            ).fetchall()
+        ]
+
+    return {
+        "object_versions": _canonical_row_map(
+            object_rows, ("object_id", "version"), "object_versions"
+        ),
+        "dependency_edges": _canonical_row_map(
+            dependency_rows,
+            ("object_id", "version", "dependency_id", "dependency_version"),
+            "dependency_edges",
+        ),
+    }
+
+
+def audit_event_snapshot(store) -> list[dict]:
+    """Return the complete ordered audit history without opening a write connection."""
+    db_uri = store.db_path.resolve().as_uri() + "?mode=ro"
+    with sqlite3.connect(db_uri, uri=True) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA query_only=ON")
+        return [
+            dict(row) for row in db.execute(
+                "SELECT * FROM audit_events ORDER BY rowid"
+            ).fetchall()
+        ]
+
+
 def orphan_blob_snapshot(store, store_root: Path) -> dict[str, str]:
     """Map every scanner-reported orphan identity to its actual on-disk SHA-256.
 
-    The identity is the store-relative path, optionally prefixed by a stable
-    blob_id/id supplied by scan_storage(). Paths must resolve inside the copied
-    store and exist as regular files. Unknown scanner shapes fail closed rather
-    than silently reducing the comparison to a count.
+    KnowledgeObjectStore.scan_storage() returns paths relative to store.blobs,
+    not the database/store root. The blob directory is therefore the resolution
+    root. It must remain inside the supplied temporary store root. Scanner records
+    may carry a stable blob_id/id; unknown shapes fail closed.
     """
     report = store.scan_storage()
     if not isinstance(report, dict) or not isinstance(report.get("orphan_blobs"), list):
         raise TypeError("scan_storage() must return an orphan_blobs list")
 
-    root = store_root.resolve(strict=True)
+    store_root_resolved = store_root.resolve(strict=True)
+    blob_root = Path(getattr(store, "blobs", store_root_resolved)).resolve(strict=True)
+    try:
+        blob_root.relative_to(store_root_resolved)
+    except ValueError as exc:
+        raise ValueError("Blob directory escapes temporary store") from exc
+
     snapshot: dict[str, str] = {}
     for orphan in report["orphan_blobs"]:
         stable_id = None
@@ -78,12 +147,12 @@ def orphan_blob_snapshot(store, store_root: Path) -> dict[str, str]:
 
         candidate = Path(raw_path)
         if not candidate.is_absolute():
-            candidate = root / candidate
+            candidate = blob_root / candidate
         resolved = candidate.resolve(strict=True)
         try:
-            relative = resolved.relative_to(root).as_posix()
+            relative = resolved.relative_to(blob_root).as_posix()
         except ValueError as exc:
-            raise ValueError(f"Orphan blob escapes temporary store: {raw_path}") from exc
+            raise ValueError(f"Orphan blob escapes temporary blob directory: {raw_path}") from exc
         if not resolved.is_file():
             raise ValueError(f"Orphan blob is not a regular file: {raw_path}")
 
@@ -121,8 +190,10 @@ def main() -> int:
         copied_root = extract_store_copy(args.archive, Path(tmp) / "knowledge-object-store")
         store = KnowledgeObjectStore(copied_root)
 
-        before_objects = store.storage_report()["object_versions"]
-        before_audit = store.verify_audit_chain()["checked"]
+        before_records = canonical_record_snapshot(store)
+        before_audit_events = audit_event_snapshot(store)
+        before_objects = len(before_records["object_versions"])
+        before_audit = len(before_audit_events)
         before_orphan_snapshot = orphan_blob_snapshot(store, copied_root)
         before_orphans = len(before_orphan_snapshot)
         before_dependencies = store.dependency_integrity_report()
@@ -137,15 +208,31 @@ def main() -> int:
 
         entry = bridge.read_entry(readable["object_id"], int(readable["version"]))
         integrity = bridge.integrity_report()
-        after_objects = store.storage_report()["object_versions"]
-        after_audit = store.verify_audit_chain()["checked"]
+        after_records = canonical_record_snapshot(store)
+        after_audit_events = audit_event_snapshot(store)
+        after_objects = len(after_records["object_versions"])
+        after_audit = len(after_audit_events)
         after_orphan_snapshot = orphan_blob_snapshot(store, copied_root)
         after_orphans = len(after_orphan_snapshot)
         archive_after = hashlib.sha256(args.archive.read_bytes()).hexdigest()
 
+        appended_events = after_audit_events[len(before_audit_events):]
         assert entry.plaintext_sha256 == readable["plaintext_sha256"]
         assert before_objects == after_objects, "read-only bridge changed object-version count"
-        assert after_audit == before_audit + 1, "get() should append exactly one read audit event"
+        assert before_records == after_records, (
+            "read-only bridge changed canonical object-version records or dependency edges"
+        )
+        assert len(appended_events) == 1, "get() should append exactly one read audit event"
+        read_event = appended_events[0]
+        assert after_audit == before_audit + 1
+        assert after_audit_events[:len(before_audit_events)] == before_audit_events, (
+            "read path altered or truncated historical audit events"
+        )
+        assert read_event["action"] == "get", "unexpected audit action appended by read path"
+        assert read_event["object_id"] == entry.object_id
+        assert int(read_event["version"]) == entry.version
+        assert read_event["outcome"] == "success"
+        assert read_event["principal"] == "local-system"
         assert before_orphan_snapshot == after_orphan_snapshot, (
             "read-only bridge changed orphan blob identities or content hashes"
         )
@@ -164,7 +251,23 @@ def main() -> int:
             "classification": entry.classification,
             "payload_bytes": len(entry.payload),
             "object_versions_before_after": [before_objects, after_objects],
+            "canonical_object_version_records_unchanged": (
+                before_records["object_versions"] == after_records["object_versions"]
+            ),
+            "dependency_edge_records_unchanged": (
+                before_records["dependency_edges"] == after_records["dependency_edges"]
+            ),
             "audit_events_before_after": [before_audit, after_audit],
+            "historical_audit_prefix_unchanged": (
+                after_audit_events[:len(before_audit_events)] == before_audit_events
+            ),
+            "appended_read_event": {
+                "action": read_event["action"],
+                "object_id": read_event["object_id"],
+                "version": read_event["version"],
+                "outcome": read_event["outcome"],
+                "principal": read_event["principal"],
+            },
             "orphan_blobs_before_after": [before_orphans, after_orphans],
             "orphan_blob_identity_sha256_before_after": {
                 "before": before_orphan_snapshot,
