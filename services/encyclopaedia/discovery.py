@@ -5,6 +5,7 @@ object/version records. It is never a second canonical store.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -105,8 +106,18 @@ def _make_row(entry: Any) -> _ProjectionRow:
     object_id = str(_field(entry, "object_id", "") or "")
     version = int(_field(entry, "version", 0) or 0)
     digest = str(_field(entry, "plaintext_sha256", "") or "")
+    raw_payload = _field(entry, "payload", None)
+    if isinstance(raw_payload, str):
+        raw_bytes = raw_payload.encode("utf-8")
+    elif isinstance(raw_payload, bytes):
+        raw_bytes = raw_payload
+    else:
+        raise ValueError("exact raw payload bytes are required for digest verification")
     if not object_id or version < 1 or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("exact object ID, positive version and SHA-256 are required")
+    actual_digest = hashlib.sha256(raw_bytes).hexdigest()
+    if actual_digest != digest:
+        raise ValueError("Snowflake payload SHA-256 does not match exact raw payload bytes")
     provenance = _field(entry, "provenance", None)
     title = str(
         payload.get("title") or payload.get("name")

@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {CONSENT_VERSION,normaliseTopic,findTopicMatches,makeC4POBrief,makeC4POHandoffPayload,createSessionState} from "./app.js";
+import {CONSENT_VERSION,normaliseTopic,findTopicMatches,makeC4POBrief,makeC4POHandoffPayload,createSessionState,ASSURANCE_CRITERIA,evaluateAssuranceMetrics,validateAssuranceEvidence} from "./app.js";
 test("topic normalisation ignores case and repeated whitespace",()=>assert.equal(normaliseTopic("  Linear   Algebra "),"linear algebra"));
 test("matching requires exact topic and different participants",()=>{const m=findTopicMatches([{id:"o",kind:"offer",owner:"Mentor",topic:"Physics"},{id:"r",kind:"request",owner:"Learner",topic:" physics "},{id:"r2",kind:"request",owner:"Learner2",topic:"chemistry"}]);assert.equal(m.length,1);assert.equal(m[0].offerOwnerId,"Mentor");});
 test("a participant is not matched to their own request",()=>assert.equal(findTopicMatches([{id:"o",kind:"offer",owner:"A",topic:"maths"},{id:"r",kind:"request",owner:"A",topic:"maths"}]).length,0));
@@ -35,4 +35,48 @@ test("Encyclopaedia release stays disabled until canonical Snowflake path is dep
  assert.doesNotMatch(APP_SOURCE,/cg_stage_emergent_for_publication/);
  assert.doesNotMatch(APP_SOURCE,/cg_finalize_emergent_publication/);
  assert.doesNotMatch(APP_SOURCE,/async function publishEmergentToEncyclopaedia/);
+});
+
+test("Assurance Engine exposes all twelve POC acceptance criteria",()=>{
+ assert.equal(ASSURANCE_CRITERIA.length,12);
+ assert.equal(new Set(ASSURANCE_CRITERIA.map(x=>x[0])).size,12);
+});
+test("Assurance Engine blocks every criterion when evidence is absent",()=>{
+ const result=evaluateAssuranceMetrics({});
+ assert.equal(result.status,"BLOCKED");
+ assert.equal(result.criteria.filter(x=>x.status==="BLOCKED").length,12);
+ assert.equal(result.release_approval,false);
+});
+test("Assurance Engine fails partial metrics and malformed counts closed",()=>{
+ const partial=evaluateAssuranceMetrics({g1_orphan_identity_and_digest_unchanged:{passed:9,total:10}});
+ assert.equal(partial.criteria[0].status,"FAIL");
+ const malformed=evaluateAssuranceMetrics({g1_orphan_identity_and_digest_unchanged:{passed:2,total:0}});
+ assert.equal(malformed.criteria[0].status,"FAIL");
+});
+test("Assurance Engine passes only exact complete metric ratios and never grants release",()=>{
+ const metrics=Object.fromEntries(ASSURANCE_CRITERIA.map(([id])=>[id,{passed:5,total:5}]));
+ const result=evaluateAssuranceMetrics(metrics);
+ assert.equal(result.status,"PASS");
+ assert.equal(result.criteria.filter(x=>x.status==="PASS").length,12);
+ assert.equal(result.release_approval,false);
+});
+test("Evidence validator refuses self-certified VERIFIED and unsupported experiment labels",()=>{
+ const base={claim_id:"c1",source_ref:"fixture",test_command:"test",artifact_sha256:"a".repeat(64),
+  epistemic_class:"DERIVED",observation_class:"VERIFIED",author_id:"same",verifier_id:"same",verification_ref:""};
+ assert.equal(validateAssuranceEvidence(base).status,"FAIL");
+ assert.equal(validateAssuranceEvidence({...base,observation_class:"EXPERIMENTALLY_SUPPORTED"}).status,"FAIL");
+});
+test("Assurance evidence labels preserve ASSUMED and SIMULATED without promotion",()=>{
+ const result=validateAssuranceEvidence({claim_id:"c2",source_ref:"fixture",test_command:"simulate",
+  artifact_sha256:"b".repeat(64),epistemic_class:"ASSUMED",observation_class:"SIMULATED"});
+ assert.equal(result.status,"PASS");
+ assert.equal(result.promotion_performed,false);
+});
+test("Assurance UI is an authenticated workspace tab and states local-only evidence handling",()=>{
+ const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
+ assert.match(html,/data-tab="assurance"/);
+ assert.match(html,/assurance-metrics/);
+ assert.match(html,/assurance-record-validate-button/);
+ assert.match(html,/data-tab="assurance"/);
+ assert.match(html,/does not persist evidence to Supabase or Knowledge Snowflake/);
 });
