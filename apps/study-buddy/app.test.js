@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LESSONS, evaluateAnswer, createProgressRecord } from "./app.js";
+import { LESSONS, evaluateAnswer, createProgressRecord, createDeviceProgressRecord, restoreDeviceProgressRecord } from "./app.js";
 
 test("all lessons include objectives, three explanation levels and two ordered questions", () => {
   for (const lesson of Object.values(LESSONS)) {
@@ -65,4 +65,22 @@ test("progress export requires explicit approval, complete valid results and a k
   assert.equal(record.total, 2);
   assert.equal(record.results[0].attempts, 2);
   assert.match(record.persistence, /NOT CONNECTED TO KNOWLEDGE SNOWFLAKE/);
+});
+
+test("device progress requires explicit approval and validates complete session state", () => {
+  const snapshot = { lessonId:"newton", level:"beginner", answers:[null,null], attempts:[0,0],
+    firstAttemptCorrect:[null,null], hintsUsed:[false,false], current:0, completed:false };
+  assert.throws(() => createDeviceProgressRecord(snapshot, false), /approval/);
+  const saved = createDeviceProgressRecord(snapshot, true, "2026-12-03T00:00:00.000Z");
+  assert.equal(saved.status, "LEARNER_APPROVED_DEVICE_SAVE");
+  assert.equal(saved.storage, "LOCAL_BROWSER_DEVICE_ONLY");
+  assert.deepEqual(restoreDeviceProgressRecord(saved), snapshot);
+});
+test("device progress refuses unapproved, malformed and incomplete completed records", () => {
+  const snapshot = { lessonId:"newton", level:"beginner", answers:[null,null], attempts:[0,0],
+    firstAttemptCorrect:[null,null], hintsUsed:[false,false], current:0, completed:false };
+  const saved = createDeviceProgressRecord(snapshot, true);
+  assert.throws(() => restoreDeviceProgressRecord({...saved, learner_approved:false}), /approved/);
+  assert.throws(() => createDeviceProgressRecord({...snapshot, completed:true}, true), /completed session/);
+  assert.throws(() => createDeviceProgressRecord({...snapshot, attempts:[-1,0]}, true), /attempt metadata/);
 });

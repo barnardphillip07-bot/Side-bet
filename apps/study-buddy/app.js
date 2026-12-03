@@ -109,10 +109,76 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
   };
 }
 
+
+export const DEVICE_PROGRESS_SCHEMA = "DINGOOS-STUDY-BUDDY-DEVICE-PROGRESS-001";
+
+export function createDeviceProgressRecord(snapshot, approved, savedAt = new Date().toISOString()) {
+  if (approved !== true) throw new Error("Explicit learner approval is required before saving progress.");
+  const { lessonId, level, answers, attempts, firstAttemptCorrect, hintsUsed, current, completed } = snapshot ?? {};
+  if (!LESSONS[lessonId] || !["beginner", "intermediate", "advanced"].includes(level)) {
+    throw new Error("A known lesson and explanation level are required.");
+  }
+  const count = LESSONS[lessonId].questions.length;
+  if (!Array.isArray(answers) || answers.length !== count ||
+      !Array.isArray(attempts) || attempts.length !== count ||
+      !Array.isArray(firstAttemptCorrect) || firstAttemptCorrect.length !== count ||
+      !Array.isArray(hintsUsed) || hintsUsed.length !== count ||
+      !Number.isInteger(current) || current < 0 || current >= count ||
+      typeof completed !== "boolean") {
+    throw new Error("Progress snapshot is incomplete or malformed.");
+  }
+  for (let i = 0; i < count; i++) {
+    const answer = answers[i];
+    if (!Number.isInteger(attempts[i]) || attempts[i] < 0 ||
+        !(firstAttemptCorrect[i] === null || typeof firstAttemptCorrect[i] === "boolean") ||
+        typeof hintsUsed[i] !== "boolean") throw new Error("Invalid attempt metadata.");
+    if (answer !== null && (typeof answer !== "object" ||
+        typeof answer.firstAttemptCorrect !== "boolean" ||
+        typeof answer.solved !== "boolean" ||
+        !Number.isInteger(answer.attempts) || answer.attempts < 1 ||
+        typeof answer.hintUsed !== "boolean" ||
+        !["CORRECT_ANSWER", "WORKED_SOLUTION_SHOWN"].includes(answer.resolution))) {
+      throw new Error("Invalid saved answer outcome.");
+    }
+  }
+  if (completed && answers.some(answer => answer === null)) {
+    throw new Error("A completed session must contain an outcome for every question.");
+  }
+  return {
+    schema: DEVICE_PROGRESS_SCHEMA,
+    status: "LEARNER_APPROVED_DEVICE_SAVE",
+    learner_approved: true,
+    saved_at: savedAt,
+    storage: "LOCAL_BROWSER_DEVICE_ONLY",
+    lessonId, level,
+    answers: answers.map(answer => answer ? { ...answer } : null),
+    attempts: [...attempts],
+    firstAttemptCorrect: [...firstAttemptCorrect],
+    hintsUsed: [...hintsUsed],
+    current,
+    completed
+  };
+}
+
+export function restoreDeviceProgressRecord(record) {
+  if (!record || record.schema !== DEVICE_PROGRESS_SCHEMA ||
+      record.status !== "LEARNER_APPROVED_DEVICE_SAVE" || record.learner_approved !== true) {
+    throw new Error("No learner-approved device progress record is available.");
+  }
+  const validated = createDeviceProgressRecord(record, true, record.saved_at);
+  return {
+    lessonId: validated.lessonId, level: validated.level,
+    answers: validated.answers, attempts: validated.attempts,
+    firstAttemptCorrect: validated.firstAttemptCorrect,
+    hintsUsed: validated.hintsUsed, current: validated.current,
+    completed: validated.completed
+  };
+}
+
 const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
-  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false
+  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, started: false
 };
 
 function updateProgress() {
@@ -141,6 +207,7 @@ function showQuestion() {
 
 function renderLesson() {
   const lesson = LESSONS[state.lessonId];
+  state.started = true;
   $("welcome").hidden = true;
   $("lesson-title").textContent = lesson.title;
   $("lesson-subject").textContent = lesson.subject;
@@ -159,7 +226,9 @@ function renderLesson() {
   state.current = 0;
   state.completed = false;
   $("approve-export").checked = false;
+  $("approve-device-save").checked = false;
   $("export-button").disabled = true;
+  updateDeviceSaveControls();
   $("export-status").textContent = "Export is optional and requires your approval.";
   $("final-feedback").textContent = "";
   updateProgress();
@@ -211,6 +280,7 @@ function revealSolution() {
 
 function finishSession() {
   state.completed = true;
+  updateDeviceSaveControls();
   $("question-panel").hidden = true;
   $("result-panel").hidden = false;
   $("export-panel").hidden = false;
@@ -229,6 +299,79 @@ function advanceQuestion() {
   } else {
     finishSession();
   }
+}
+
+
+const DEVICE_PROGRESS_KEY = "dingoos-study-buddy-approved-progress-v1";
+
+function readDeviceProgress() {
+  try { return window.localStorage.getItem(DEVICE_PROGRESS_KEY); }
+  catch { return null; }
+}
+
+function updateDeviceSaveControls() {
+  const save = $("save-progress-button"), resume = $("resume-progress-button");
+  if (save) save.disabled = !state.started || !$("approve-device-save").checked;
+  if (resume) resume.disabled = !readDeviceProgress();
+}
+
+function saveDeviceProgress() {
+  if (!$("approve-device-save").checked || !state.started) {
+    $("device-save-status").textContent = "Start a lesson and approve device-only saving first.";
+    return;
+  }
+  try {
+    const record = createDeviceProgressRecord(state, true);
+    window.localStorage.setItem(DEVICE_PROGRESS_KEY, JSON.stringify(record));
+    $("device-save-status").textContent = "Progress saved on this browser only. It was not uploaded or written to Knowledge Snowflake.";
+    updateDeviceSaveControls();
+  } catch (error) {
+    $("device-save-status").textContent = "Progress was not saved: " + error.message;
+  }
+}
+
+function resumeDeviceProgress() {
+  try {
+    const raw = readDeviceProgress();
+    if (!raw) throw new Error("No saved progress exists on this browser.");
+    const saved = restoreDeviceProgressRecord(JSON.parse(raw));
+    state.lessonId = saved.lessonId;
+    state.level = saved.level;
+    $("topic").value = saved.lessonId;
+    $("level").value = saved.level;
+    renderLesson();
+    Object.assign(state, saved, { started: true });
+    updateProgress();
+    if (state.completed) {
+      finishSession();
+    } else {
+      showQuestion();
+      const outcome = state.answers[state.current];
+      if (outcome) {
+        $("check-button").hidden = true;
+        $("solution-button").hidden = true;
+        $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
+        $("continue-button").hidden = false;
+        $("answer-feedback").textContent = outcome.solved
+          ? "Restored saved result: correct answer recorded."
+          : "Restored saved result: worked solution shown; this is not counted as a solved answer.";
+      }
+    }
+    $("device-save-status").textContent = "Saved session resumed from this browser. This is device-local progress, not a cloud or Knowledge Snowflake record.";
+    updateDeviceSaveControls();
+  } catch (error) {
+    $("device-save-status").textContent = "Unable to resume saved progress: " + error.message;
+  }
+}
+
+function clearDeviceProgress() {
+  try {
+    window.localStorage.removeItem(DEVICE_PROGRESS_KEY);
+    $("device-save-status").textContent = "Saved device progress cleared from this browser.";
+  } catch {
+    $("device-save-status").textContent = "The browser did not allow saved progress to be cleared.";
+  }
+  updateDeviceSaveControls();
 }
 
 function downloadProgress() {
@@ -263,6 +406,10 @@ function init() {
     $("hint").textContent = LESSONS[state.lessonId].questions[state.current].hint;
   });
   $("restart-button").addEventListener("click", renderLesson);
+  $("approve-device-save").addEventListener("change", updateDeviceSaveControls);
+  $("save-progress-button").addEventListener("click", saveDeviceProgress);
+  $("resume-progress-button").addEventListener("click", resumeDeviceProgress);
+  $("clear-saved-progress-button").addEventListener("click", clearDeviceProgress);
   $("export-button").addEventListener("click", downloadProgress);
   $("approve-export").addEventListener("change", () => {
     $("export-button").disabled = !$("approve-export").checked;
@@ -271,6 +418,9 @@ function init() {
     if (event.key === "Enter" && !$("check-button").hidden) submitAnswer();
   });
   $("export-button").disabled = true;
+  updateDeviceSaveControls();
+  const commonGroundLink = $("commonground-link");
+  if (commonGroundLink && window.location.pathname.includes("/commonground-app/study-buddy")) commonGroundLink.href = "../";
 }
 
 if (typeof document !== "undefined") init();

@@ -5,8 +5,13 @@ on:
     branches:
       - commonground/taap-foundation-001
       - commonground/poc-deploy-001
+      - mvp/commonground-integrated-mvp-001
     paths:
       - "apps/commonground/**"
+      - "apps/study-buddy/**"
+      - "supabase/functions/commonground-app/**"
+      - "scripts/generate_commonground_bundle.py"
+      - "tests/test_commonground_bundle.py"
       - "apps/encyclopaedia/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
@@ -17,6 +22,9 @@ on:
       - ".github/workflows/commonground-integrated-checks.yml"
   pull_request:
     paths:
+      - "supabase/functions/commonground-app/**"
+      - "scripts/generate_commonground_bundle.py"
+      - "tests/test_commonground_bundle.py"
       - "services/governance/**"
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
@@ -42,6 +50,14 @@ jobs:
       - name: CommonGround unit and contract tests
         working-directory: apps/commonground
         run: npm test
+      - name: Verify deterministic Edge bundle generation
+        run: |
+          python scripts/generate_commonground_bundle.py --check
+          python -m unittest discover -s tests -p 'test_commonground_bundle.py' -v
+      - name: Verify Study Buddy lesson and device-continuity tests
+        run: |
+          node --check apps/study-buddy/app.js
+          node --test apps/study-buddy/app.test.js
       - name: JavaScript syntax checks
         run: |
           node --check apps/commonground/app.js
