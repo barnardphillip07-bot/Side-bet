@@ -131,6 +131,17 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("Step 1 of 2", self.page.locator("#step-label").inner_text())
         self.assertFalse(self.page.get_by_role("button", name="Show worked solution & continue").is_visible())
 
+    def test_restricted_derivation_checker_runs_in_browser_without_mastery_claim(self):
+        self.page.get_by_role("button", name="Check my derivation").click()
+        feedback = self.page.locator("#derivation-feedback").inner_text()
+        self.assertIn("solution x = 5", feedback)
+        self.assertIn("Mastery is NOT ASSESSED", feedback)
+        self.page.locator("#derivation-equation-1").fill("3x = 14")
+        self.page.get_by_role("button", name="Check my derivation").click()
+        feedback = self.page.locator("#derivation-feedback").inner_text()
+        self.assertIn("step 1", feedback)
+        self.assertIn("Mastery is NOT ASSESSED", feedback)
+
     def test_mobile_layout_stacks_panels_without_horizontal_overflow(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.reload(wait_until="networkidle")

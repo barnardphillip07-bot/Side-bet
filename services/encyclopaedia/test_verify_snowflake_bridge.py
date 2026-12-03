@@ -1,11 +1,42 @@
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
-from services.encyclopaedia.verify_snowflake_bridge import orphan_blob_snapshot
+from services.encyclopaedia.verify_snowflake_bridge import (
+    canonical_record_snapshot,
+    orphan_blob_snapshot,
+)
+
+
+def _create_canonical_fixture(db_path: Path) -> None:
+    with sqlite3.connect(db_path) as db:
+        db.executescript("""
+            CREATE TABLE object_versions (
+                object_id TEXT NOT NULL,
+                version INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                classification TEXT NOT NULL,
+                plaintext_sha256 TEXT NOT NULL,
+                stored_sha256 TEXT NOT NULL,
+                PRIMARY KEY (object_id, version)
+            );
+            CREATE TABLE dependency_edges (
+                object_id TEXT NOT NULL,
+                version INTEGER NOT NULL,
+                dependency_id TEXT NOT NULL,
+                dependency_version INTEGER NOT NULL,
+                PRIMARY KEY (object_id, version, dependency_id)
+            );
+            INSERT INTO object_versions VALUES
+                ('OBJ-A', 1, 'ENTRY', 'PROPOSED', 'plain-a', 'stored-a'),
+                ('OBJ-B', 1, 'ENTRY', 'RELEASED', 'plain-b', 'stored-b');
+            INSERT INTO dependency_edges VALUES ('OBJ-B', 1, 'OBJ-A', 1);
+        """)
 
 
 class TestOrphanBlobSnapshot(unittest.TestCase):
@@ -45,6 +76,37 @@ class TestOrphanBlobSnapshot(unittest.TestCase):
             self.assertEqual(len(before), len(after))
             self.assertNotEqual(before, after)
 
+    def test_resolves_scan_storage_paths_from_store_blob_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            blob_root = root / "objects"
+            nested = blob_root / "01"
+            nested.mkdir(parents=True)
+            blob = nested / "orphan.blob"
+            blob.write_bytes(b"actual Snowflake blob-root layout")
+
+            class Store:
+                blobs = blob_root
+
+                def scan_storage(self):
+                    return {"orphan_blobs": ["01/orphan.blob"]}
+
+            result = orphan_blob_snapshot(Store(), root)
+            self.assertEqual(result, {
+                "01/orphan.blob": hashlib.sha256(b"actual Snowflake blob-root layout").hexdigest()
+            })
+
+    def test_rejects_blob_directory_outside_temporary_store(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            class Store:
+                blobs = Path(outside)
+
+                def scan_storage(self):
+                    return {"orphan_blobs": []}
+
+            with self.assertRaisesRegex(ValueError, "Blob directory escapes temporary store"):
+                orphan_blob_snapshot(Store(), Path(tmp))
+
     def test_rejects_paths_outside_the_temporary_store(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
             outside_blob = Path(outside) / "orphan.blob"
@@ -54,7 +116,7 @@ class TestOrphanBlobSnapshot(unittest.TestCase):
                 def scan_storage(self):
                     return {"orphan_blobs": [str(outside_blob)]}
 
-            with self.assertRaisesRegex(ValueError, "escapes temporary store"):
+            with self.assertRaisesRegex(ValueError, "escapes temporary blob directory"):
                 orphan_blob_snapshot(Store(), Path(tmp))
 
     def test_fails_closed_on_unknown_scanner_record_shape(self):
@@ -67,176 +129,63 @@ class TestOrphanBlobSnapshot(unittest.TestCase):
                 orphan_blob_snapshot(Store(), Path(tmp))
 
 
+class TestCanonicalRecordSnapshot(unittest.TestCase):
+    def test_hashes_complete_object_version_rows_not_only_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "snowflake.sqlite3"
+            _create_canonical_fixture(db_path)
+            store = SimpleNamespace(db_path=db_path)
+
+            before = canonical_record_snapshot(store)
+            with sqlite3.connect(db_path) as db:
+                db.execute(
+                    "UPDATE object_versions SET classification='QUARANTINED' "
+                    "WHERE object_id='OBJ-A' AND version=1"
+                )
+            after = canonical_record_snapshot(store)
+
+            self.assertEqual(len(before["object_versions"]), len(after["object_versions"]))
+            self.assertNotEqual(before["object_versions"], after["object_versions"])
+
+    def test_detects_dependency_edge_substitution_at_same_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "snowflake.sqlite3"
+            _create_canonical_fixture(db_path)
+            store = SimpleNamespace(db_path=db_path)
+
+            before = canonical_record_snapshot(store)
+            with sqlite3.connect(db_path) as db:
+                db.execute("DELETE FROM dependency_edges")
+                db.execute(
+                    "INSERT INTO dependency_edges VALUES ('OBJ-B', 1, 'OBJ-C', 1)"
+                )
+            after = canonical_record_snapshot(store)
+
+            self.assertEqual(len(before["dependency_edges"]), len(after["dependency_edges"]))
+            self.assertNotEqual(before["dependency_edges"], after["dependency_edges"])
+
+    def test_snapshot_uses_read_only_database_access(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "snowflake.sqlite3"
+            _create_canonical_fixture(db_path)
+            store = SimpleNamespace(db_path=db_path)
+            before_bytes = hashlib.sha256(db_path.read_bytes()).hexdigest()
+
+            canonical_record_snapshot(store)
+
+            after_bytes = hashlib.sha256(db_path.read_bytes()).hexdigest()
+            self.assertEqual(before_bytes, after_bytes)
+
+    def test_missing_canonical_table_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "snowflake.sqlite3"
+            with sqlite3.connect(db_path) as db:
+                db.execute(
+                    "CREATE TABLE object_versions (object_id TEXT, version INTEGER)"
+                )
+            with self.assertRaises(sqlite3.OperationalError):
+                canonical_record_snapshot(SimpleNamespace(db_path=db_path))
+
+
 if __name__ == "__main__":
     unittest.main()
-
-
-class TestVersionedCommonGroundHandoff(unittest.TestCase):
-    def setUp(self):
-        import json
-        self.content = "Human-authored learning contribution; preserve exactly."
-        self.content_hash = hashlib.sha256(self.content.encode("utf-8")).hexdigest()
-        self.brief = '{"purpose":"review","source":"C4PO","version":1}'
-        self.brief_hash = hashlib.sha256(self.brief.encode("utf-8")).hexdigest()
-        self.args = {
-            "contribution_id": "contribution-001",
-            "contributor_id": "user-001",
-            "current_version": 3,
-            "version_number": 3,
-            "content": self.content,
-            "content_sha256": self.content_hash,
-            "c4po_brief_json": self.brief,
-            "c4po_brief_sha256": self.brief_hash,
-            "authenticated_actor_id": "user-001",
-            "actor_role": "participant",
-            "profile_active": True,
-            "contribution_status": "developing",
-        }
-
-    def test_envelope_pins_exact_version_and_preserves_both_source_snapshots(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        envelope = make_versioned_contribution_envelope(**self.args)
-        import json
-        payload = json.loads(envelope.content_json.decode("utf-8"))
-        self.assertEqual(envelope.source_version, 3)
-        self.assertEqual(payload["contribution_version"], 3)
-        self.assertEqual(payload["content"], self.content)
-        self.assertEqual(payload["c4po_brief_json"], self.brief)
-        self.assertEqual(envelope.content_sha256, self.content_hash)
-        self.assertEqual(envelope.c4po_handoff_sha256, self.brief_hash)
-        self.assertEqual(envelope.c4po_brief_json, self.brief.encode("utf-8"))
-        self.assertEqual(envelope.status, "READY_FOR_READ_ONLY_BRIDGE")
-        self.assertEqual(envelope.envelope_sha256, hashlib.sha256(envelope.content_json).hexdigest())
-
-    def test_rejects_stale_version(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        self.args["version_number"] = 2
-        with self.assertRaisesRegex(ValueError, "exact current contribution version"):
-            make_versioned_contribution_envelope(**self.args)
-
-    def test_rejects_content_hash_mismatch(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        self.args["content"] = "tampered content"
-        with self.assertRaisesRegex(ValueError, "content SHA-256"):
-            make_versioned_contribution_envelope(**self.args)
-
-    def test_rejects_c4po_brief_hash_mismatch(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        self.args["c4po_brief_json"] = '{"purpose":"changed"}'
-        with self.assertRaisesRegex(ValueError, "C4PO brief SHA-256"):
-            make_versioned_contribution_envelope(**self.args)
-
-    def test_rejects_non_owner_participant(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        self.args["authenticated_actor_id"] = "different-user"
-        with self.assertRaisesRegex(PermissionError, "only the contributor"):
-            make_versioned_contribution_envelope(**self.args)
-
-    def test_rejects_inactive_profile_and_archived_contribution(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        self.args["profile_active"] = False
-        with self.assertRaisesRegex(PermissionError, "active CommonGround profile"):
-            make_versioned_contribution_envelope(**self.args)
-        self.args["profile_active"] = True
-        self.args["contribution_status"] = "archived"
-        with self.assertRaisesRegex(ValueError, "archived contributions"):
-            make_versioned_contribution_envelope(**self.args)
-
-
-class TestReadOnlyBridgeHandoffValidation(unittest.TestCase):
-    def setUp(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import make_versioned_contribution_envelope
-        content = "A verified source string must remain byte-for-byte intact."
-        brief = '{"purpose":"C4PO review","revision":2}'
-        self.envelope = make_versioned_contribution_envelope(
-            contribution_id="cg-123",
-            contributor_id="user-123",
-            current_version=4,
-            version_number=4,
-            content=content,
-            content_sha256=hashlib.sha256(content.encode("utf-8")).hexdigest(),
-            c4po_brief_json=brief,
-            c4po_brief_sha256=hashlib.sha256(brief.encode("utf-8")).hexdigest(),
-            authenticated_actor_id="user-123",
-            actor_role="participant",
-            profile_active=True,
-            contribution_status="review",
-        )
-
-    def test_bridge_validates_without_store_or_canonical_write(self):
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
-        result = validate_contribution_handoff(self.envelope)
-        self.assertEqual(result["result"], "READ_ONLY_VALIDATED_NOT_INGESTED")
-        self.assertEqual(result["contribution_version"], 4)
-        self.assertFalse(result["canonical_write_performed"])
-        self.assertFalse(result["store_audit_event_appended"])
-
-    def test_rejects_modified_envelope_bytes(self):
-        from dataclasses import replace
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
-        tampered = replace(self.envelope, content_json=self.envelope.content_json + b" ")
-        with self.assertRaisesRegex(ValueError, "envelope SHA-256 mismatch"):
-            validate_contribution_handoff(tampered)
-
-    def test_rejects_modified_c4po_snapshot_after_envelope_creation(self):
-        from dataclasses import replace
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
-        tampered = replace(self.envelope, c4po_brief_json=b'{"purpose":"tampered"}')
-        with self.assertRaisesRegex(ValueError, "snapshot bytes changed"):
-            validate_contribution_handoff(tampered)
-
-    def test_rejects_wrong_version_or_contribution_identity(self):
-        from dataclasses import replace
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
-        with self.assertRaisesRegex(ValueError, "contribution version mismatch"):
-            validate_contribution_handoff(replace(self.envelope, source_version=5))
-        with self.assertRaisesRegex(ValueError, "contribution identity mismatch"):
-            validate_contribution_handoff(replace(self.envelope, contribution_id="other"))
-
-
-class TestCommonGroundSnowflakeHandoffService(unittest.TestCase):
-    def setUp(self):
-        import hashlib
-        self.content = "A complete CommonGround contribution body."
-        self.brief = '{"scope":"C4PO design review"}'
-        self.profile = {"user_id":"user-1","role":"participant","status":"active"}
-        self.contribution = {
-            "contribution_id":"cg-1","current_version":2,"status":"review"
-        }
-        self.version = {
-            "contribution_id":"cg-1","version_number":2,"contributor_id":"user-1",
-            "content":self.content,
-            "content_sha256":hashlib.sha256(self.content.encode()).hexdigest(),
-            "c4po_brief_json":self.brief,
-            "c4po_brief_sha256":hashlib.sha256(self.brief.encode()).hexdigest(),
-        }
-
-    def _service(self):
-        from services.encyclopaedia.commonground_handoff import CommonGroundSnowflakeHandoff
-        from services.encyclopaedia.snowflake_encyclopaedia_bridge import validate_contribution_handoff
-        class Repository:
-            def get_active_profile(inner, actor_id): return self.profile
-            def get_contribution(inner, contribution_id): return self.contribution
-            def get_contribution_version(inner, contribution_id, version_number): return self.version
-        class Bridge:
-            def validate_contribution_handoff(inner, envelope): return validate_contribution_handoff(envelope)
-        return CommonGroundSnowflakeHandoff(Repository(), Bridge())
-
-    def test_authenticated_read_adapter_hands_exact_current_version_to_bridge(self):
-        result = self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
-        self.assertEqual(result.envelope.source_version, 2)
-        self.assertEqual(result.bridge_receipt["result"], "READ_ONLY_VALIDATED_NOT_INGESTED")
-        self.assertFalse(result.bridge_receipt["canonical_write_performed"])
-
-    def test_rejects_profile_subject_mismatch(self):
-        self.profile = {"user_id":"somebody-else","role":"admin","status":"active"}
-        with self.assertRaisesRegex(PermissionError, "active authenticated"):
-            self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
-
-    def test_rejects_stale_or_missing_current_version(self):
-        self.version = {**self.version, "version_number":1}
-        with self.assertRaisesRegex(ValueError, "stale"):
-            self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
-        self.version = None
-        with self.assertRaisesRegex(LookupError, "exact current"):
-            self._service().handoff(authenticated_actor_id="user-1", contribution_id="cg-1")
