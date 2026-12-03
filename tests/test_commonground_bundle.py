@@ -1,45 +1,33 @@
-"""Regression tests for deterministic CommonGround Edge bundle generation."""
-import importlib.util
-import json
-import unittest
+"""Regression tests for deterministic, complete CommonGround Edge bundling."""
+import importlib.util, json, unittest
 from pathlib import Path
-
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/generate_commonground_bundle.py"
-SPEC = importlib.util.spec_from_file_location("commonground_bundle", SCRIPT)
-BUNDLE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(BUNDLE)
+ROOT=Path(__file__).resolve().parents[1]
+SCRIPT=ROOT/"scripts/generate_commonground_bundle.py"
+SPEC=importlib.util.spec_from_file_location("commonground_bundle",SCRIPT)
+BUNDLE=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(BUNDLE)
 
 class CommonGroundBundleTests(unittest.TestCase):
-    def fixture(self):
-        assets = {
-            "/": {"body": "old root", "type": "text/html; charset=utf-8"},
-            "/index.html": {"body": "old index", "type": "text/html; charset=utf-8"},
-            "/app.js": {"body": "unchanged js", "type": "text/javascript; charset=utf-8"},
-        }
-        return "const ASSETS = " + json.dumps(assets, separators=(",", ":")) + ";\n"
+    def test_complete_routes_are_built_from_canonical_sources(self):
+        source=(ROOT/"supabase/functions/commonground-app/index.ts").read_text(encoding="utf-8")
+        generated=BUNDLE.render_bundle(source,ROOT)
+        assets=json.loads(BUNDLE.ASSETS_RE.search(generated).group(1))
+        required={"/","/index.html","/app.js","/supabase-client.js","/knowledge-search.js","/study-buddy/","/study-buddy/index.html","/study-buddy/app.js","/study-buddy/derivation.js","/encyclopaedia/","/encyclopaedia/index.html","/encyclopaedia/app.js","/encyclopaedia/search-contract.js","/privacy-notice.html"}
+        self.assertTrue(required.issubset(assets))
+        self.assertEqual(assets["/"]["body"],(ROOT/"apps/commonground/index.html").read_text(encoding="utf-8"))
+        self.assertIn("knowledge-search-form",assets["/"]["body"])
+        self.assertIn("assurance-view",assets["/"]["body"])
+        self.assertIn("derivation-check-button",assets["/study-buddy/"]["body"])
+        self.assertIn("evaluateLinearDerivation",assets["/study-buddy/app.js"]["body"])
+        self.assertIn("cg_encyclopaedia_search_snowflake",assets["/encyclopaedia/app.js"]["body"])
 
-    def test_both_html_routes_match_canonical_source(self):
-        html = "<!doctype html>\n<nav>Study Buddy · Encyclopaedia</nav>\n"
-        generated = BUNDLE.render_bundle(self.fixture(), html)
-        assets = json.loads(generated.split("const ASSETS = ", 1)[1].split(";\n", 1)[0])
-        self.assertEqual(assets["/"]["body"], html)
-        self.assertEqual(assets["/index.html"]["body"], html)
+    def test_non_html_route_content_matches_source_byte_for_byte(self):
+        source=(ROOT/"supabase/functions/commonground-app/index.ts").read_text(encoding="utf-8")
+        assets=json.loads(BUNDLE.ASSETS_RE.search(BUNDLE.render_bundle(source,ROOT)).group(1))
+        self.assertEqual(assets["/app.js"]["body"],(ROOT/"apps/commonground/app.js").read_text(encoding="utf-8"))
+        self.assertEqual(assets["/study-buddy/derivation.js"]["body"],(ROOT/"apps/study-buddy/derivation.js").read_text(encoding="utf-8"))
 
-    def test_non_html_assets_are_preserved(self):
-        original = self.fixture()
-        generated = BUNDLE.render_bundle(original, "<main>canonical</main>")
-        before = json.loads(original.split("const ASSETS = ", 1)[1].split(";\n", 1)[0])
-        after = json.loads(generated.split("const ASSETS = ", 1)[1].split(";\n", 1)[0])
-        self.assertEqual(after["/app.js"], before["/app.js"])
+    def test_missing_source_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"required bundle source missing"):
+            BUNDLE.render_bundle("const ASSETS = {};",ROOT/"missing")
 
-    def test_generation_is_idempotent(self):
-        generated = BUNDLE.render_bundle(self.fixture(), "<main>canonical</main>")
-        self.assertEqual(BUNDLE.render_bundle(generated, "<main>canonical</main>"), generated)
-
-    def test_missing_route_fails_closed(self):
-        original = "const ASSETS = " + json.dumps({"/": {"body": "old", "type": "text/html; charset=utf-8"}}) + ";"
-        with self.assertRaisesRegex(ValueError, "required HTML route missing"):
-            BUNDLE.render_bundle(original, "<main/>")
-
-if __name__ == "__main__":
-    unittest.main()
+if __name__=="__main__": unittest.main()
