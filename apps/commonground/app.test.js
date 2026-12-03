@@ -1,4 +1,4 @@
-import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "../encyclopaedia/knowledge-search.js";
+import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "./knowledge-search.js";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
