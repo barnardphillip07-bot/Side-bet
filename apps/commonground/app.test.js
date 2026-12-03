@@ -76,5 +76,7 @@ test("Assurance UI is an authenticated workspace tab and states local-only evide
  const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
  assert.match(html,/data-tab="assurance"/);
  assert.match(html,/assurance-metrics/);
+ assert.match(html,/assurance-record-validate-button/);
+ assert.match(html,/data-tab="assurance"/);
  assert.match(html,/does not persist evidence to Supabase or Knowledge Snowflake/);
 });
