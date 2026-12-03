@@ -1,0 +1,26 @@
+{
+  "programme": "AC-D2 independent mathematical reference checks",
+  "version": "0.1.0",
+  "seed": 20261203,
+  "python": "3.13.5",
+  "checks": [
+    {"test":"randomized_polar_identity_10000","status":"PASS","detail":"max_scaled_error=1.262e-14"},
+    {"test":"alpha_real_imag_decomposition_10000","status":"PASS","detail":"max_abs_error=0.000e+00"},
+    {"test":"real_current_condition","status":"PASS","detail":"classifier_violations=0"},
+    {"test":"amplitude_squared_scaling","status":"PASS","detail":"ratio=9; expected=9"},
+    {"test":"phase_reversal","status":"PASS","detail":"J(+q)=-8.2134; J(-q)=8.2134"},
+    {"test":"global_phase_rotation_invariance_1000","status":"PASS","detail":"max_abs_error=2.220e-16"},
+    {"test":"central_difference_convergence","status":"PASS","detail":"errors=1.120e-04,2.775e-05,6.923e-06,1.730e-06,4.324e-07"},
+    {"test":"zero_phase_gradient_null","status":"PASS","detail":"bracket=-2.220446049250313e-16j"},
+    {"test":"conditional_dimensional_closure","status":"PASS","detail":"alpha*q dimensions={'L': -2, 'M': 1, 'T': -1}; expected J={'M': 1, 'L': -2, 'T': -1}"},
+    {"test":"demo_alpha_real_is_not_real_flux","status":"PASS","detail":"alpha=0.2 gives imaginary component 0.6000000000000001"}
+  ],
+  "summary": {
+    "run": 10,
+    "passed": 10,
+    "failed": 0,
+    "physical_validation": "NOT_PERFORMED",
+    "independent_implementation": "YES_REFERENCE_CHECK_ONLY",
+    "source_authentication": "NOT_ESTABLISHED"
+  }
+}
