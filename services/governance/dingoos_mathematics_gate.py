@@ -113,37 +113,97 @@ def thermodynamic_circulation(
 def spice_reciprocal_piezo_balance(
     *, m: float, c: float, k: float, theta: float, C0: float, Gp: float,
     x: float, xdot: float, xddot: float, v: float, vdot: float,
-    Fext: float, i_into: float, tolerance: float = 1e-9,
+    Fext: float, i_into: float, theta_electrical: float | None = None,
+    tolerance: float = 1e-9,
 ) -> MathResult:
-    """SW-ZPE-01 single-mode reciprocal model and energy-identity residual.
+    """Evaluate the SW-ZPE-01 reciprocal single-mode constitutive model.
 
-    m*xddot+c*xdot+k*x-theta*v=Fext
-    i_into=C0*vdot+theta*xdot+Gp*v
-    E=.5*m*xdot^2+.5*k*x^2+.5*C0*v^2
-    Fext*xdot+v*i_into = dE/dt+c*xdot^2+Gp*v^2
+    Preserved equations and sign convention:
+      m*xddot + c*xdot + k*x - theta*v = Fext
+      q = C0*v + theta*x
+      i_into = C0*vdot + theta_electrical*xdot + Gp*v
+      E = .5*m*xdot**2 + .5*k*x**2 + .5*C0*v**2
+      Fext*xdot + v*i_into = dE/dt + c*xdot**2 + Gp*v**2
+
+    The separately reported constitutive enthalpy diagnostic is
+      H = .5*k*x**2 - theta*x*v - .5*C0*v**2.
+
+    theta_electrical defaults to theta for backward compatibility. Supplying
+    it separately allows the verifier to detect one-sided reciprocity faults.
+    This is a numerical state/identity check, not an LTspice/ngspice execution.
     """
-    vals = [m,c,k,theta,C0,Gp,x,xdot,xddot,v,vdot,Fext,i_into,tolerance]
-    if not _finite(vals) or m <= 0 or k <= 0 or C0 <= 0 or c < 0 or Gp < 0 or tolerance <= 0:
-        return MathResult("SPICE_RECIPROCAL_ENERGY", "BLOCKED", "UNV", {}, ("invalid/non-finite parameters; require m,k,C0>0 and c,Gp>=0",))
-    mech = m*xddot + c*xdot + k*x - theta*v - Fext
-    elec = C0*vdot + theta*xdot + Gp*v - i_into
-    stored = 0.5*m*xdot**2 + 0.5*k*x**2 + 0.5*C0*v**2
-    dE = m*xdot*xddot + k*x*xdot + C0*v*vdot
-    input_power = Fext*xdot + v*i_into
-    dissipation = c*xdot**2 + Gp*v**2
+    theta_e = theta if theta_electrical is None else theta_electrical
+    vals = [m, c, k, theta, theta_e, C0, Gp, x, xdot, xddot, v, vdot,
+            Fext, i_into, tolerance]
+    if (not _finite(vals) or m <= 0 or k <= 0 or C0 <= 0
+            or c < 0 or Gp < 0 or tolerance <= 0):
+        return MathResult(
+            "SPICE_RECIPROCAL_ENERGY", "BLOCKED", "UNV", {},
+            ("invalid/non-finite parameters; require m,k,C0>0 and c,Gp>=0",),
+        )
+
+    mech_inertial = m * xddot
+    mech_damping = c * xdot
+    mech_stiffness = k * x
+    mech_coupling = theta * v
+    mech = mech_inertial + mech_damping + mech_stiffness - mech_coupling - Fext
+
+    capacitive_current = C0 * vdot
+    reciprocal_current = theta_e * xdot
+    leakage_current = Gp * v
+    elec = capacitive_current + reciprocal_current + leakage_current - i_into
+
+    charge = C0 * v + theta * x
+    stored = 0.5 * m * xdot**2 + 0.5 * k * x**2 + 0.5 * C0 * v**2
+    enthalpy = 0.5 * k * x**2 - theta * x * v - 0.5 * C0 * v**2
+    dE = m * xdot * xddot + k * x * xdot + C0 * v * vdot
+    input_power = Fext * xdot + v * i_into
+    dissipation = c * xdot**2 + Gp * v**2
     energy_residual = input_power - dE - dissipation
-    scale = max(abs(input_power), abs(dE), abs(dissipation), 1.0)
-    passed = max(abs(mech), abs(elec), abs(energy_residual)) <= tolerance * scale
+    reciprocity_residual = theta_e - theta
+
+    # Relative tolerances are scaled to the actual force/current/power levels.
+    # A 1.0 floor would make nW-scale energy checks far too permissive.
+    force_scale = max(abs(mech_inertial), abs(mech_damping), abs(mech_stiffness),
+                      abs(mech_coupling), abs(Fext), 1e-30)
+    current_scale = max(abs(capacitive_current), abs(reciprocal_current),
+                        abs(leakage_current), abs(i_into), 1e-30)
+    power_scale = max(abs(input_power), abs(dE), abs(dissipation), 1e-30)
+    theta_scale = max(abs(theta), abs(theta_e), 1e-30)
+    relative_residuals = {
+        "mechanical": abs(mech) / force_scale,
+        "electrical": abs(elec) / current_scale,
+        "energy": abs(energy_residual) / power_scale,
+        "reciprocity": abs(reciprocity_residual) / theta_scale,
+    }
+    passed = max(relative_residuals.values()) <= tolerance
+
     return MathResult(
         "SPICE_RECIPROCAL_ENERGY", "PASS" if passed else "FAIL", "SIM",
-        {"mechanical_equation_residual": mech, "electrical_equation_residual": elec,
-         "stored_energy_j": stored, "dE_dt_w": dE, "input_power_w": input_power,
-         "dissipation_w": dissipation, "energy_identity_residual_w": energy_residual,
-         "relative_scale": scale, "tolerance": tolerance},
-        ("algebraic/numerical state check only; actual LTspice/ngspice execution requires raw simulator output and versioned netlist",
-         "physical calibration of modal parameters and signed theta remains separate"),
+        {
+            "mechanical_equation_residual_n": mech,
+            "electrical_equation_residual_a": elec,
+            "reciprocity_theta_residual_n_per_v": reciprocity_residual,
+            "charge_c": charge,
+            "stored_energy_j": stored,
+            "constitutive_enthalpy_j": enthalpy,
+            "dE_dt_w": dE,
+            "input_power_w": input_power,
+            "dissipation_w": dissipation,
+            "energy_identity_residual_w": energy_residual,
+            "relative_residuals": relative_residuals,
+            "relative_tolerance": tolerance,
+            "leakage_conductance_s": Gp,
+            "equivalent_leakage_resistance_ohm": (1.0 / Gp if Gp > 0 else None),
+            "theta_mechanical_n_per_v": theta,
+            "theta_electrical_c_per_m": theta_e,
+        },
+        (
+            "algebraic state/identity check only; actual LTspice/ngspice execution requires raw simulator output and a versioned netlist",
+            "physical calibration of modal parameters, C0, leakage and signed theta remains separate",
+            "constitutive enthalpy is reported separately from positive stored energy and is not substituted into the power identity",
+        ),
     )
-
 
 def evidence_manifest(results: Sequence[MathResult], *, source_hashes: dict[str, str]) -> dict:
     """Create deterministic content-addressed evidence; no timestamps or implicit PASS."""

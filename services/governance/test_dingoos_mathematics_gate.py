@@ -1,5 +1,8 @@
+import json
 import math
+import tempfile
 import unittest
+from pathlib import Path
 
 from services.governance.dingoos_mathematics_gate import (
     ambient_coherence,
@@ -10,7 +13,7 @@ from services.governance.dingoos_mathematics_gate import (
     evidence_manifest,
 )
 from services.governance.dingoos_integrated_poc_runner import (
-    run_taap, run_o6, run_math, run_human_attestation,
+    run_taap, run_o6, run_math, run_human_attestation, gate, attach_gate_chain,
 )
 
 
@@ -71,6 +74,110 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
             Fext=1.0, i_into=0.0, tolerance=1e-10,
         )
         self.assertEqual(result.status, "FAIL")
+
+    def test_taap_catalogue_accepts_all_live_private_trigger_functions(self):
+        table_names = [
+            "cg_audit_head", "cg_audit_log", "cg_governance_state",
+            "cg_invitations", "cg_privacy_consents",
+        ]
+        tables = [{
+            "schema_name": "private", "table_name": name, "rls_enabled": True,
+            "policy_count": 0, "anon_select": False,
+            "authenticated_select": False, "service_select": False,
+        } for name in table_names]
+        function_names = [
+            "cg_audit_emergent_version", "cg_audit_row_change",
+            "cg_audit_safety_row", "cg_guard_source_linked_knowledge_publish",
+            "cg_handle_new_auth_user", "cg_log_note_publish",
+            "cg_preserve_emergent_authorship_origin",
+            "cg_set_emergent_approval_metadata",
+        ]
+        functions = [{
+            "schema_name": "private", "function_identity": f"private.{name}()",
+            "security_definer": True, "public_execute": False,
+            "anon_execute": False, "authenticated_execute": False,
+            "service_execute": False, "attached_triggers": "trigger_a,trigger_b",
+        } for name in function_names]
+        evidence = {"project_id": "test-project", "observed_at": "2026-12-03T00:00:00Z",
+                    "private_tables": tables, "trigger_functions": functions}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "taap_catalog.json"
+            path.write_text(json.dumps(evidence))
+            result = run_taap(path)
+        self.assertEqual(result["status"], "PASS")
+        self.assertTrue(result["evidence"]["tables_contract_pass"])
+        self.assertTrue(result["evidence"]["trigger_acl_contract_pass"])
+
+    def test_taap_catalogue_blocks_direct_private_table_grants(self):
+        evidence = {
+            "project_id": "test-project", "observed_at": "2026-12-03T00:00:00Z",
+            "private_tables": [{
+                "schema_name": "private", "table_name": name, "rls_enabled": True,
+                "policy_count": 0, "anon_select": False,
+                "authenticated_select": (name == "cg_audit_log"),
+                "service_select": False,
+            } for name in [
+                "cg_audit_head", "cg_audit_log", "cg_governance_state",
+                "cg_invitations", "cg_privacy_consents",
+            ]],
+            "trigger_functions": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "taap_catalog.json"
+            path.write_text(json.dumps(evidence))
+            result = run_taap(path)
+        self.assertEqual(result["status"], "FAIL")
+
+    def test_spice_reports_charge_and_owner_enthalpy_separately(self):
+        m, c, k, theta, C0, Gp = 2.0, 0.3, 5.0, 0.4, 0.02, 0.001
+        x, xdot, xddot, v, vdot = 0.1, -0.2, 0.3, 1.5, -0.4
+        force = m*xddot + c*xdot + k*x - theta*v
+        current = C0*vdot + theta*xdot + Gp*v
+        result = spice_reciprocal_piezo_balance(
+            m=m, c=c, k=k, theta=theta, C0=C0, Gp=Gp,
+            x=x, xdot=xdot, xddot=xddot, v=v, vdot=vdot,
+            Fext=force, i_into=current, tolerance=1e-10,
+        )
+        self.assertEqual(result.status, "PASS")
+        self.assertAlmostEqual(result.values["charge_c"], C0*v + theta*x)
+        self.assertAlmostEqual(
+            result.values["constitutive_enthalpy_j"],
+            0.5*k*x*x - theta*x*v - 0.5*C0*v*v,
+        )
+        self.assertAlmostEqual(result.values["equivalent_leakage_resistance_ohm"], 1000.0)
+        self.assertLessEqual(max(result.values["relative_residuals"].values()), 1e-10)
+
+    def test_spice_detects_one_sided_theta_reciprocity_fault(self):
+        m, c, k, theta_m, theta_e, C0, Gp = 2.0, 0.3, 5.0, 0.4, 0.5, 0.02, 0.001
+        x, xdot, xddot, v, vdot = 0.1, -0.2, 0.3, 1.5, -0.4
+        force = m*xddot + c*xdot + k*x - theta_m*v
+        current = C0*vdot + theta_e*xdot + Gp*v
+        result = spice_reciprocal_piezo_balance(
+            m=m, c=c, k=k, theta=theta_m, theta_electrical=theta_e,
+            C0=C0, Gp=Gp, x=x, xdot=xdot, xddot=xddot, v=v, vdot=vdot,
+            Fext=force, i_into=current, tolerance=1e-10,
+        )
+        self.assertEqual(result.status, "FAIL")
+        self.assertGreater(result.values["relative_residuals"]["reciprocity"], 0.0)
+
+    def test_gate_evidence_chain_is_ordered_and_content_addressed(self):
+        gates = [
+            gate("G1", "PASS", "REP", "archive verified", {"archive": "a" * 64}),
+            gate("TAAP", "PASS", "OBS", "catalogue verified", {"rls": True}),
+            gate("O6", "BLOCKED", "UNV", "no signed envelope", {}),
+        ]
+        root = attach_gate_chain(gates)
+        self.assertEqual(gates[0]["previous_gate_chain_sha256"], "0" * 64)
+        self.assertEqual(gates[1]["previous_gate_chain_sha256"], gates[0]["gate_chain_sha256"])
+        self.assertEqual(gates[2]["previous_gate_chain_sha256"], gates[1]["gate_chain_sha256"])
+        self.assertEqual(root, gates[2]["gate_chain_sha256"])
+        changed = [
+            gate("G1", "PASS", "REP", "archive verified", {"archive": "b" * 64}),
+            gate("TAAP", "PASS", "OBS", "catalogue verified", {"rls": True}),
+            gate("O6", "BLOCKED", "UNV", "no signed envelope", {}),
+        ]
+        changed_root = attach_gate_chain(changed)
+        self.assertNotEqual(root, changed_root)
 
     def test_manifest_hash_is_deterministic_and_not_empty_pass(self):
         blocked = ambient_coherence([])

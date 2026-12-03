@@ -68,6 +68,26 @@ def gate(gate_id: str, status: str, evidence_class: str, detail: str, evidence: 
     }
 
 
+def attach_gate_chain(results: list[dict]) -> str:
+    """Link ordered gate evidence into a deterministic SHA-256 chain."""
+    previous = "0" * 64
+    for item in results:
+        payload = {
+            "previous_gate_chain_sha256": previous,
+            "gate_id": item["gate_id"],
+            "status": item["status"],
+            "evidence_class": item["evidence_class"],
+            "evidence_sha256": item["evidence_sha256"],
+        }
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        digest = hashlib.sha256(canonical).hexdigest()
+        item["previous_gate_chain_sha256"] = previous
+        item["gate_chain_sha256"] = digest
+        previous = digest
+    return previous
+
+
 def run_g1(archive: Path | None, source: Path | None, repo_root: Path) -> dict:
     if archive is None or source is None or not archive.is_file() or not source.is_dir():
         return gate("G1_ARCHIVE_BRIDGE", "BLOCKED", "UNV",
@@ -110,42 +130,101 @@ def run_taap(path: Path | None) -> dict:
         functions = data["trigger_functions"]
         project = data["project_id"]
         observed = data["observed_at"]
+        if not isinstance(tables, list) or not isinstance(functions, list):
+            raise TypeError("private_tables and trigger_functions must be arrays")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return gate("TAAP_SECURITY", "BLOCKED", "UNV",
                     f"Malformed TAAP evidence: {exc}")
+
     expected_tables = {
         "cg_audit_head", "cg_audit_log", "cg_governance_state",
         "cg_invitations", "cg_privacy_consents",
     }
     expected_functions = {
-        "cg_guard_source_linked_knowledge_publish",
-        "cg_handle_new_auth_user",
+        "cg_audit_emergent_version", "cg_audit_row_change",
+        "cg_audit_safety_row", "cg_guard_source_linked_knowledge_publish",
+        "cg_handle_new_auth_user", "cg_log_note_publish",
         "cg_preserve_emergent_authorship_origin",
         "cg_set_emergent_approval_metadata",
     }
-    table_map = {x.get("table"): x for x in tables}
-    fn_map = {x.get("function"): x for x in functions}
-    ok = (
-        bool(project) and bool(observed)
+
+    def table_name(row: dict) -> str | None:
+        return row.get("table") or row.get("table_name")
+
+    def function_name(row: dict) -> tuple[str | None, str | None]:
+        identity = row.get("function") or row.get("function_identity")
+        if not isinstance(identity, str):
+            return None, row.get("schema_name") or row.get("schema")
+        clean = identity.split("(", 1)[0]
+        if "." in clean:
+            schema, name = clean.rsplit(".", 1)
+        else:
+            schema, name = row.get("schema_name") or row.get("schema"), clean
+        return name, row.get("schema_name") or row.get("schema") or schema
+
+    table_map = {table_name(x): x for x in tables if isinstance(x, dict)}
+    normalized_functions = []
+    for row in functions:
+        if isinstance(row, dict):
+            name, schema = function_name(row)
+            triggers = row.get("attached_triggers", row.get("trigger_bindings", 0))
+            if isinstance(triggers, str):
+                trigger_count = len([x for x in triggers.split(",") if x.strip()])
+            elif isinstance(triggers, (list, tuple)):
+                trigger_count = len(triggers)
+            else:
+                try:
+                    trigger_count = int(triggers)
+                except (TypeError, ValueError):
+                    trigger_count = 0
+            normalized_functions.append((name, schema, row, trigger_count))
+    fn_map = {name: (schema, row, count)
+              for name, schema, row, count in normalized_functions if name is not None}
+
+    tables_ok = (
+        len(table_map) == len(tables)
         and set(table_map) == expected_tables
-        and all(table_map[t].get("rls_enabled") is True for t in expected_tables)
-        and set(fn_map) == expected_functions
         and all(
-            fn_map[n].get("anon_execute") is False
-            and fn_map[n].get("authenticated_execute") is False
-            and fn_map[n].get("service_role_execute") is False
-            and int(fn_map[n].get("trigger_bindings", 0)) > 0
-            for n in expected_functions
+            table_map[name].get("schema_name", table_map[name].get("schema")) == "private"
+            and table_map[name].get("rls_enabled") is True
+            and table_map[name].get("policy_count") == 0
+            and table_map[name].get("anon_select") is False
+            and table_map[name].get("authenticated_select") is False
+            and table_map[name].get("service_select") is False
+            for name in expected_tables
         )
     )
-    # No policy assumptions are made here; RLS without policies is deliberately closed.
-    return gate("TAAP_SECURITY", "PASS" if ok else "FAIL", "OBS",
-                "Live catalog export checked against five private RLS tables and four trigger-only ACLs."
-                if ok else "Live catalog evidence does not satisfy the exact RLS/trigger ACL contract.",
-                {"project_id": project, "observed_at": observed,
-                 "private_tables": tables, "trigger_functions": functions,
-                 "catalog_export_sha256": sha256_file(path)})
-
+    functions_ok = (
+        len(fn_map) == len(functions)
+        and set(fn_map) == expected_functions
+        and all(
+            schema == "private"
+            and row.get("security_definer") is True
+            and row.get("public_execute") is False
+            and row.get("anon_execute") is False
+            and row.get("authenticated_execute") is False
+            and row.get("service_role_execute", row.get("service_execute")) is False
+            and trigger_count > 0
+            for schema, row, trigger_count in fn_map.values()
+        )
+    )
+    ok = bool(project) and bool(observed) and tables_ok and functions_ok
+    return gate(
+        "TAAP_SECURITY", "PASS" if ok else "FAIL", "OBS",
+        "Live catalogue export checked: five private RLS tables, no direct role SELECT grants or policies, and all eight private trigger-only SECURITY DEFINER functions."
+        if ok else "Live catalogue evidence is incomplete or violates the private-table/trigger-only ACL contract.",
+        {
+            "project_id": project,
+            "observed_at": observed,
+            "private_tables": tables,
+            "trigger_functions": functions,
+            "expected_private_tables": sorted(expected_tables),
+            "expected_trigger_functions": sorted(expected_functions),
+            "tables_contract_pass": tables_ok,
+            "trigger_acl_contract_pass": functions_ok,
+            "catalog_export_sha256": sha256_file(path),
+        },
+    )
 
 def run_o6(path: Path | None, public_key: Path | None = None,
             expected_key_sha256: str | None = None) -> dict:
@@ -172,31 +251,39 @@ def run_o6(path: Path | None, public_key: Path | None = None,
         sharpness = float(metrics["interval_sharpness_ratio"])
     except (OSError, ValueError, KeyError, TypeError):
         return gate("C5PO_O6", "BLOCKED", "UNV", "Required O6 metrics or signed envelope are invalid.")
+
     raw_hash = sha256_file(raw_path)
     signature_ok, signature_evidence = verify_openssl_signature(
         envelope_path, signature_path, public_key, expected_key_sha256
     )
     envelope_binds_data = envelope.get("raw_dataset_sha256") == raw_hash
     envelope_binds_metrics = envelope.get("metrics") == metrics
+    evidence_authenticated = signature_ok and envelope_binds_data and envelope_binds_metrics
     thresholds_pass = (
         bool(verifier) and permutation is True and lower > 0.0
         and 0.0 <= ece90 <= 0.08 and 0.0 < sharpness <= 1.15
     )
-    ok = thresholds_pass and signature_ok and envelope_binds_data and envelope_binds_metrics
-    return gate("C5PO_O6", "PASS" if ok else ("FAIL" if not thresholds_pass else "BLOCKED"),
-                "REP" if signature_ok else "UNV",
-                "C5PO signed envelope, dataset binding and O6 thresholds verified."
-                if ok else "O6 threshold failure or missing/unverified C5PO signature, trusted key, or dataset binding.",
+    if not evidence_authenticated:
+        status, evidence_class = "BLOCKED", "UNV"
+        detail = "C5PO evidence signature, trusted-key fingerprint, raw-dataset binding or metric binding is missing/invalid."
+    elif not thresholds_pass:
+        status, evidence_class = "FAIL", "REP"
+        detail = "Authenticated C5PO evidence fails one or more O6 statistical acceptance thresholds."
+    else:
+        status, evidence_class = "PASS", "REP"
+        detail = "C5PO signed envelope, raw dataset binding, metric binding and O6 thresholds verified."
+
+    return gate("C5PO_O6", status, evidence_class, detail,
                 {"c5po_verifier_id": verifier, "metrics": metrics,
                  "permutation_surrogate_pass": permutation,
                  "raw_dataset_sha256": raw_hash,
                  "evidence_envelope_sha256": sha256_file(envelope_path),
                  "signature_verification": signature_evidence,
+                 "evidence_authenticated": evidence_authenticated,
                  "envelope_binds_dataset": envelope_binds_data,
                  "envelope_binds_metrics": envelope_binds_metrics,
                  "thresholds": {"skill_ci_025_lower_gt": 0.0, "ece90_max": 0.08,
                                 "interval_sharpness_ratio_max": 1.15}})
-
 
 def run_math(path: Path | None) -> dict:
     if path is None or not path.is_file():
@@ -287,15 +374,23 @@ def main() -> int:
         args.governance_public_key_sha256, args.human_signature
     ))
     promotion = all(r["status"] == "PASS" for r in results)
+    gate_chain_root = attach_gate_chain(results)
     manifest = {
         "schema": "DINGOOS-INTEGRATED-POC-EVIDENCE-001",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "release_disposition": "READY_FOR_HUMAN_SIGNOFF" if tech_pass else "HOLD_BLOCKED",
         "canonical_projection_authorized": False,
         "promotion_eligible": promotion,
+        "gate_chain_root_sha256": gate_chain_root,
         "gates": results,
         "invariant": "This runner never writes canonical Knowledge Snowflake objects or Encyclopaedia index entries.",
     }
+    # Exclude wall-clock time so the same evidence has the same manifest digest.
+    digest_payload = {k: v for k, v in manifest.items() if k != "generated_at_utc"}
+    canonical_manifest = json.dumps(
+        digest_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    manifest["manifest_sha256"] = hashlib.sha256(canonical_manifest).hexdigest()
     args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0 if promotion else 2
