@@ -123,6 +123,31 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertFalse(self.page.locator("#export-panel").is_visible())
         self.assertFalse(self.page.get_by_label("I approve exporting this session's learning results.").is_checked())
 
+
+    def test_explicit_device_save_and_resume_survives_reload(self):
+        self.start_lesson()
+        self.answer("3", "m/s²")
+        self.page.get_by_role("button", name="Check my answer").click()
+        consent = self.page.get_by_label("I approve saving this progress on this browser.")
+        consent.check()
+        save = self.page.get_by_role("button", name="Save progress on this device")
+        self.assertFalse(save.is_disabled())
+        save.click()
+        self.assertIn("saved on this browser only", self.page.locator("#device-save-status").inner_text())
+        self.page.reload(wait_until="networkidle")
+        resume = self.page.get_by_role("button", name="Resume saved session")
+        self.assertFalse(resume.is_disabled())
+        resume.click()
+        self.assertIn("Restored saved result: correct answer recorded", self.page.locator("#answer-feedback").inner_text())
+        self.page.get_by_role("button", name="Continue to practice").click()
+        self.assertIn("Guided practice", self.page.locator("#step-label").inner_text())
+        self.answer("5", "m/s²")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.page.get_by_role("button", name="Finish session").click()
+        self.assertEqual(self.page.locator("#final-score").inner_text(), "2 / 2 first-try checks")
+        self.page.get_by_role("button", name="Clear saved progress").click()
+        self.assertTrue(self.page.get_by_role("button", name="Resume saved session").is_disabled())
+
     def test_invalid_values_do_not_count_or_advance(self):
         self.start_lesson()
         self.answer("0x10", "g/cm³")
