@@ -18,7 +18,7 @@ class CommonGroundBundleTests(unittest.TestCase):
             "/supabase-client.js": {"body": "unchanged auth adapter", "type": "text/javascript; charset=utf-8"},
             "/privacy-notice.html": {"body": "unchanged notice", "type": "text/html; charset=utf-8"},
         }
-        return "const ASSETS = " + json.dumps(assets, separators=(",", ":")) + ";\\n"
+        return "const ASSETS = " + json.dumps(assets, separators=(",", ":")) + ";\n"
 
     def sources(self):
         return {
@@ -33,7 +33,7 @@ class CommonGroundBundleTests(unittest.TestCase):
 
     def test_all_canonical_assets_are_embedded_exactly(self):
         generated = BUNDLE.render_bundle(self.fixture(), self.sources())
-        payload = generated.split("const ASSETS = ", 1)[1].split(";\\n", 1)[0]
+        payload = generated.split("const ASSETS = ", 1)[1].split(";\n", 1)[0]
         assets = json.loads(payload)
         for route, (content_type, body) in self.sources().items():
             self.assertEqual(assets[route]["type"], content_type)
@@ -42,8 +42,8 @@ class CommonGroundBundleTests(unittest.TestCase):
     def test_unrelated_existing_assets_are_preserved(self):
         original = self.fixture()
         generated = BUNDLE.render_bundle(original, self.sources())
-        before = json.loads(original.split("const ASSETS = ", 1)[1].split(";\\n", 1)[0])
-        after = json.loads(generated.split("const ASSETS = ", 1)[1].split(";\\n", 1)[0])
+        before = json.loads(original.split("const ASSETS = ", 1)[1].split(";\n", 1)[0])
+        after = json.loads(generated.split("const ASSETS = ", 1)[1].split(";\n", 1)[0])
         self.assertEqual(after["/supabase-client.js"], before["/supabase-client.js"])
         self.assertEqual(after["/privacy-notice.html"], before["/privacy-notice.html"])
 
