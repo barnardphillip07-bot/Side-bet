@@ -12,6 +12,7 @@ on:
       - "services/commonground/**"
       - "services/governance/**"
       - "supabase/functions/taap-user-gateway/**"
+      - "supabase/functions/taap-ai-proposal/**"
       - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
   pull_request:
@@ -55,6 +56,12 @@ jobs:
           python -m unittest discover -s services/encyclopaedia -p 'test_*.py' -v
           python -m unittest discover -s services/commonground -p 'test_*.py' -v
           python -m unittest discover -s services/governance -p 'test_*.py' -v
+      - name: Verify C4PO proposal staging boundary
+        run: |
+          grep -q "cg_create_c4po_emergent_proposal" supabase/functions/taap-ai-proposal/index.ts
+          grep -q 'status: "proposed"' supabase/functions/taap-ai-proposal/index.ts
+          ! grep -q "cg_taap_apply_action" supabase/functions/taap-ai-proposal/index.ts
+          grep -q "REVOKE ALL ON FUNCTION public.cg_create_c4po_emergent_proposal" supabase/migrations/20261203053000_commonground_c4po_proposal_staging_001.sql
       - name: Verify TAAP gateway action allowlist
         run: node --test supabase/functions/taap-user-gateway/action-policy.test.mjs
       - name: Verify no demo invitation bypass is presented
