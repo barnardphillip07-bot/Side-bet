@@ -91,6 +91,17 @@ class DiscoveryTests(unittest.TestCase):
         hits = search_entries([item], "phase-locking")
         self.assertEqual([hit.pointer.object_id for hit in hits], ["list-payload-005"])
 
+
+    def test_forged_payload_digest_is_rejected_before_search(self):
+        forged = Entry(
+            "forged-006", 1, "ENCYCLOPAEDIA_ENTRY", "DERIVED",
+            b'{"title":"Forged source","body":"net force"}',
+            {"source": "synthetic-fixture"}, (),
+        )
+        object.__setattr__(forged, "plaintext_sha256", "0" * 64)
+        with self.assertRaisesRegex(ValueError, "payload SHA-256"):
+            search_entries([forged], "net force")
+
     def test_empty_query_returns_no_results(self):
         self.assertEqual(search_entries([self.source], "  "), [])
 
