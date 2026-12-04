@@ -30,6 +30,8 @@ from zipfile import ZipFile
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
+from services.encyclopaedia.discovery import search_entries
+
 from services.encyclopaedia.verify_snowflake_bridge import (
     audit_event_snapshot,
     canonical_record_snapshot,
@@ -119,8 +121,6 @@ def main() -> int:
     from services.encyclopaedia.snowflake_encyclopaedia_bridge import (
         ReadOnlySnowflakeBridge,
     )
-    from services.encyclopaedia.discovery import search_entries
-
     with tempfile.TemporaryDirectory(prefix="dingoos-advanced-poc-") as tmp:
         store_root = extract_store_copy(
             args.archive, Path(tmp) / "knowledge-object-store"
