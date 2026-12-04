@@ -26,6 +26,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
 from services.encyclopaedia.verify_snowflake_bridge import (
     audit_event_snapshot,
     canonical_record_snapshot,
@@ -36,7 +39,10 @@ from services.encyclopaedia.verify_snowflake_bridge import (
 
 def _entry_query(entry) -> str:
     """Use the same title precedence as the existing discovery projection."""
-    payload = entry.json_payload()
+    try:
+        payload = entry.json_payload()
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        payload = None
     if isinstance(payload, dict):
         title = payload.get("title") or payload.get("name")
     else:
