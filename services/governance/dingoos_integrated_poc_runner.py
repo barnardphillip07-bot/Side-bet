@@ -485,7 +485,7 @@ def run_math(path: Path | None, equation_source: Path | None = None) -> dict:
                 {"math_manifest": manifest,
                  "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6.",
                  "owner_equation_source_digest_present": equation_source_hash is not None,
-                 "owner_equation_source_status": "HASHED" if equation_source_hash else "UNRETRIEVED"})
+                 "owner_equation_source_status": "HASHED_UNVERIFIED" if equation_source_hash else "UNRETRIEVED"})
 
 
 def run_human_attestation(path: Path | None, prerequisites_pass: bool,
