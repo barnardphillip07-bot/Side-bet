@@ -11,7 +11,7 @@ class CommonGroundBundleTests(unittest.TestCase):
         source=(ROOT/"supabase/functions/commonground-app/index.ts").read_text(encoding="utf-8")
         generated=BUNDLE.render_bundle(source,ROOT)
         assets=json.loads(BUNDLE.ASSETS_RE.search(generated).group(1))
-        required={"/","/index.html","/app.js","/supabase-client.js","/commonground/knowledge-search.js","/study-buddy/","/study-buddy/index.html","/study-buddy/app.js","/study-buddy/derivation.js","/encyclopaedia/","/encyclopaedia/index.html","/encyclopaedia/app.js","/encyclopaedia/search-contract.js","/privacy-notice.html"}
+        required={"/","/index.html","/app.js","/supabase-client.js","/commonground/knowledge-search.js","/study-buddy/","/study-buddy/index.html","/study-buddy/app.js","/study-buddy/derivation.js","/encyclopaedia/","/encyclopaedia/index.html","/encyclopaedia/app.js","/encyclopaedia/search-contract.js","/encyclopaedia/local-archive.html","/encyclopaedia/local-archive.js","/privacy-notice.html"}
         self.assertTrue(required.issubset(assets))
         self.assertEqual(assets["/"]["body"],(ROOT/"apps/commonground/index.html").read_text(encoding="utf-8"))
         self.assertIn("knowledge-search-form",assets["/"]["body"])
@@ -19,6 +19,8 @@ class CommonGroundBundleTests(unittest.TestCase):
         self.assertIn("derivation-check-button",assets["/study-buddy/"]["body"])
         self.assertIn("evaluateLinearDerivation",assets["/study-buddy/app.js"]["body"])
         self.assertIn("cg_encyclopaedia_search_snowflake",assets["/encyclopaedia/app.js"]["body"])
+        self.assertIn("Canonical archive · local-only · read-only",assets["/encyclopaedia/local-archive.html"]["body"])
+        self.assertEqual(assets["/encyclopaedia/local-archive.js"]["body"],(ROOT/"apps/encyclopaedia/local-archive.js").read_text(encoding="utf-8"))
 
     def test_non_html_route_content_matches_source_byte_for_byte(self):
         source=(ROOT/"supabase/functions/commonground-app/index.ts").read_text(encoding="utf-8")
