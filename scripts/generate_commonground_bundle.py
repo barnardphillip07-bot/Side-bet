@@ -21,6 +21,8 @@ ROUTES = {
     "/encyclopaedia/index.html": ("apps/encyclopaedia/index.html", "text/html; charset=utf-8"),
     "/encyclopaedia/app.js": ("apps/encyclopaedia/app.js", "text/javascript; charset=utf-8"),
     "/encyclopaedia/search-contract.js": ("apps/encyclopaedia/search-contract.js", "text/javascript; charset=utf-8"),
+    "/encyclopaedia/local-archive.html": ("apps/encyclopaedia/local-archive.html", "text/html; charset=utf-8"),
+    "/encyclopaedia/local-archive.js": ("apps/encyclopaedia/local-archive.js", "text/javascript; charset=utf-8"),
 }
 
 def render_bundle(index_source: str, root: Path) -> str:

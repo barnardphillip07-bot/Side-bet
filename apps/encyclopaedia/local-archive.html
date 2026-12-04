@@ -31,6 +31,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f9;border-radius
 This page reads a temporary copy of the recovered v0.11.0 object store. Original classifications, provenance and dependencies are preserved. It does not promote records to established science or published DingoOS knowledge. Reads append access events to the temporary copy only; the source ZIP is unchanged. Unreferenced blobs are preserved and excluded from search.
 </div>
 <section class="panel">
+<h2>Start the loopback service</h2>
+<p class="muted">The recovered archive is not hosted by the public Edge Function. Start the read-only service on your own machine, bound to <code>127.0.0.1:8765</code>, then open the local address below.</p>
+<p><a href="http://127.0.0.1:8765/encyclopaedia/local-archive.html" target="_blank" rel="noopener">Open local loopback archive browser</a></p>
+<p class="muted">Command template: <code>python services/encyclopaedia/local_read_server.py --archive PATH_TO_RECOVERED_ARCHIVE.zip --snowflake-source PATH_TO_EXTRACTED_V0_11_0_SRC --apps apps</code>. The bridge rejects an archive whose SHA-256 does not match its pinned v0.11.0 source.</p>
+</section>
+<section class="panel">
 <h2>Archive integrity</h2>
 <p id="health" role="status" aria-live="polite" class="muted">Checking local archive service…</p>
 <form id="search-form" role="search">
