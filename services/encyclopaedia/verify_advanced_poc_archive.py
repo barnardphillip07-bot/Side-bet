@@ -57,6 +57,24 @@ def _search(entries, query: str):
     return search_entries(entries, query, limit=max(1, len(entries)))
 
 
+def _replay_discovery(entries, queries):
+    """Run discovery twice with one identical, complete result limit."""
+    replay_limit = max(1, len(entries))
+    first = {
+        query: _normalise_hits(
+            search_entries(entries, query, limit=replay_limit)
+        )
+        for query in queries
+    }
+    second = {
+        query: _normalise_hits(
+            search_entries(entries, query, limit=replay_limit)
+        )
+        for query in queries
+    }
+    return first, second
+
+
 def _normalise_hits(hits) -> list[dict]:
     return [
         {
@@ -136,19 +154,7 @@ def main() -> int:
         if not queries:
             raise RuntimeError("No deterministic discovery queries could be derived")
 
-        first_pass = {
-            query: _normalise_hits(_search(entries, query))
-            for query in queries
-        }
-        # Use the identical explicit limit in both passes. The default limit
-        # (20) would otherwise make replay differ whenever a query has >20 hits.
-        replay_limit = max(1, len(entries))
-        second_pass = {
-            query: _normalise_hits(
-                search_entries(entries, query, limit=replay_limit)
-            )
-            for query in queries
-        }
+        first_pass, second_pass = _replay_discovery(entries, queries)
         if first_pass != second_pass:
             raise AssertionError("Discovery replay is not deterministic")
 
