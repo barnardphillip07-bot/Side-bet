@@ -484,7 +484,7 @@ def run_math(path: Path | None, equation_source: Path | None = None) -> dict:
                 "D1-D4 and reciprocal SW-ZPE/SPICE identities evaluated; simulation only.",
                 {"math_manifest": manifest,
                  "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6.",
-                 "owner_equation_source_authenticated": equation_source_hash is not None,
+                 "owner_equation_source_digest_present": equation_source_hash is not None,
                  "owner_equation_source_status": "HASHED" if equation_source_hash else "UNRETRIEVED"})
 
 
