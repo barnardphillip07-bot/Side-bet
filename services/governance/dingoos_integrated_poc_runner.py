@@ -438,7 +438,7 @@ def run_o6(path: Path | None, public_key: Path | None = None,
                     },
                 })
 
-def run_math(path: Path | None) -> dict:
+def run_math(path: Path | None, equation_source: Path | None = None) -> dict:
     if path is None or not path.is_file():
         return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
                     "Equation input vectors absent; no mathematical checks executed.")
@@ -466,7 +466,9 @@ def run_math(path: Path | None) -> dict:
     return gate("DINGOOS_MATHEMATICS", status, "SIM",
                 "D1-D4 and reciprocal SW-ZPE/SPICE identities evaluated; simulation only.",
                 {"math_manifest": manifest,
-                 "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6."})
+                 "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6.",
+                 "owner_equation_source_authenticated": equation_source_hash is not None,
+                 "owner_equation_source_status": "HASHED" if equation_source_hash else "UNRETRIEVED"})
 
 
 def run_human_attestation(path: Path | None, prerequisites_pass: bool,
@@ -504,6 +506,8 @@ def main() -> int:
     parser.add_argument("--snowflake-source", type=Path)
     parser.add_argument("--taap-evidence", type=Path)
     parser.add_argument("--math-vectors", type=Path)
+    parser.add_argument("--equation-source", type=Path,
+                        help="Optional exact owner-supplied equation-source artifact to hash; never inferred.")
     parser.add_argument("--o6-evidence", type=Path)
     parser.add_argument("--c5po-public-key", type=Path)
     parser.add_argument("--c5po-public-key-sha256")
@@ -518,7 +522,7 @@ def main() -> int:
     results = [
         run_g1(args.archive, args.snowflake_source, args.repo_root),
         run_taap(args.taap_evidence),
-        run_math(args.math_vectors),
+        run_math(args.math_vectors, args.equation_source),
         run_o6(args.o6_evidence, args.c5po_public_key, args.c5po_public_key_sha256),
     ]
     tech_pass = all(r["status"] == "PASS" for r in results)
