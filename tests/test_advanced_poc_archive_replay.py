@@ -61,4 +61,7 @@ class TestDiscoveryReplay(unittest.TestCase):
         first, second = _replay_discovery(entries, ["Shared discovery phrase", "fixture 003"])
         self.assertEqual(first, second)
         self.assertEqual(len(first["Shared discovery phrase"]), 8)
-        self.assertEqual(len(first["fixture 003"]), 1)
+        targeted = first["fixture 003"]
+        self.assertEqual(len(targeted), 8)  # token search includes the shared "fixture" token
+        self.assertEqual(targeted[0]["object_id"], "fixture-003")
+        self.assertGreater(targeted[0]["score"], targeted[1]["score"])
