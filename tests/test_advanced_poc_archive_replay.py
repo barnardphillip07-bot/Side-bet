@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unittest
 from dataclasses import dataclass
 
 from services.encyclopaedia.verify_advanced_poc_archive import _replay_discovery
@@ -43,31 +44,21 @@ def _entries(count: int) -> list[FixtureEntry]:
     return result
 
 
-def test_discovery_replay_keeps_all_hits_above_default_limit():
-    entries = _entries(25)
+class TestDiscoveryReplay(unittest.TestCase):
+    def test_keeps_all_hits_above_default_limit(self):
+        entries = _entries(25)
+        first, second = _replay_discovery(entries, ["Shared discovery phrase"])
+        self.assertEqual(first, second)
+        hits = first["Shared discovery phrase"]
+        self.assertEqual(len(hits), 25)
+        self.assertEqual(
+            {(hit["object_id"], hit["version"], hit["sha256"]) for hit in hits},
+            {(entry.object_id, entry.version, entry.plaintext_sha256) for entry in entries},
+        )
 
-    first, second = _replay_discovery(entries, ["Shared discovery phrase"])
-
-    assert first == second
-    hits = first["Shared discovery phrase"]
-    assert len(hits) == 25
-    assert {
-        (hit["object_id"], hit["version"], hit["sha256"])
-        for hit in hits
-    } == {
-        (entry.object_id, entry.version, entry.plaintext_sha256)
-        for entry in entries
-    }
-
-
-def test_discovery_replay_is_repeatable_for_multiple_queries():
-    entries = _entries(8)
-
-    first, second = _replay_discovery(
-        entries,
-        ["Shared discovery phrase", "fixture 003"],
-    )
-
-    assert first == second
-    assert len(first["Shared discovery phrase"]) == 8
-    assert len(first["fixture 003"]) == 1
+    def test_is_repeatable_for_multiple_queries(self):
+        entries = _entries(8)
+        first, second = _replay_discovery(entries, ["Shared discovery phrase", "fixture 003"])
+        self.assertEqual(first, second)
+        self.assertEqual(len(first["Shared discovery phrase"]), 8)
+        self.assertEqual(len(first["fixture 003"]), 1)
