@@ -530,6 +530,8 @@ function init(){
  $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
  $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
+ $("knowledge-search-form").addEventListener("submit",event=>{event.preventDefault();void searchKnowledge({reset:true});});
+ $("knowledge-search-more").onclick=()=>void searchKnowledge();
  $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;$("assurance-evaluate-button").onclick=evaluateAssuranceInput;$("assurance-export-button").onclick=exportAssuranceReport;$("assurance-record-validate-button").onclick=validateAssuranceEvidenceInput;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported with emergent-development versions and provenance; no live C4PO call was made.");};
