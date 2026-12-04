@@ -245,14 +245,14 @@ def evidence_manifest(
         "schema": "DINGOOS-MATH-EVIDENCE-001",
         "source_hashes": hashes,
         "owner_equation_source": {
-            "status": "HASHED" if equation_source_sha256 else "UNRETRIEVED",
+            "status": "HASHED_UNVERIFIED" if equation_source_sha256 else "UNRETRIEVED",
             "sha256": equation_source_sha256,
         },
         "results": [asdict(r) for r in results],
         "computational_checks_pass": computational_checks_pass,
         # SIM-only checks can never authorize physical/scientific promotion.
         "promotion_eligible": False,
-        "promotion_blocker": "SIM evidence is not physical validation; owner equation-source authentication is separate.",
+        "promotion_blocker": "SIM evidence is not physical validation; a source digest does not authenticate authorship or chain of custody.",
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     payload["manifest_sha256"] = hashlib.sha256(canonical).hexdigest()
