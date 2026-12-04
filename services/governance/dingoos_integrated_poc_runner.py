@@ -454,11 +454,28 @@ def run_math(path: Path | None, equation_source: Path | None = None) -> dict:
         c = probability_weaving(**d["probability_weaving"])
         t = thermodynamic_circulation(**d["thermodynamic_circulation"])
         s = spice_reciprocal_piezo_balance(**d["spice_reciprocal_piezo"])
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
-                    f"Equation vector file invalid: {exc}")
+                    f"Equation vector file invalid or numerically out of range: {exc}")
     results = [a, b, c, t, s]
-    manifest = evidence_manifest(results, source_hashes={"input_vectors": sha256_file(path)})
+    runner_source = Path(__file__).resolve()
+    math_source = runner_source.with_name("dingoos_mathematics_gate.py")
+    if not math_source.is_file():
+        return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
+                    "Mathematics implementation source file is unavailable for provenance binding.")
+    if equation_source is not None and not equation_source.is_file():
+        return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
+                    "Supplied owner equation-source artifact path does not exist.")
+    source_hashes = {
+        "input_vectors": sha256_file(path),
+        "integrated_runner": sha256_file(runner_source),
+        "mathematics_gate": sha256_file(math_source),
+    }
+    equation_source_hash = sha256_file(equation_source) if equation_source else None
+    manifest = evidence_manifest(
+        results, source_hashes=source_hashes,
+        equation_source_sha256=equation_source_hash,
+    )
     # SIM math checks are explicitly not empirical O6 or physical SPICE evidence.
     statuses = [r.status for r in results]
     status = "PASS" if all(x == "PASS" for x in statuses) else (
