@@ -1,0 +1,31 @@
+name: CommonGround synthetic demo browser tests
+on:
+  pull_request:
+    paths:
+      - "apps/commonground/**"
+      - "apps/study-buddy/**"
+      - ".github/workflows/commonground-demo-browser.yml"
+  push:
+    branches:
+      - fix/commonground-synthetic-demo-001
+    paths:
+      - "apps/commonground/**"
+      - "apps/study-buddy/**"
+      - ".github/workflows/commonground-demo-browser.yml"
+permissions:
+  contents: read
+jobs:
+  synthetic-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run synthetic CommonGround browser acceptance tests
+        run: python apps/commonground/test_browser.py
