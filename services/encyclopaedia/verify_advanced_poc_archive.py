@@ -25,6 +25,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from zipfile import ZipFile
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
@@ -50,6 +51,10 @@ def _entry_query(entry) -> str:
     if not title and isinstance(entry.provenance, dict):
         title = entry.provenance.get("title")
     return str(title or entry.object_id).strip()
+
+
+def _search(entries, query: str):
+    return search_entries(entries, query, limit=max(1, len(entries)))
 
 
 def _normalise_hits(hits) -> list[dict]:
@@ -79,6 +84,12 @@ def main() -> int:
     package_root = args.snowflake_source.resolve()
     if not (package_root / "dingoos_ai_math" / "object_store.py").is_file():
         parser.error("--snowflake-source must point to the extracted v0.11.0 src directory")
+
+    with ZipFile(args.archive) as zipped:
+        bad_member = zipped.testzip()
+        if bad_member is not None:
+            raise ValueError(f"Archive CRC check failed for member: {bad_member}")
+        zip_member_count = len(zipped.infolist())
 
     archive_bytes = args.archive.read_bytes()
     archive_before = hashlib.sha256(archive_bytes).hexdigest()
@@ -126,7 +137,7 @@ def main() -> int:
             raise RuntimeError("No deterministic discovery queries could be derived")
 
         first_pass = {
-            query: _normalise_hits(search_entries(entries, query))
+            query: _normalise_hits(_search(entries, query))
             for query in queries
         }
         second_pass = {
@@ -144,7 +155,7 @@ def main() -> int:
             if not hits:
                 raise AssertionError(f"Discovery returned no result for source title: {query}")
         for entry in entries:
-            hits = search_entries(entries, _entry_query(entry))
+            hits = _search(entries, _entry_query(entry))
             if not any(
                 hit.pointer.object_id == entry.object_id
                 and hit.pointer.version == int(entry.version)
@@ -199,6 +210,8 @@ def main() -> int:
         print(json.dumps({
             "result": "PASS",
             "archive_sha256": archive_before,
+            "zip_member_count": zip_member_count,
+            "zip_crc_check_passed": True,
             "visible_catalogued_versions": len(listed),
             "readable_versions": len(entries),
             "deterministic_queries": len(queries),
