@@ -140,8 +140,13 @@ def main() -> int:
             query: _normalise_hits(_search(entries, query))
             for query in queries
         }
+        # Use the identical explicit limit in both passes. The default limit
+        # (20) would otherwise make replay differ whenever a query has >20 hits.
+        replay_limit = max(1, len(entries))
         second_pass = {
-            query: _normalise_hits(search_entries(entries, query))
+            query: _normalise_hits(
+                search_entries(entries, query, limit=replay_limit)
+            )
             for query in queries
         }
         if first_pass != second_pass:
