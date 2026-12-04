@@ -438,7 +438,7 @@ def run_o6(path: Path | None, public_key: Path | None = None,
                     },
                 })
 
-def run_math(path: Path | None) -> dict:
+def run_math(path: Path | None, equation_source: Path | None = None) -> dict:
     if path is None or not path.is_file():
         return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
                     "Equation input vectors absent; no mathematical checks executed.")
@@ -454,11 +454,28 @@ def run_math(path: Path | None) -> dict:
         c = probability_weaving(**d["probability_weaving"])
         t = thermodynamic_circulation(**d["thermodynamic_circulation"])
         s = spice_reciprocal_piezo_balance(**d["spice_reciprocal_piezo"])
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
-                    f"Equation vector file invalid: {exc}")
+                    f"Equation vector file invalid or numerically out of range: {exc}")
     results = [a, b, c, t, s]
-    manifest = evidence_manifest(results, source_hashes={"input_vectors": sha256_file(path)})
+    runner_source = Path(__file__).resolve()
+    math_source = runner_source.with_name("dingoos_mathematics_gate.py")
+    if not math_source.is_file():
+        return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
+                    "Mathematics implementation source file is unavailable for provenance binding.")
+    if equation_source is not None and not equation_source.is_file():
+        return gate("DINGOOS_MATHEMATICS", "BLOCKED", "UNV",
+                    "Supplied owner equation-source artifact path does not exist.")
+    source_hashes = {
+        "input_vectors": sha256_file(path),
+        "integrated_runner": sha256_file(runner_source),
+        "mathematics_gate": sha256_file(math_source),
+    }
+    equation_source_hash = sha256_file(equation_source) if equation_source else None
+    manifest = evidence_manifest(
+        results, source_hashes=source_hashes,
+        equation_source_sha256=equation_source_hash,
+    )
     # SIM math checks are explicitly not empirical O6 or physical SPICE evidence.
     statuses = [r.status for r in results]
     status = "PASS" if all(x == "PASS" for x in statuses) else (
@@ -466,7 +483,9 @@ def run_math(path: Path | None) -> dict:
     return gate("DINGOOS_MATHEMATICS", status, "SIM",
                 "D1-D4 and reciprocal SW-ZPE/SPICE identities evaluated; simulation only.",
                 {"math_manifest": manifest,
-                 "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6."})
+                 "note": "This gate cannot satisfy physical calibration, simulator execution, or empirical O6.",
+                 "owner_equation_source_digest_present": equation_source_hash is not None,
+                 "owner_equation_source_status": "HASHED_UNVERIFIED" if equation_source_hash else "UNRETRIEVED"})
 
 
 def run_human_attestation(path: Path | None, prerequisites_pass: bool,
@@ -504,6 +523,8 @@ def main() -> int:
     parser.add_argument("--snowflake-source", type=Path)
     parser.add_argument("--taap-evidence", type=Path)
     parser.add_argument("--math-vectors", type=Path)
+    parser.add_argument("--equation-source", type=Path,
+                        help="Optional exact owner-supplied equation-source artifact to hash; never inferred.")
     parser.add_argument("--o6-evidence", type=Path)
     parser.add_argument("--c5po-public-key", type=Path)
     parser.add_argument("--c5po-public-key-sha256")
@@ -518,7 +539,7 @@ def main() -> int:
     results = [
         run_g1(args.archive, args.snowflake_source, args.repo_root),
         run_taap(args.taap_evidence),
-        run_math(args.math_vectors),
+        run_math(args.math_vectors, args.equation_source),
         run_o6(args.o6_evidence, args.c5po_public_key, args.c5po_public_key_sha256),
     ]
     tech_pass = all(r["status"] == "PASS" for r in results)

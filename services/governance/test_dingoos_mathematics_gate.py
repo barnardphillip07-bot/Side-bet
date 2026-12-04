@@ -40,6 +40,40 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
         self.assertEqual(qualified.status, "PASS")
         self.assertAlmostEqual(qualified.values["phase_channel"][0][0], -1.0)
 
+
+    def test_information_current_phase_reversal_amplitude_and_alpha_scaling(self):
+        psi = 2.0 + 0.0j
+        grad = 1j * psi
+        forward = dingo_information_current(psi, [grad], [0.0], 0.0, 0.0 + 0.5j)
+        reverse = dingo_information_current(psi, [-grad], [0.0], 0.0, 0.0 + 0.5j)
+        doubled_alpha = dingo_information_current(psi, [grad], [0.0], 0.0, 1.0j)
+        doubled_amplitude = dingo_information_current(2.0 * psi, [2.0 * grad], [0.0], 0.0, 0.0 + 0.5j)
+        self.assertEqual(forward.status, "PASS")
+        self.assertAlmostEqual(forward.values["phase_channel"][0][0],
+                               -reverse.values["phase_channel"][0][0])
+        self.assertAlmostEqual(doubled_alpha.values["phase_channel"][0][0],
+                               2.0 * forward.values["phase_channel"][0][0])
+        self.assertAlmostEqual(doubled_amplitude.values["phase_channel"][0][0],
+                               4.0 * forward.values["phase_channel"][0][0])
+
+    def test_information_current_alpha_sweep_and_zero_bracket_degeneracy(self):
+        psi = 1.0 + 0.0j
+        for alpha_real in (0.0, 0.1, 0.5, 1.0):
+            nonzero = dingo_information_current(
+                psi, [1j], [0.0], 0.0, complex(alpha_real, 0.25)
+            )
+            self.assertEqual(nonzero.status, "PASS" if alpha_real == 0.0 else "BLOCKED")
+        zero_bracket = dingo_information_current(
+            psi, [0.0j], [0.0], 0.0, 0.5 + 0.25j
+        )
+        self.assertEqual(zero_bracket.status, "PASS")
+        self.assertEqual(zero_bracket.values["phase_channel_max_imaginary_residual"], 0.0)
+
+    def test_probability_weaving_blocks_exponential_overflow(self):
+        result = probability_weaving([1.0], [1.0], 1000.0)
+        self.assertEqual(result.status, "BLOCKED")
+        self.assertIn("overflow", result.limitations[0])
+
     def test_probability_weaving_normalizes_only_separately(self):
         result = probability_weaving([0.25, 0.75], [0.0, 0.0], 0.0)
         self.assertEqual(result.status, "PASS")
@@ -302,6 +336,63 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
         result = validate_o6_evidence(envelope, metrics, raw_hash, "c5po-independent-01")
         self.assertTrue(result["complete"], result["reasons"])
         self.assertFalse(result["thresholds_pass"])
+
+
+    def test_simulation_manifest_never_authorizes_physical_promotion(self):
+        passed_sim = ambient_coherence([0.0, 0.0])
+        manifest = evidence_manifest(
+            [passed_sim],
+            source_hashes={"math_gate": "a" * 64, "runner": "b" * 64},
+        )
+        self.assertTrue(manifest["computational_checks_pass"])
+        self.assertFalse(manifest["promotion_eligible"])
+        self.assertEqual(manifest["owner_equation_source"]["status"], "UNRETRIEVED")
+        self.assertIsNone(manifest["owner_equation_source"]["sha256"])
+
+    def test_math_manifest_binds_optional_owner_equation_source_digest(self):
+        passed_sim = ambient_coherence([0.0])
+        manifest = evidence_manifest(
+            [passed_sim], source_hashes={"math_gate": "a" * 64},
+            equation_source_sha256="c" * 64,
+        )
+        self.assertEqual(manifest["owner_equation_source"]["status"], "HASHED_UNVERIFIED")
+        self.assertEqual(manifest["owner_equation_source"]["sha256"], "c" * 64)
+        with self.assertRaises(ValueError):
+            evidence_manifest([passed_sim], source_hashes={"math_gate": "not-a-digest"})
+
+    def test_run_math_binds_input_runner_and_implementation_sources(self):
+        vectors = {
+            "ambient_coherence": {"phases": [0.0, 0.0]},
+            "information_current": {
+                "psi": [1.0, 0.0], "grad_psi": [[0.0, 1.0]], "grad_mu": [0.0],
+                "sigma_res": 1.0, "alpha": [0.0, 0.5],
+            },
+            "probability_weaving": {
+                "p0": [0.5], "coherence": [0.2], "beta": 1.0, "weights": [1.0],
+            },
+            "thermodynamic_circulation": {
+                "edges": [[0, 0, 0.5]], "energies": [1.0],
+                "isolated_rates": [0.1], "eta_circ": 1.0, "gamma_hoard": 1.0,
+            },
+            "spice_reciprocal_piezo": {
+                "m": 1.0, "c": 0.0, "k": 1.0, "theta": 0.0, "C0": 1.0, "Gp": 0.0,
+                "x": 0.0, "xdot": 0.0, "xddot": 0.0, "v": 0.0, "vdot": 0.0,
+                "Fext": 0.0, "i_into": 0.0,
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            vector_path = Path(tmp) / "vectors.json"
+            equation_path = Path(tmp) / "owner-equations.md"
+            vector_path.write_text(json.dumps(vectors))
+            equation_path.write_text("Owner equation source fixture; not the user's canonical original.")
+            result = run_math(vector_path, equation_path)
+        self.assertEqual(result["status"], "PASS")
+        manifest = result["evidence"]["math_manifest"]
+        self.assertEqual(set(manifest["source_hashes"]),
+                         {"input_vectors", "integrated_runner", "mathematics_gate"})
+        self.assertEqual(manifest["owner_equation_source"]["status"], "HASHED_UNVERIFIED")
+        self.assertFalse(manifest["promotion_eligible"])
+        self.assertTrue(result["evidence"]["owner_equation_source_digest_present"])
 
     def test_manifest_hash_is_deterministic_and_not_empty_pass(self):
         blocked = ambient_coherence([])

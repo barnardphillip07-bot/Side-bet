@@ -55,11 +55,16 @@ def dingo_information_current(
     phase = [alpha * z for z in bracket]
     gradient = [-sigma_res * float(g) for g in grad_mu]
     full = [complex(g, 0.0) + p for g, p in zip(gradient, phase)]
-    real_qualified = abs(alpha.real) <= real_tolerance
+    imaginary_residual = max((abs(z.imag) for z in phase), default=0.0)
+    # Qualify the evaluated field, not alpha in isolation: a nonzero Re(alpha)
+    # contributes no imaginary current when the phase bracket is identically zero.
+    real_qualified = imaginary_residual <= real_tolerance
     return MathResult(
         "D2_CURRENT", "PASS" if real_qualified else "BLOCKED", "SIM",
         {
             "gradient_channel": gradient,
+            "phase_channel_max_imaginary_residual": imaginary_residual,
+            "real_tolerance": real_tolerance,
             "phase_bracket": [[z.real, z.imag] for z in bracket],
             "phase_channel": [[z.real, z.imag] for z in phase],
             "formal_complex_total": [[z.real, z.imag] for z in full],
@@ -81,8 +86,19 @@ def probability_weaving(
     w = list(weights) if weights is not None else [1.0] * len(p0)
     if len(w) != len(p0) or not _finite([*p0, *coherence, *w]) or any(x < 0 for x in p0) or any(x < 0 for x in w):
         return MathResult("D3_WEAVING", "BLOCKED", "UNV", {}, ("P0 and quadrature weights must be finite, nonnegative and shape-matched",))
-    terms = [float(p) * math.exp(beta * float(c)) * float(dx) for p, c, dx in zip(p0, coherence, w)]
+    try:
+        terms = [float(p) * math.exp(beta * float(c)) * float(dx)
+                 for p, c, dx in zip(p0, coherence, w)]
+    except OverflowError:
+        return MathResult("D3_WEAVING", "BLOCKED", "UNV", {},
+                          ("exponential overflow; rescale inputs or use a stable log-domain method",))
+    if not _finite(terms):
+        return MathResult("D3_WEAVING", "BLOCKED", "UNV", {},
+                          ("non-finite quadrature term; stable numerical treatment required",))
     score = sum(terms)
+    if not math.isfinite(score):
+        return MathResult("D3_WEAVING", "BLOCKED", "UNV", {},
+                          ("non-finite accumulated score; stable summation required",))
     return MathResult(
         "D3_WEAVING", "PASS", "SIM",
         {"unnormalized_score": score, "terms": terms, "beta": beta,
@@ -205,13 +221,38 @@ def spice_reciprocal_piezo_balance(
         ),
     )
 
-def evidence_manifest(results: Sequence[MathResult], *, source_hashes: dict[str, str]) -> dict:
-    """Create deterministic content-addressed evidence; no timestamps or implicit PASS."""
+def evidence_manifest(
+    results: Sequence[MathResult], *, source_hashes: dict[str, str],
+    equation_source_sha256: str | None = None,
+) -> dict:
+    """Bind simulation results to code/input hashes without promoting SIM to physical evidence."""
+    hashes = dict(sorted(source_hashes.items()))
+    if not hashes or any(
+        not isinstance(value, str) or len(value) != 64
+        or any(ch not in "0123456789abcdef" for ch in value)
+        for value in hashes.values()
+    ):
+        raise ValueError("every source hash must be a lowercase SHA-256 digest")
+    if equation_source_sha256 is not None and (
+        len(equation_source_sha256) != 64
+        or any(ch not in "0123456789abcdef" for ch in equation_source_sha256)
+    ):
+        raise ValueError("equation_source_sha256 must be a lowercase SHA-256 digest")
+    computational_checks_pass = bool(results) and all(
+        r.status == "PASS" and r.evidence_class == "SIM" for r in results
+    )
     payload = {
         "schema": "DINGOOS-MATH-EVIDENCE-001",
-        "source_hashes": dict(sorted(source_hashes.items())),
+        "source_hashes": hashes,
+        "owner_equation_source": {
+            "status": "HASHED_UNVERIFIED" if equation_source_sha256 else "UNRETRIEVED",
+            "sha256": equation_source_sha256,
+        },
         "results": [asdict(r) for r in results],
-        "promotion_eligible": bool(results) and all(r.status == "PASS" for r in results),
+        "computational_checks_pass": computational_checks_pass,
+        # SIM-only checks can never authorize physical/scientific promotion.
+        "promotion_eligible": False,
+        "promotion_blocker": "SIM evidence is not physical validation; a source digest does not authenticate authorship or chain of custody.",
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     payload["manifest_sha256"] = hashlib.sha256(canonical).hexdigest()
