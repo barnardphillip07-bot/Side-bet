@@ -355,7 +355,7 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
             [passed_sim], source_hashes={"math_gate": "a" * 64},
             equation_source_sha256="c" * 64,
         )
-        self.assertEqual(manifest["owner_equation_source"]["status"], "HASHED")
+        self.assertEqual(manifest["owner_equation_source"]["status"], "HASHED_UNVERIFIED")
         self.assertEqual(manifest["owner_equation_source"]["sha256"], "c" * 64)
         with self.assertRaises(ValueError):
             evidence_manifest([passed_sim], source_hashes={"math_gate": "not-a-digest"})
@@ -390,9 +390,9 @@ class TestDingoOSMathematicsGate(unittest.TestCase):
         manifest = result["evidence"]["math_manifest"]
         self.assertEqual(set(manifest["source_hashes"]),
                          {"input_vectors", "integrated_runner", "mathematics_gate"})
-        self.assertEqual(manifest["owner_equation_source"]["status"], "HASHED")
+        self.assertEqual(manifest["owner_equation_source"]["status"], "HASHED_UNVERIFIED")
         self.assertFalse(manifest["promotion_eligible"])
-        self.assertTrue(result["evidence"]["owner_equation_source_authenticated"])
+        self.assertTrue(result["evidence"]["owner_equation_source_digest_present"])
 
     def test_manifest_hash_is_deterministic_and_not_empty_pass(self):
         blocked = ambient_coherence([])
