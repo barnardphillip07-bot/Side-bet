@@ -21,3 +21,8 @@ test("nested module routes resolve to exact bundled keys",()=>{
   assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/encyclopaedia/app.js").assetPath,"/encyclopaedia/app.js");
   assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/commonground/knowledge-search.js").assetPath,"/commonground/knowledge-search.js");
 });
+
+test("local archive page and client script resolve to exact bundled routes",()=>{
+  assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/encyclopaedia/local-archive.html").assetPath,"/encyclopaedia/local-archive.html");
+  assert.equal(resolveCommonGroundAssetPath("/functions/v1/commonground-app/encyclopaedia/local-archive.js").assetPath,"/encyclopaedia/local-archive.js");
+});
