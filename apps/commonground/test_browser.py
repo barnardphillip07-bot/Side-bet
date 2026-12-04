@@ -95,7 +95,7 @@ class CommonGroundDemoBrowserTests(unittest.TestCase):
         self.assertTrue(link.get_attribute("href").endswith("../study-buddy/"))
         link.click()
         self.assertIn("Study Buddy", self.page.title())
-        self.assertTrue(self.page.locator("#save-progress-button").is_visible())
+        self.assertTrue(self.page.get_by_role("button", name="Check my derivation").is_visible())
 
 
 if __name__ == "__main__":
