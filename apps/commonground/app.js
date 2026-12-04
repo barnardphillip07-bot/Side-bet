@@ -1,6 +1,5 @@
 import { getSupabase, invokeTAAP } from "./supabase-client.js";
 import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "./knowledge-search.js";
-import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "./knowledge-search.js";
 
 export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
 export const ASSURANCE_CRITERIA = [
