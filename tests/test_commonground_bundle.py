@@ -19,7 +19,9 @@ class CommonGroundBundleTests(unittest.TestCase):
         self.assertIn("derivation-check-button",assets["/study-buddy/"]["body"])
         self.assertIn("evaluateLinearDerivation",assets["/study-buddy/app.js"]["body"])
         self.assertIn("cg_encyclopaedia_search_snowflake",assets["/encyclopaedia/app.js"]["body"])
-        self.assertIn("Canonical archive · local-only · read-only",assets["/encyclopaedia/local-archive.html"]["body"])
+        self.assertIn("LOCAL ARCHIVE SNAPSHOT",assets["/encyclopaedia/local-archive.html"]["body"])
+        self.assertIn("127.0.0.1:8765/encyclopaedia/local-archive.html",assets["/encyclopaedia/local-archive.html"]["body"])
+        self.assertIn("local_read_server.py --archive",assets["/encyclopaedia/local-archive.html"]["body"])
         self.assertEqual(assets["/encyclopaedia/local-archive.js"]["body"],(ROOT/"apps/encyclopaedia/local-archive.js").read_text(encoding="utf-8"))
 
     def test_non_html_route_content_matches_source_byte_for_byte(self):
