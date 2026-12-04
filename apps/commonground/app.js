@@ -461,6 +461,7 @@ async function searchKnowledge({reset=false}={}) {
  const form=$("knowledge-search-form"), queryInput=$("knowledge-search-query"), results=$("knowledge-search-results");
  const searchButton=$("knowledge-search-button"), moreButton=$("knowledge-search-more");
  if(!form||!queryInput||!results||!searchButton||!moreButton)return;
+ if(demoMode){showMessage("knowledge-search-status","Synthetic demo mode: live Encyclopaedia search is disabled. No fixture is presented as canonical Knowledge Snowflake content.");return;}
  if(knowledgeSearchBusy||(knowledgeSearchExhausted&&!reset))return;
  if(!client||!session||profile?.status!=="active"){
   showMessage("knowledge-search-status","Sign in with an active CommonGround invitation to search published knowledge.");
