@@ -21,22 +21,23 @@
 | Deterministic Edge bundle | Passed on functional head `7e70857` | Integrated checks #343 verified the regenerated 17-route bundle byte-for-byte against canonical sources |
 | Live search RPC presence | Verified | Read-only query confirms existing RPC is present |
 | Progress table presence | Not present | Read-only query confirms migration is unapplied |
-| SQL migration source contract | Passed on functional head `7e70857` | Regression test verifies participant-only SELECT/INSERT, active consent gate, grants and account-erasure cascade; this is static source verification, not runtime SQL execution |
+| SQL migration source contract | Passed on functional head `7e70857` | Regression test verifies participant-only SELECT/INSERT, active consent gate, grants and account-erasure cascade |
+| PostgreSQL 17 migration and RLS integration | Passed on head `2d27a23`, workflow #1 | Ephemeral CI database applied the migration and tested owner isolation, role/status/consent revocation, educator denial, malformed-data rejection, no direct UPDATE/DELETE and account-erasure cascade; no Supabase project was changed |
 | Authenticated learner browser save | Not yet verified | Requires a non-production Supabase database and real invited learner session |
 | Privacy and student safeguarding review | Outstanding | Required before enabling persistent learner records for real students |
 | Production migration, merge and deployment | Not authorized / not performed | Separate explicit release approval required |
 
 ## Non-production integration acceptance
 
-1. Confirm the new table is exposed through the project's Data API settings; explicit SQL grants alone do not prove API exposure. Apply the migration to an isolated non-production database only. The connected project currently has no separate development branch; do not use production as a test substitute.
-2. Verify table constraints reject malformed arrays, extra JSON keys, invalid counts, invalid question order, invalid resolution states and unsupported lesson/level values.
+1. Confirm the new table is exposed through the project's Data API settings; explicit SQL grants alone do not prove API exposure. Repeat the migration and RLS acceptance against an approved isolated non-production Supabase project. The PostgreSQL 17 ephemeral CI test has passed, but it does not verify Supabase Auth, PostgREST or project API exposure. The connected project currently has no separate development branch; do not use production as a test substitute.
+2. The PostgreSQL 17 CI test already verifies migration application and rejection of extra learner fields; extend the isolated Supabase acceptance to cover malformed arrays, invalid counts, invalid question order, invalid resolution states and unsupported lesson/level values.
 3. Verify unauthenticated users cannot read or insert.
 4. Verify a learner can insert and read only their own rows after the current consent gate is satisfied.
 5. Verify educator/admin roles cannot insert learner progress.
 6. Verify learner A cannot read learner B's rows; verify educator/admin and inactive or consent-withdrawn profiles cannot read or insert; verify direct UPDATE and DELETE are denied.
 7. In a real browser, sign in as an invited learner, search published knowledge, complete a lesson, explicitly approve one save, confirm the saved record, and confirm a second save in the same session is prevented.
 8. Verify sign-out, missing profile, inactive profile, missing consent, RPC errors and database errors fail closed without false success messages.
-9. Verify account deletion cascades to erase linked progress; define retention and consent-withdrawal handling, then complete privacy, accessibility and child-safeguarding review before production use.
+9. Account-deletion cascade is verified in PostgreSQL 17 CI. Define retention and consent-withdrawal deletion handling, then complete privacy, accessibility and child-safeguarding review before production use.
 
 ## Release rule
 
