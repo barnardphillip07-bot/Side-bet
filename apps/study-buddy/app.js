@@ -239,7 +239,7 @@ function advanceQuestion() {
 }
 
 function downloadProgress() {
-  if (!state.completed || !$("approve-export").checked || state.progressSaved) {
+  if (!state.completed || !$("approve-export").checked) {
     $("export-status").textContent = "Complete the lesson and tick the approval box before exporting.";
     return;
   }
