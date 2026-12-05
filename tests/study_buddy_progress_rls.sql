@@ -59,14 +59,14 @@ VALUES
   ('11111111-1111-4111-8111-111111111111', 'CG-CONSENT-001', 'algebra', 'beginner',
    '[{"question_kind":"diagnostic","first_attempt_correct":true,"eventually_correct":true,"attempts":1,"hint_used":false,"resolution":"CORRECT_ANSWER"},{"question_kind":"practice","first_attempt_correct":false,"eventually_correct":true,"attempts":2,"hint_used":true,"resolution":"CORRECT_ANSWER"}]'::jsonb,
    1, 2, 2);
-DO $
+DO $$
 DECLARE visible_rows integer;
 BEGIN
   SELECT count(*) INTO visible_rows FROM public.cg_study_buddy_sessions;
   IF visible_rows <> 1 THEN RAISE EXCEPTION 'learner A should see exactly one own row, got %', visible_rows; END IF;
-END $;
+END $$;
 
-DO $
+DO $$
 BEGIN
   INSERT INTO public.cg_study_buddy_sessions
     (user_id, consent_version, lesson_id, explanation_level, results,
@@ -78,7 +78,7 @@ BEGIN
   RAISE EXCEPTION 'insert with a non-current consent version unexpectedly succeeded';
 EXCEPTION WHEN insufficient_privilege THEN
   NULL;
-END $;
+END $$;
 
 -- Learner B can insert and sees only B's row, not A's.
 RESET ROLE;
@@ -146,12 +146,12 @@ UPDATE public.cg_profiles SET consent_version = 'CG-CONSENT-002'
 WHERE user_id = '22222222-2222-4222-8222-222222222222';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
-DO $
+DO $$
 DECLARE visible_rows integer;
 BEGIN
   SELECT count(*) INTO visible_rows FROM public.cg_study_buddy_sessions;
   IF visible_rows <> 0 THEN RAISE EXCEPTION 'old consent-version records must not remain visible after consent version changes'; END IF;
-END $;
+END $$;
 
 -- Role, active-status or consent withdrawal immediately removes SELECT visibility.
 RESET ROLE;
