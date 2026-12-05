@@ -28,7 +28,7 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
       - name: Run deterministic lesson tests
-        run: node --test apps/study-buddy/app.test.js
+        run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js
       - name: Run browser end-to-end acceptance tests
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Create and verify SHA-256 integrity manifest
@@ -41,6 +41,8 @@ jobs:
             apps/study-buddy/index.html \
             apps/study-buddy/app.js \
             apps/study-buddy/app.test.js \
+            apps/study-buddy/solver.js \
+            apps/study-buddy/solver.test.js \
             apps/study-buddy/test_browser.py \
             apps/study-buddy/README.md \
             requirements-test.txt \

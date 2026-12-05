@@ -29,9 +29,37 @@
   </style>
 </head>
 <body>
-  <header><div class="brand">DingoOS <span style="color:#9dbdf0">/</span> Study Buddy<small>Learning workspace · proof of concept</small></div><span class="status">Prototype · local session</span></header>
+  <header><div class="brand">DingoOS <span style="color:#9dbdf0">/</span> Study Buddy<small>Learning workspace · proof of concept</small></div><span class="status">Practice locally · private save requires sign-in</span></header>
   <main>
     <section class="intro"><div class="eyebrow">Learn · practise · reflect</div><h1>A study partner that helps you understand.</h1><p class="muted">Choose a topic, work through a short lesson, test your understanding and receive a clear next step. You stay in control of what you export.</p></section>
+    <section class="card" aria-label="Published knowledge discovery" style="margin-bottom:20px">
+      <span class="tag">COMMON GROUND · PUBLISHED KNOWLEDGE</span>
+      <h2 style="margin-top:10px">Find source-linked knowledge</h2>
+      <p class="muted">Searches the existing RLS-filtered published Encyclopaedia projection. Drafts and private learner notes are excluded.</p>
+      <form id="study-knowledge-search" role="search">
+        <label for="study-knowledge-query">What would you like to understand?</label>
+        <div class="answer-row"><input id="study-knowledge-query" maxlength="200" type="search" placeholder="e.g. Newton's second law"><button type="submit" id="study-knowledge-search-button">Search</button></div>
+      </form>
+      <p id="study-knowledge-status" class="note" role="status" aria-live="polite">Sign in with an active CommonGround account to search published knowledge.</p>
+      <div id="study-knowledge-results" aria-live="polite"></div>
+    </section>
+    <section class="card" aria-label="Deterministic mathematics solver" style="margin-bottom:20px">
+      <span class="tag">YEAR 10 MATHEMATICS · RESTRICTED SOLVER</span>
+      <h2 style="margin-top:10px">Solve a linear equation</h2>
+      <p class="muted">Enter an equation in the supported form <code>ax + b = c</code> or <code>c = ax + b</code>. The solver uses exact rational arithmetic and checks the result by substitution. It is not a general algebra system or an AI tutor.</p>
+      <form id="math-solver-form">
+        <label for="math-equation">Equation</label>
+        <div class="answer-row">
+          <input id="math-equation" type="text" maxlength="120" value="3x + 5 = 20" autocomplete="off" spellcheck="false" aria-describedby="math-solver-help">
+          <button id="math-solve-button" type="submit">Solve equation</button>
+        </div>
+      </form>
+      <p id="math-solver-help" class="small muted">Supported: one variable, integer or finite-decimal coefficients, and a constant on the opposite side. Unsupported forms are rejected rather than guessed.</p>
+      <div id="math-solver-answer" aria-live="polite"></div>
+      <ol id="math-solver-steps"></ol>
+      <p id="math-source-status" class="note" role="status" aria-live="polite">A source citation is shown only when an admissible published CommonGround source is found.</p>
+      <div id="math-solver-sources"></div>
+    </section>
     <div class="layout">
       <aside class="card">
         <h2>Build a study session</h2><p class="muted">Start with a focused learning goal.</p>
@@ -41,7 +69,7 @@
         <p class="note">This POC uses authored lessons and deterministic exercise checking. It is not a live AI tutor and does not claim to assess broad subject mastery.</p>
       </aside>
       <section class="card" aria-label="Learning workspace">
-        <div id="welcome"><span class="tag">READY WHEN YOU ARE</span><h2 style="margin-top:14px">Your learning workspace</h2><p class="muted">Your session guides you through an explanation, worked example, diagnostic check and practice question.</p><p class="muted">No account or personal profile is required.</p></div>
+        <div id="welcome"><span class="tag">READY WHEN YOU ARE</span><h2 style="margin-top:14px">Your learning workspace</h2><p class="muted">Your session guides you through an explanation, worked example, diagnostic check and practice question.</p><p class="muted">Lessons can be practised locally. Saving progress to CommonGround requires an active invited account.</p></div>
         <div id="lesson-panel" hidden><div class="lesson-head"><div><span id="lesson-subject" class="tag"></span><h2 id="lesson-title" style="margin-top:8px"></h2></div><span class="tag">C4PO · STUDY MENTOR ROLE</span></div>
           <div class="objective"><strong>Learning objective</strong><p id="objective"></p></div><h3>Understand the idea</h3><p id="lesson-intro"></p><code id="formula" class="formula"></code><h3>Worked example</h3><p id="worked-example"></p>
         </div>
@@ -67,7 +95,7 @@
         <p id="derivation-feedback" class="feedback" role="status" aria-live="polite">No derivation checked. Mastery is not assessed.</p>
       </div>
 
-        <div id="export-panel" hidden><div class="approval"><input id="approve-export" type="checkbox"><label for="approve-export"><strong>I approve exporting this session's learning results.</strong><br><span class="muted">The file contains the lesson, answer outcomes and score. It does not contain your name or email.</span></label></div><button id="export-button" class="full" disabled>Export approved progress (.json)</button><p id="export-status" class="note" aria-live="polite">Export is optional and requires your approval.</p><p class="note"><strong>Continuity boundary:</strong> this downloads a file to your device. Canonical Knowledge Snowflake integration is not connected or claimed.</p></div>
+        <div id="export-panel" hidden><div class="approval"><input id="approve-export" type="checkbox"><label for="approve-export"><strong>I approve saving or exporting this session's learning results.</strong><br><span class="muted">The private CommonGround record contains the lesson identifier, selected difficulty and bounded answer outcomes. It excludes learner names, email, free text and entered answers.</span></label></div><button id="cloud-save-button" class="full" disabled>Save privately to CommonGround</button><p id="cloud-save-status" class="note" aria-live="polite">Private saving requires an active invited account. Mentor access is not enabled.</p><button id="export-button" class="full" disabled>Export approved progress (.json)</button><p id="export-status" class="note" aria-live="polite">Export is optional and requires your approval.</p><p class="note"><strong>Continuity boundary:</strong> this downloads a file to your device. Canonical Knowledge Snowflake integration is not connected or claimed.</p></div>
       </section>
     </div>
   </main>
