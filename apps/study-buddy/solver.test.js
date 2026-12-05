@@ -34,6 +34,7 @@ test("rejects unsupported equations rather than guessing", () => {
   assert.throws(() => solveLinearEquation("2x + 3"), /exactly one equals sign/);
   assert.throws(() => solveLinearEquation("0x + 3 = 5"), /exactly one side|non-zero/);
   assert.throws(() => solveLinearEquation("2x + 3 = 5 = 7"), /exactly one equals sign/);
+  assert.throws(() => solveLinearEquation("x".repeat(121) + " = 1"), /120 characters or fewer/);
 });
 
 test("runs a frozen 100-case synthetic benchmark with exact rational expected answers", () => {
