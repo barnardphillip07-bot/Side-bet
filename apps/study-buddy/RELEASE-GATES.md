@@ -16,24 +16,24 @@
 
 | Gate | Status | Evidence / boundary |
 |---|---|---|
-| Study Buddy unit and browser tests | Passed on latest source head `b1b91c8` | Browser POC workflow #262 completed successfully |
-| CommonGround unit and contract tests | Passed on latest source head `b1b91c8` | Integrated MVP checks workflow #339 completed successfully |
-| Deterministic Edge bundle | Passed on latest source head `b1b91c8` | Education preview workflow #236 and integrated checks passed |
+| Study Buddy unit and browser tests | Passed on functional head `7e70857` | Browser POC workflow #266 completed successfully; deterministic lesson and Chromium browser end-to-end tests passed |
+| CommonGround unit and contract tests | Passed on functional head `7e70857` | Integrated MVP checks workflow #343 completed successfully |
+| Deterministic Edge bundle | Passed on functional head `7e70857` | Integrated checks #343 verified the regenerated 17-route bundle byte-for-byte against canonical sources |
 | Live search RPC presence | Verified | Read-only query confirms existing RPC is present |
 | Progress table presence | Not present | Read-only query confirms migration is unapplied |
-| SQL constraints and RLS integration | Blocked pending isolated database | Source hardening is covered by static contract tests; runtime SQL/RLS still requires isolation |
+| SQL migration source contract | Passed on functional head `7e70857` | Regression test verifies participant-only SELECT/INSERT, active consent gate, grants and account-erasure cascade; this is static source verification, not runtime SQL execution |
 | Authenticated learner browser save | Not yet verified | Requires a non-production Supabase database and real invited learner session |
 | Privacy and student safeguarding review | Outstanding | Required before enabling persistent learner records for real students |
 | Production migration, merge and deployment | Not authorized / not performed | Separate explicit release approval required |
 
 ## Non-production integration acceptance
 
-1. Confirm the new table is exposed through the project's Data API settings; explicit SQL grants alone do not prove API exposure. Apply the migration to an isolated non-production database only.
+1. Confirm the new table is exposed through the project's Data API settings; explicit SQL grants alone do not prove API exposure. Apply the migration to an isolated non-production database only. The connected project currently has no separate development branch; do not use production as a test substitute.
 2. Verify table constraints reject malformed arrays, extra JSON keys, invalid counts, invalid question order, invalid resolution states and unsupported lesson/level values.
 3. Verify unauthenticated users cannot read or insert.
 4. Verify a learner can insert and read only their own rows after the current consent gate is satisfied.
 5. Verify educator/admin roles cannot insert learner progress.
-6. Verify learner A cannot read learner B's rows; verify UPDATE and DELETE are denied.
+6. Verify learner A cannot read learner B's rows; verify educator/admin and inactive or consent-withdrawn profiles cannot read or insert; verify direct UPDATE and DELETE are denied.
 7. In a real browser, sign in as an invited learner, search published knowledge, complete a lesson, explicitly approve one save, confirm the saved record, and confirm a second save in the same session is prevented.
 8. Verify sign-out, missing profile, inactive profile, missing consent, RPC errors and database errors fail closed without false success messages.
 9. Verify account deletion cascades to erase linked progress; define retention and consent-withdrawal handling, then complete privacy, accessibility and child-safeguarding review before production use.
