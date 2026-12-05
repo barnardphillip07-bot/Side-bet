@@ -1,0 +1,36 @@
+name: Study Buddy PostgreSQL 17 migration and RLS tests
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "tests/study_buddy_progress_rls.sql"
+      - ".github/workflows/study-buddy-postgres-rls.yml"
+permissions:
+  contents: read
+jobs:
+  study-buddy-postgres-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: studybuddy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d studybuddy_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/studybuddy_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply migration and verify constraints, grants and RLS
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/study_buddy_progress_rls.sql
