@@ -1,5 +1,5 @@
 import { evaluateLinearDerivation } from "./derivation.js";
-import { getSupabase } from "../supabase-client.js";
+import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress } from "./session.js";
 export const LESSONS = {
   newton: {
