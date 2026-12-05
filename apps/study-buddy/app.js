@@ -116,7 +116,7 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
-  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false
+  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false
 };
 
 function updateProgress() {
@@ -266,7 +266,7 @@ async function saveProgressToCommonGround() {
     const client = await getSupabase();
     const record = createProgressRecord({ lessonId: state.lessonId, level: state.level, answers: state.answers, approved: true });
     const saved = await saveApprovedProgress(client, record, true);
-    $("cloud-save-status").textContent = "Saved privately to your CommonGround account (" + saved.sessionId + "). Only your account can read this record; mentor access is not enabled.";
+    state.progressSaved = true;\n    $("cloud-save-status").textContent = "Saved privately to your CommonGround account (" + saved.sessionId + "). Only your account can read this record; mentor access is not enabled.";
   } catch (error) {
     $("cloud-save-status").textContent = String(error?.message || "Progress was not saved.");
   } finally {
