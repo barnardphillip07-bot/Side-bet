@@ -63,6 +63,7 @@ create policy cg_study_buddy_owner_read
       where p.user_id = (select auth.uid()) and p.status = 'active'
         and p.consent_accepted_at is not null
         and nullif(btrim(p.consent_version), '') is not null
+        and p.consent_version = cg_study_buddy_sessions.consent_version
         and p.role = 'participant'
     )
   );
@@ -76,6 +77,7 @@ create policy cg_study_buddy_owner_insert
       where p.user_id = (select auth.uid()) and p.status = 'active'
         and p.consent_accepted_at is not null
         and nullif(btrim(p.consent_version), '') is not null
+        and p.consent_version = cg_study_buddy_sessions.consent_version
         and p.role = 'participant'
     )
   );
