@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildPrivateProgressRow, getActiveStudyBuddyContext, saveApprovedProgress } from "./session.js";
 
 const record = {
@@ -56,4 +57,18 @@ test("rejects malformed result counts, extra learner data and inconsistent outco
   assert.equal("learner_name" in buildPrivateProgressRow(withPii).results[0],false);
   const inconsistent={...record,results:record.results.map((x,i)=>i===0?{...x,first_attempt_correct:true,eventually_correct:false}:x)};
   assert.throws(()=>buildPrivateProgressRow(inconsistent),/must remain eventually correct/);
+});
+
+
+test("migration enforces learner-only RLS reads and account-erasure cascade", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20261205120000_commonground_study_buddy_progress_001.sql", import.meta.url), "utf8");
+  const selectPolicy = sql.match(/create policy cg_study_buddy_owner_read[\\s\\S]*?;/)?.[0] || "";
+  const insertPolicy = sql.match(/create policy cg_study_buddy_owner_insert[\\s\\S]*?;/)?.[0] || "";
+  assert.match(selectPolicy, /p\\.role = 'participant'/);
+  assert.match(selectPolicy, /p\\.status = 'active'/);
+  assert.match(selectPolicy, /p\\.consent_accepted_at is not null/);
+  assert.match(insertPolicy, /p\\.role = 'participant'/);
+  assert.match(sql, /references auth\\.users\\(id\\) on delete cascade/i);
+  assert.match(sql, /grant select, insert on public\\.cg_study_buddy_sessions to authenticated/i);
+  assert.doesNotMatch(sql, /grant [^;]*(update|delete)[^;]*cg_study_buddy_sessions/i);
 });
