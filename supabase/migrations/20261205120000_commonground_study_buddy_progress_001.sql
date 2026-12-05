@@ -2,7 +2,7 @@
 -- Source-only migration: applying it requires a separate release approval.
 create table if not exists public.cg_study_buddy_sessions (
   session_id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete restrict,
+  user_id uuid not null references auth.users(id) on delete cascade,
   consent_version text not null check (length(btrim(consent_version)) between 1 and 80),
   lesson_id text not null check (lesson_id in ('newton','algebra','density')),
   explanation_level text not null check (explanation_level in ('beginner','intermediate','advanced')),
@@ -63,6 +63,7 @@ create policy cg_study_buddy_owner_read
       where p.user_id = (select auth.uid()) and p.status = 'active'
         and p.consent_accepted_at is not null
         and nullif(btrim(p.consent_version), '') is not null
+        and p.role = 'participant'
     )
   );
 
@@ -79,4 +80,6 @@ create policy cg_study_buddy_owner_insert
     )
   );
 
--- No UPDATE, DELETE, public access, mentor access, or service-role shortcut is granted.
+-- Learners have no direct UPDATE or DELETE grant or policy. Account deletion cascades
+-- to erase linked progress; consent withdrawal/retention operations require a governed
+-- administrative process and must be defined before real-student use.
