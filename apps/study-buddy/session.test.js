@@ -36,7 +36,11 @@ test("saves only after verified session and active profile",async()=>{
 test("does not report success when persistence fails",async()=>{
   await assert.rejects(()=>saveApprovedProgress(clientFixture({insertError:{message:"denied"}}),record,true),/not saved/);
 });
-test("rejects malformed result counts and unknown lesson",()=>{
+test("rejects malformed result counts, extra learner data and inconsistent outcomes",()=>{
   assert.throws(()=>buildPrivateProgressRow({...record,results:record.results.slice(0,1)}),/complete two-question/);
   assert.throws(()=>buildPrivateProgressRow({...record,lesson:{id:"unknown",level:"beginner"}}),/Unsupported/);
+  const withPii={...record,results:record.results.map((x,i)=>i===0?{...x,learner_name:"not allowed"}:x)};
+  assert.throws(()=>buildPrivateProgressRow(withPii),/summary|outcome/);
+  const inconsistent={...record,results:record.results.map((x,i)=>i===0?{...x,first_attempt_correct:true,eventually_correct:false}:x)};
+  assert.throws(()=>buildPrivateProgressRow(inconsistent),/must remain eventually correct/);
 });
