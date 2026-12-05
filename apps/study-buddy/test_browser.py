@@ -103,7 +103,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.complete_newton()
         export_button = self.page.get_by_role("button", name="Export approved progress (.json)")
         self.assertTrue(export_button.is_disabled())
-        self.page.get_by_label("I approve exporting this session's learning results.").check()
+        self.page.get_by_label("I approve saving or exporting this session's learning results.").check()
         self.assertFalse(export_button.is_disabled())
         with self.page.expect_download() as download_info:
             export_button.click()
@@ -121,7 +121,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertNotIn("date_of_birth", record)
         self.page.get_by_role("button", name="Try this lesson again").click()
         self.assertFalse(self.page.locator("#export-panel").is_visible())
-        self.assertFalse(self.page.get_by_label("I approve exporting this session's learning results.").is_checked())
+        self.assertFalse(self.page.get_by_label("I approve saving or exporting this session's learning results.").is_checked())
 
     def test_invalid_values_do_not_count_or_advance(self):
         self.start_lesson()
