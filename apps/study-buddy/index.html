@@ -43,6 +43,23 @@
       <p id="study-knowledge-status" class="note" role="status" aria-live="polite">Sign in with an active CommonGround account to search published knowledge.</p>
       <div id="study-knowledge-results" aria-live="polite"></div>
     </section>
+    <section class="card" aria-label="Deterministic mathematics solver" style="margin-bottom:20px">
+      <span class="tag">YEAR 10 MATHEMATICS · RESTRICTED SOLVER</span>
+      <h2 style="margin-top:10px">Solve a linear equation</h2>
+      <p class="muted">Enter an equation in the supported form <code>ax + b = c</code> or <code>c = ax + b</code>. The solver uses exact rational arithmetic and checks the result by substitution. It is not a general algebra system or an AI tutor.</p>
+      <form id="math-solver-form">
+        <label for="math-equation">Equation</label>
+        <div class="answer-row">
+          <input id="math-equation" type="text" maxlength="120" value="3x + 5 = 20" autocomplete="off" spellcheck="false" aria-describedby="math-solver-help">
+          <button id="math-solve-button" type="submit">Solve equation</button>
+        </div>
+      </form>
+      <p id="math-solver-help" class="small muted">Supported: one variable, integer or finite-decimal coefficients, and a constant on the opposite side. Unsupported forms are rejected rather than guessed.</p>
+      <div id="math-solver-answer" aria-live="polite"></div>
+      <ol id="math-solver-steps"></ol>
+      <p id="math-source-status" class="note" role="status" aria-live="polite">A source citation is shown only when an admissible published CommonGround source is found.</p>
+      <div id="math-solver-sources"></div>
+    </section>
     <div class="layout">
       <aside class="card">
         <h2>Build a study session</h2><p class="muted">Start with a focused learning goal.</p>
