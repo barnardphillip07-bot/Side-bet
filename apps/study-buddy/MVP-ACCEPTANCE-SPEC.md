@@ -17,11 +17,12 @@ The first vertical slice is a deterministic Year 10 mathematics exercise for one
 The current PR #71 branch contains:
 - Authored, deterministic lessons (including algebra, Newton's second law and density).
 - A restricted linear-derivation evaluator that checks learner-declared operations on both sides of an equation.
+- A deterministic exact-rational solver for the narrow grammar in Section 4, with step explanations and exact substitution verification; it rejects unsupported equations.
 - Authenticated published-knowledge search through the existing `cg_encyclopaedia_search_snowflake` RPC.
 - A source-only migration for optional, bounded learner progress persistence.
 - Owner-scoped RLS and PostgreSQL 17 regression tests.
 
-The current code is **not yet** a general free-form mathematics question solver or live AI tutor. The connected Supabase project's published catalogue tables currently report zero rows, so populated live source retrieval has not been demonstrated.
+The current code is **not yet** a general free-form mathematics question solver or live AI tutor. A 100-case synthetic regression benchmark is included in `solver.test.js`; it is not an independent or held-out pedagogical benchmark. The connected Supabase project's published catalogue tables currently report zero rows, so populated live source retrieval has not been demonstrated.
 
 ## 3. In-scope user journey
 
@@ -51,7 +52,7 @@ Out of scope until separately specified and tested:
 - Multiple variables, inequalities, simultaneous equations, powers, roots, logarithms, trigonometry, symbolic parameters, non-linear equations and ambiguous natural-language parsing.
 - Unsupported or malformed inputs must fail closed with a clear explanation.
 
-Implementation must use exact rational arithmetic for parsing, transformations and substitution. Floating-point tolerance must not silently turn an incorrect derivation into a correct one.
+The implementation in `solver.js` uses exact rational arithmetic for parsing, transformations and substitution. Floating-point tolerance must not silently turn an incorrect derivation into a correct one.
 
 ## 5. Functional acceptance tests
 
@@ -72,7 +73,7 @@ Implementation must use exact rational arithmetic for parsing, transformations a
 
 ## 6. Initial benchmark and quality thresholds
 
-Before claiming objective performance, create and freeze a 100-case benchmark with:
+Before claiming objective performance beyond the deterministic code-level test, independently review and freeze a held-out 100-case benchmark with:
 - In-scope equations across positive and negative coefficients, integer and finite-decimal literals, positive and negative constants, and integer and fractional solutions.
 - Valid multi-step learner derivations.
 - Invalid operations, sign errors, division by zero, malformed expressions and unsupported syntax.
@@ -101,7 +102,7 @@ These are project acceptance targets, not measured results, legal standards or c
 | Gate | Required evidence | Current disposition |
 |---|---|---|
 | G1 — Source and build | Exact branch/commit, deterministic bundle and passing CI | Existing baseline CI passed; latest follow-up CI to be tracked per commit |
-| G2 — Mathematical correctness | Frozen 100-case benchmark and independent review | Not yet established |
+| G2 — Mathematical correctness | Synthetic 100-case CI regression present; independently reviewed held-out benchmark still required | Partially implemented; independent review outstanding |
 | G3 — Source verification | Populated published source fixture/catalogue and pointer validation | Search code exists; live catalogue population not demonstrated |
 | G4 — Database integration | Isolated Supabase environment, migration, Data API exposure and authenticated browser acceptance | Blocked: no isolated development branch |
 | G5 — Privacy/security | Data inventory, threat model, retention/deletion tests, independent security review | Outstanding |
