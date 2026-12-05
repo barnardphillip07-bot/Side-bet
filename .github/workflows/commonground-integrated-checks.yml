@@ -64,7 +64,8 @@ jobs:
           node --check apps/study-buddy/derivation.js
           node --check apps/study-buddy/session.js
           node --check apps/study-buddy/knowledge.js
-          node --test apps/study-buddy/app.test.js apps/study-buddy/derivation.test.js apps/study-buddy/session.test.js apps/study-buddy/knowledge.test.js
+          node --check apps/study-buddy/solver.js
+          node --test apps/study-buddy/app.test.js apps/study-buddy/derivation.test.js apps/study-buddy/session.test.js apps/study-buddy/knowledge.test.js apps/study-buddy/solver.test.js
           node --check apps/encyclopaedia/app.js
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
