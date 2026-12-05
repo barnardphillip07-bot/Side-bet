@@ -10,8 +10,36 @@ create table if not exists public.cg_study_buddy_sessions (
   eventually_correct smallint not null check (eventually_correct between 0 and 2),
   question_count smallint not null default 2 check (question_count = 2),
   created_at timestamptz not null default now(),
-  constraint cg_study_buddy_counts_consistent check (first_try_correct <= eventually_correct)
+  constraint cg_study_buddy_counts_consistent check (first_try_correct <= eventually_correct),
+  constraint cg_study_buddy_diagnostic_shape check (
+    results->0 ?& array['question_kind','first_attempt_correct','eventually_correct','attempts','hint_used','resolution']
+    and (results->0) - array['question_kind','first_attempt_correct','eventually_correct','attempts','hint_used','resolution'] = '{}'::jsonb
+    and results->0->>'question_kind' = 'diagnostic'
+    and jsonb_typeof(results->0->'first_attempt_correct') = 'boolean'
+    and jsonb_typeof(results->0->'eventually_correct') = 'boolean'
+    and jsonb_typeof(results->0->'attempts') = 'number'
+    and (results->0->>'attempts')::integer between 1 and 100
+    and jsonb_typeof(results->0->'hint_used') = 'boolean'
+    and results->0->>'resolution' in ('CORRECT_ANSWER','WORKED_SOLUTION_SHOWN')
+    and (results->0->>'first_attempt_correct' <> 'true' or results->0->>'eventually_correct' = 'true')
+    and ((results->0->>'resolution' = 'CORRECT_ANSWER') = (results->0->>'eventually_correct' = 'true'))
+  ),
+  constraint cg_study_buddy_practice_shape check (
+    results->1 ?& array['question_kind','first_attempt_correct','eventually_correct','attempts','hint_used','resolution']
+    and (results->1) - array['question_kind','first_attempt_correct','eventually_correct','attempts','hint_used','resolution'] = '{}'::jsonb
+    and results->1->>'question_kind' = 'practice'
+    and jsonb_typeof(results->1->'first_attempt_correct') = 'boolean'
+    and jsonb_typeof(results->1->'eventually_correct') = 'boolean'
+    and jsonb_typeof(results->1->'attempts') = 'number'
+    and (results->1->>'attempts')::integer between 1 and 100
+    and jsonb_typeof(results->1->'hint_used') = 'boolean'
+    and results->1->>'resolution' in ('CORRECT_ANSWER','WORKED_SOLUTION_SHOWN')
+    and (results->1->>'first_attempt_correct' <> 'true' or results->1->>'eventually_correct' = 'true')
+    and ((results->1->>'resolution' = 'CORRECT_ANSWER') = (results->1->>'eventually_correct' = 'true'))
+  )
 );
+create index if not exists cg_study_buddy_sessions_owner_created_idx
+  on public.cg_study_buddy_sessions(user_id, created_at desc);
 
 alter table public.cg_study_buddy_sessions enable row level security;
 revoke all on public.cg_study_buddy_sessions from public, anon, authenticated;
