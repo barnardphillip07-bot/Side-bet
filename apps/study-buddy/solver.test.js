@@ -39,7 +39,6 @@ test("rejects unsupported equations rather than guessing", () => {
 test("runs a frozen 100-case synthetic benchmark with exact rational expected answers", () => {
   for (let i = 0; i < 100; i += 1) {
     const denominator = BigInt((i % 7) + 1);
-    const quotient = BigInt((i % 2 === 0 ? 1 : -1) * ((i * 5) % 9 + 1));
     const coefficient = BigInt((i % 2 === 0 ? 1 : -1)) * denominator * BigInt((i % 5) + 1);
     const solutionNumerator = BigInt((i * 17) % 31 - 15);
     const solutionDenominator = denominator;
@@ -48,12 +47,10 @@ test("runs a frozen 100-case synthetic benchmark with exact rational expected an
     const coeffText = String(coefficient);
     const constText = constant < 0n ? " - " + String(-constant) : " + " + String(constant);
     const equation = coeffText + "x" + (constant === 0n ? "" : constText) + " = " + String(right);
-    const expectedNumerator = (coefficient / denominator) * solutionNumerator;
-    const expected = expectedNumerator === 0n
+    const divisor = gcdForTest(solutionNumerator, denominator);
+    const expected = solutionNumerator === 0n
       ? "0"
-      : (expectedNumerator % denominator === 0n
-        ? String(expectedNumerator / denominator)
-        : String(expectedNumerator / gcdForTest(expectedNumerator, denominator)) + "/" + String(denominator / gcdForTest(expectedNumerator, denominator)));
+      : (solutionNumerator / divisor) + (denominator / divisor === 1n ? "" : "/" + (denominator / divisor));
     const result = solveLinearEquation(equation);
     assert.equal(result.solution, expected, "benchmark case " + i + ": " + equation);
     assert.equal(result.verification.equal, true, "substitution case " + i);
