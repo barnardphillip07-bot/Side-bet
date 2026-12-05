@@ -70,7 +70,7 @@ export async function saveApprovedProgress(client, record, approved) {
   const context = await getActiveStudyBuddyContext(client);
   const row = buildPrivateProgressRow(record);
   const { data, error } = await client.from("cg_study_buddy_sessions")
-    .insert({ user_id: context.userId, ...row })
+    .insert({ user_id: context.userId, consent_version: context.consentVersion, ...row })
     .select("session_id,created_at").single();
   if (error || !data?.session_id) throw new Error("Progress was not saved to CommonGround. " + (error?.message || ""));
   return { sessionId: data.session_id, createdAt: data.created_at };
