@@ -333,7 +333,8 @@ function checkDerivation() {
     : "Derivation not accepted at step " + result.firstFailedStep + ": " + result.reason + " Mastery is NOT ASSESSED.";
 }
 
-function init() {\n  $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
+function init() {
+  $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("derivation-check-button").addEventListener("click", checkDerivation);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
