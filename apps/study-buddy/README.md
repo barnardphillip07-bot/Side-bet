@@ -7,7 +7,7 @@ A self-contained browser app for a short, repeatable learning journey.
 Requires Node.js 22+ and Python 3.10+. From the repository root:
 
 ~~~bash
-node --test apps/study-buddy/app.test.js
+node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js
 python -m pip install -r requirements-test.txt
 python -m playwright install chromium
 python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
@@ -27,6 +27,8 @@ Open http://localhost:8000/apps/study-buddy/.
 - Three explanation levels, learning objective, concept explanation and worked example.
 - Diagnostic question followed by a guided-practice question.
 - Unit-aware deterministic numeric checking.
+- A restricted exact-rational solver for `a*x + b = c` (or the reversed equality), with exact substitution verification and fail-closed handling of unsupported forms.
+- Published-source lookup after solving; if no admissible source is found, no citation is fabricated.
 - Incorrect answers remain on the same question; learners can retry or explicitly reveal a worked solution.
 - First-attempt outcome is kept separate from eventual correct resolution; viewing a worked solution is never counted as having solved an answer.
 - Optional progress JSON export requires explicit approval and includes attempt/feedback outcomes.
@@ -50,4 +52,4 @@ Lesson answers remain in page memory during the session. An explicitly approved,
 
 ## Verification boundary
 
-The browser tests exercise the user journey in Chromium: lesson selection, retry feedback, worked-solution path, score semantics, explicit export approval, restart consent reset, invalid input, and a narrow mobile layout check. Passing these tests demonstrates the tested flows only; it is not independent pedagogical review, accessibility certification, security assessment or integrated-system acceptance.
+The browser tests exercise the user journey in Chromium: lesson selection, retry feedback, worked-solution path, score semantics, explicit export approval, restart consent reset, invalid input, exact-rational equation solving, unsupported-equation rejection, and a narrow mobile layout check. Passing these tests demonstrates the tested flows only; it is not independent pedagogical review, accessibility certification, security assessment or integrated-system acceptance.
