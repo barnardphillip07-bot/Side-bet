@@ -3,6 +3,7 @@
 create table if not exists public.cg_study_buddy_sessions (
   session_id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
+  consent_version text not null check (length(btrim(consent_version)) between 1 and 80),
   lesson_id text not null check (lesson_id in ('newton','algebra','density')),
   explanation_level text not null check (explanation_level in ('beginner','intermediate','advanced')),
   results jsonb not null check (jsonb_typeof(results) = 'array' and jsonb_array_length(results) = 2),
