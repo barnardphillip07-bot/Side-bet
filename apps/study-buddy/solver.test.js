@@ -19,7 +19,9 @@ test("solves equations with negative coefficients and fractional solutions exact
 });
 
 test("parses finite decimals exactly and supports the variable on the right", () => {
-  assert.equal(solveLinearEquation("0.5x + 0.25 = 1").solution, "3/2");
+  const decimal = solveLinearEquation("0.5x + 0.25 = 1");
+  assert.equal(decimal.solution, "3/2");
+  assert.equal(decimal.normalizedEquation, "(1/2)x + 1/4 = 1");
   assert.equal(solveLinearEquation("20 = 3x + 5").solution, "5");
 });
 
