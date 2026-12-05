@@ -143,7 +143,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("Mastery is NOT ASSESSED", feedback)
 
     def test_exact_rational_equation_solver_shows_steps_and_substitution(self):
-        self.page.get_by_label("Equation").fill("3x + 5 = 20")
+        self.page.locator("#math-equation").fill("3x + 5 = 20")
         self.page.get_by_role("button", name="Solve equation").click()
         self.assertIn("Solution: x = 5", self.page.locator("#math-solver-answer").inner_text())
         self.assertIn("Exact rational substitution: 20 = 20", self.page.locator("#math-solver-answer").inner_text())
@@ -152,7 +152,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("Divide both sides by 3", steps)
 
     def test_equation_solver_rejects_variable_on_both_sides(self):
-        self.page.get_by_label("Equation").fill("2x + 3 = x + 5")
+        self.page.locator("#math-equation").fill("2x + 3 = x + 5")
         self.page.get_by_role("button", name="Solve equation").click()
         self.assertIn("Equation not solved", self.page.locator("#math-solver-answer").inner_text())
         self.assertIn("No answer or citation was produced", self.page.locator("#math-source-status").inner_text())
