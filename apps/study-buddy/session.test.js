@@ -36,6 +36,7 @@ test("saves only after verified session, active profile and consent",async()=>{
   assert.equal(saved.sessionId,"session-1"); assert.equal(client.calls.length,1);
   assert.equal(client.calls[0].table,"cg_study_buddy_sessions");
   assert.equal(client.calls[0].row.user_id,"user-1");
+  assert.equal(client.calls[0].row.consent_version,consented.consent_version);
 });
 test("does not report success when persistence fails",async()=>{
   await assert.rejects(()=>saveApprovedProgress(clientFixture({insertError:{message:"denied"}}),record,true),/not saved/);
