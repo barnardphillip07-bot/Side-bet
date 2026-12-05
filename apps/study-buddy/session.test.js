@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildPrivateProgressRow, getActiveStudyBuddyContext, saveApprovedProgress } from "./session.js";
+
+const record = {
+  status: "USER_APPROVED_EXPORT", lesson: { id: "algebra", level: "beginner" },
+  results: [
+    { question_kind: "diagnostic", first_attempt_correct: true, eventually_correct: true, attempts: 1, hint_used: false, resolution: "CORRECT_ANSWER" },
+    { question_kind: "practice", first_attempt_correct: false, eventually_correct: false, attempts: 2, hint_used: true, resolution: "WORKED_SOLUTION_SHOWN" }
+  ], score_first_attempt: 1, eventually_correct: 1, total: 2
+};
+function clientFixture({session=true, profile={user_id:"user-1",role:"participant",status:"active"}, insertError=null}={}) {
+  const calls=[];
+  return {calls, auth:{async getSession(){return {data:{session:session?{user:{id:"user-1"}}:null},error:null};}},
+    from(table){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:profile,error:null};},
+      insert(row){calls.push({table,row});return {select(){return this;},async single(){return insertError?{data:null,error:insertError}:{data:{session_id:"session-1",created_at:"2026-12-05T00:00:00Z"},error:null};}};}};}};
+}
+test("progress row contains only bounded learning outcomes",()=>{
+  const row=buildPrivateProgressRow(record);
+  assert.equal(row.lesson_id,"algebra"); assert.equal(row.question_count,2);
+  assert.equal("final_answer_value" in row.results[0],false);
+});
+test("rejects progress without explicit approval",async()=>{
+  await assert.rejects(()=>saveApprovedProgress(clientFixture(),record,false),/approval/);
+});
+test("requires an active profile matching the authenticated user",async()=>{
+  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-2",role:"participant",status:"active"}})),/active CommonGround/);
+  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"pending"}})),/active CommonGround/);
+});
+test("saves only after verified session and active profile",async()=>{
+  const client=clientFixture(); const saved=await saveApprovedProgress(client,record,true);
+  assert.equal(saved.sessionId,"session-1"); assert.equal(client.calls.length,1);
+  assert.equal(client.calls[0].table,"cg_study_buddy_sessions");
+  assert.equal(client.calls[0].row.user_id,"user-1");
+});
+test("does not report success when persistence fails",async()=>{
+  await assert.rejects(()=>saveApprovedProgress(clientFixture({insertError:{message:"denied"}}),record,true),/not saved/);
+});
+test("rejects malformed result counts and unknown lesson",()=>{
+  assert.throws(()=>buildPrivateProgressRow({...record,total:3}),/complete two-question/);
+  assert.throws(()=>buildPrivateProgressRow({...record,lesson:{id:"unknown",level:"beginner"}}),/Unsupported/);
+});
