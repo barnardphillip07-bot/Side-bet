@@ -132,10 +132,6 @@ export function solveLinearEquation(inputEquation) {
     constant = left.constant;
     target = right.constant;
   } else if (isZero(left.coefficient) && !isZero(right.coefficient)) {
-    coefficient = left.coefficient;
-    constant = left.constant;
-    target = right.constant;
-  } else if (isZero(left.coefficient) && !isZero(right.coefficient)) {
     coefficient = right.coefficient;
     constant = right.constant;
     target = left.constant;
