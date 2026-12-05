@@ -1,6 +1,7 @@
 import { evaluateLinearDerivation } from "./derivation.js";
 import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress } from "./session.js";
+import { searchPublishedKnowledge } from "./knowledge.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -273,6 +274,50 @@ async function saveProgressToCommonGround() {
   }
 }
 
+async function runKnowledgeSearch(event) {
+  event.preventDefault();
+  const query = $("study-knowledge-query").value;
+  const status = $("study-knowledge-status");
+  const resultsNode = $("study-knowledge-results");
+  const button = $("study-knowledge-search-button");
+  button.disabled = true;
+  status.textContent = "Checking your CommonGround session and searching published knowledge…";
+  resultsNode.replaceChildren();
+  try {
+    const client = await getSupabase();
+    const result = await searchPublishedKnowledge(client, query);
+    if (!result.results.length) {
+      status.textContent = result.rejectedRows
+        ? "No admissible results. " + result.rejectedRows + " row(s) lacked required provenance and were excluded."
+        : "No published results were found for this query.";
+      return;
+    }
+    status.textContent = result.results.length + " published result(s). Source pointers are provenance metadata; canonical Snowflake blobs have not been fetched or independently verified.";
+    for (const item of result.results) {
+      const card = document.createElement("article");
+      card.className = "item";
+      const title = document.createElement("h3");
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.textContent = item.body;
+      const classification = document.createElement("p");
+      classification.className = "small muted";
+      classification.textContent = "Classification: " + item.classification + " · Origin: " + item.origin;
+      const pointer = document.createElement("p");
+      pointer.className = "small muted";
+      pointer.textContent = "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+        " · Projection version: " + item.projectionVersion + " · Projection SHA-256: " + item.projectionSha256 +
+        " (not the canonical blob digest)";
+      card.append(title, body, classification, pointer);
+      resultsNode.append(card);
+    }
+  } catch (error) {
+    status.textContent = String(error?.message || "Published knowledge search is unavailable.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function checkDerivation() {
   const result = evaluateLinearDerivation({
     initialEquation: $("derivation-initial").value,
@@ -287,7 +332,7 @@ function checkDerivation() {
     : "Derivation not accepted at step " + result.firstFailedStep + ": " + result.reason + " Mastery is NOT ASSESSED.";
 }
 
-function init() {
+function init() {\n  $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("derivation-check-button").addEventListener("click", checkDerivation);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
