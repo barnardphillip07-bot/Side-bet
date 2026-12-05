@@ -54,3 +54,8 @@ Passing repository CI is not proof of live Supabase integration or production re
 - Security, performance and health issue checks returned no findings at warning severity. This is not a substitute for the project-specific privacy, security and safeguarding review.
 
 **Disposition:** the integrated Study Buddy source candidate is ahead of the currently active connected-project deployment. Do not describe the deployed application as the integrated Study Buddy MVP.
+
+
+## Acceptance specification
+
+The frozen-scope draft for the first deterministic mathematics vertical slice is `MVP-ACCEPTANCE-SPEC.md`. It defines the supported equation grammar, benchmark construction, source-integrity requirements, measurable thresholds, safeguarding boundaries and release gates. The 100-case benchmark and the new solver workflow are not yet implemented or accepted.
