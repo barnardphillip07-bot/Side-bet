@@ -32,6 +32,17 @@
   <header><div class="brand">DingoOS <span style="color:#9dbdf0">/</span> Study Buddy<small>Learning workspace · proof of concept</small></div><span class="status">Practice locally · private save requires sign-in</span></header>
   <main>
     <section class="intro"><div class="eyebrow">Learn · practise · reflect</div><h1>A study partner that helps you understand.</h1><p class="muted">Choose a topic, work through a short lesson, test your understanding and receive a clear next step. You stay in control of what you export.</p></section>
+    <section class="card" aria-label="Published knowledge discovery" style="margin-bottom:20px">
+      <span class="tag">COMMON GROUND · PUBLISHED KNOWLEDGE</span>
+      <h2 style="margin-top:10px">Find source-linked knowledge</h2>
+      <p class="muted">Searches the existing RLS-filtered published Encyclopaedia projection. Drafts and private learner notes are excluded.</p>
+      <form id="study-knowledge-search" role="search">
+        <label for="study-knowledge-query">What would you like to understand?</label>
+        <div class="answer-row"><input id="study-knowledge-query" maxlength="200" type="search" placeholder="e.g. Newton's second law"><button type="submit" id="study-knowledge-search-button">Search</button></div>
+      </form>
+      <p id="study-knowledge-status" class="note" role="status" aria-live="polite">Sign in with an active CommonGround account to search published knowledge.</p>
+      <div id="study-knowledge-results" aria-live="polite"></div>
+    </section>
     <div class="layout">
       <aside class="card">
         <h2>Build a study session</h2><p class="muted">Start with a focused learning goal.</p>
