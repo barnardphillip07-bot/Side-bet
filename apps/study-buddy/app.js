@@ -2,6 +2,7 @@ import { evaluateLinearDerivation } from "./derivation.js";
 import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
+import { solveLinearEquation } from "./solver.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -321,6 +322,77 @@ async function runKnowledgeSearch(event) {
   }
 }
 
+async function solveMathQuestion(event) {
+  event.preventDefault();
+  const input = $("math-equation").value;
+  const button = $("math-solve-button");
+  const answerNode = $("math-solver-answer");
+  const stepsNode = $("math-solver-steps");
+  const sourceNode = $("math-source-status");
+  const sourcesNode = $("math-solver-sources");
+  button.disabled = true;
+  answerNode.replaceChildren();
+  stepsNode.replaceChildren();
+  sourcesNode.replaceChildren();
+  sourceNode.textContent = "The solution is checked locally. Looking for an admissible published source…";
+  try {
+    const result = solveLinearEquation(input);
+    const answer = document.createElement("p");
+    answer.className = "result-score";
+    answer.textContent = "Solution: x = " + result.solution;
+    const verification = document.createElement("p");
+    verification.className = "small muted";
+    verification.textContent = "Exact rational substitution: " + result.verification.left + " = " +
+      result.verification.right + " · verified";
+    answerNode.append(answer, verification);
+    for (const step of result.steps) {
+      const item = document.createElement("li");
+      item.textContent = step.explanation + " Result: " + step.after;
+      stepsNode.append(item);
+    }
+    if (!result.steps.length) {
+      const item = document.createElement("li");
+      item.textContent = "The equation already isolates x.";
+      stepsNode.append(item);
+    }
+    try {
+      const client = await getSupabase();
+      const found = await searchPublishedKnowledge(client, "one-variable linear equations inverse operations");
+      const admissible = found.results.filter(item =>
+        /linear|equation|algebra|inverse operation/i.test(item.title + " " + item.body)
+      );
+      if (!admissible.length) {
+        sourceNode.textContent = "No admissible published source was found. The mathematical solution is verified, but no source citation is attached.";
+      } else {
+        sourceNode.textContent = "Published projection source(s) found. Their canonical Snowflake blobs have not been fetched or independently verified.";
+        for (const item of admissible) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.style.marginTop = "10px";
+          const title = document.createElement("h3");
+          title.textContent = item.title;
+          const body = document.createElement("p");
+          body.textContent = item.body;
+          const pointer = document.createElement("p");
+          pointer.className = "small muted";
+          pointer.textContent = "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+            " · Projection SHA-256: " + item.projectionSha256 + " (not the canonical blob digest)";
+          card.append(title, body, pointer);
+          sourcesNode.append(card);
+        }
+      }
+    } catch (sourceError) {
+      sourceNode.textContent = "No source citation attached: " + String(sourceError?.message || "published source lookup is unavailable.") +
+        " The deterministic calculation and exact substitution check are separate from source verification.";
+    }
+  } catch (error) {
+    answerNode.textContent = "Equation not solved: " + String(error?.message || "Unsupported input.");
+    sourceNode.textContent = "No answer or citation was produced for unsupported input.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function checkDerivation() {
   const result = evaluateLinearDerivation({
     initialEquation: $("derivation-initial").value,
@@ -337,6 +409,7 @@ function checkDerivation() {
 
 function init() {
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
+  $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
