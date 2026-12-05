@@ -38,19 +38,20 @@ The current code is **not yet** a general free-form mathematics question solver 
 
 ## 4. Supported mathematical grammar
 
-The initial solver is limited to equations that can be represented as:
+The initial solver is limited to equations of the form `a*x + b = c` or `c = a*x + b`, where:
 
-- One variable: `x`.
-- Numeric integer or finite decimal coefficients and constants.
-- Addition, subtraction, multiplication by a numeric coefficient, and division by a non-zero numeric coefficient.
-- One equality sign.
-- A unique solution with non-zero coefficient of `x`.
+- There is exactly one variable: `x`.
+- Exactly one side contains the variable; the other side is a constant.
+- Coefficients and constants are integers or finite decimal literals (for example, `3x + 0.5 = 2`); fraction notation in the input is not supported.
+- The variable coefficient `a` is non-zero.
+- There is exactly one equality sign and one unique solution.
+- The implementation uses exact rational arithmetic internally, including for finite decimal inputs and fractional solutions.
 
 Out of scope until separately specified and tested:
 - Multiple variables, inequalities, simultaneous equations, powers, roots, logarithms, trigonometry, symbolic parameters, non-linear equations and ambiguous natural-language parsing.
 - Unsupported or malformed inputs must fail closed with a clear explanation.
 
-Implementation should use exact rational arithmetic where practical. Floating-point tolerance must not silently turn an incorrect derivation into a correct one.
+Implementation must use exact rational arithmetic for parsing, transformations and substitution. Floating-point tolerance must not silently turn an incorrect derivation into a correct one.
 
 ## 5. Functional acceptance tests
 
@@ -72,7 +73,7 @@ Implementation should use exact rational arithmetic where practical. Floating-po
 ## 6. Initial benchmark and quality thresholds
 
 Before claiming objective performance, create and freeze a 100-case benchmark with:
-- In-scope equations across positive, negative, integer, decimal and fractional coefficients.
+- In-scope equations across positive and negative coefficients, integer and finite-decimal literals, positive and negative constants, and integer and fractional solutions.
 - Valid multi-step learner derivations.
 - Invalid operations, sign errors, division by zero, malformed expressions and unsupported syntax.
 - Cases designed to detect false acceptance and false rejection.
