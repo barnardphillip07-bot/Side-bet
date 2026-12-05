@@ -9,12 +9,12 @@ const record = {
     { question_kind: "practice", first_attempt_correct: false, eventually_correct: false, attempts: 2, hint_used: true, resolution: "WORKED_SOLUTION_SHOWN" }
   ], score_first_attempt: 1, eventually_correct: 1, total: 2
 };
-function clientFixture({session=true, profile={user_id:"user-1",role:"participant",status:"active"}, insertError=null}={}) {
+const consented = { consent_accepted_at: "2026-12-05T00:00:00Z", consent_version: "CG-CONSENT-001" };
+function clientFixture({session=true, profile={user_id:"user-1",role:"participant",status:"active",...consented}, insertError=null}={}) {
   const calls=[];
   return {calls, auth:{async getSession(){return {data:{session:session?{user:{id:"user-1"}}:null},error:null};}},
     from(table){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:profile,error:null};},
-      insert(row){calls.push({table,row});return {select(){return this;},async single(){return insertError?{data:null,error:insertError}:{data:{session_id:"session-1",created_at:"2026-12-05T00:00:00Z"},error:null};}};}};}};
-}
+      insert(row){calls.push({table,row});return {select(){return this;},async single(){return insertError?{data:null,error:insertError}:{data:{session_id:"session-1",created_at:"2026-12-05T00:00:00Z"},error:null};}};}};}};}
 test("progress row contains only bounded learning outcomes",()=>{
   const row=buildPrivateProgressRow(record);
   assert.equal(row.lesson_id,"algebra"); assert.equal(row.question_count,2);
@@ -24,10 +24,14 @@ test("rejects progress without explicit approval",async()=>{
   await assert.rejects(()=>saveApprovedProgress(clientFixture(),record,false),/approval/);
 });
 test("requires an active profile matching the authenticated user",async()=>{
-  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-2",role:"participant",status:"active"}})),/active CommonGround/);
-  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"pending"}})),/active CommonGround/);
+  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-2",role:"participant",status:"active",...consented}})),/active CommonGround/);
+  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"pending",...consented}})),/active CommonGround/);
 });
-test("saves only after verified session and active profile",async()=>{
+test("requires recorded consent before persistence",async()=>{
+  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"active",consent_accepted_at:null,consent_version:null}})),/consent/);
+  await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"active",consent_accepted_at:consented.consent_accepted_at,consent_version:" "}})),/consent/);
+});
+test("saves only after verified session, active profile and consent",async()=>{
   const client=clientFixture(); const saved=await saveApprovedProgress(client,record,true);
   assert.equal(saved.sessionId,"session-1"); assert.equal(client.calls.length,1);
   assert.equal(client.calls[0].table,"cg_study_buddy_sessions");
