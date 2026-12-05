@@ -26,7 +26,9 @@ export function buildPrivateProgressRow(record) {
   const level = record.lesson?.level;
   if (!LESSON_IDS.has(lessonId) || !LEVELS.has(level)) throw new Error("Unsupported lesson or explanation level.");
   if (!Array.isArray(record.results) || record.results.length !== 2) throw new Error("A complete two-question session is required.");
-  const results = record.results.map((item) => {
+  const results = record.results.map((item, index) => {
+    const expectedKind = index === 0 ? "diagnostic" : "practice";
+    if (item.question_kind !== expectedKind) throw new Error("Question outcomes must follow the diagnostic and practice sequence.");
     if (typeof item.first_attempt_correct !== "boolean" ||
         typeof item.eventually_correct !== "boolean" ||
         !Number.isInteger(item.attempts) || item.attempts < 1 || item.attempts > 100 ||
@@ -34,6 +36,8 @@ export function buildPrivateProgressRow(record) {
         !["CORRECT_ANSWER", "WORKED_SOLUTION_SHOWN"].includes(item.resolution)) {
       throw new Error("Invalid learner outcome record.");
     }
+    if (item.first_attempt_correct && !item.eventually_correct) throw new Error("A correct first attempt must remain eventually correct.");
+    if ((item.resolution === "CORRECT_ANSWER") !== item.eventually_correct) throw new Error("Resolution does not match the eventual outcome.");
     return {
       question_kind: item.question_kind,
       first_attempt_correct: item.first_attempt_correct,
