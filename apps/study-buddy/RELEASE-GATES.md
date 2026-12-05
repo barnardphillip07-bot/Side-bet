@@ -42,3 +42,15 @@
 ## Release rule
 
 Passing repository CI is not proof of live Supabase integration or production readiness. Do not apply this migration to production, merge PR #71, deploy an Edge Function, or alter live data without separate explicit approval.
+
+
+## Connected Supabase project snapshot — read-only, 2026-12-05
+
+- Connected project `commonground-app-poc` is `ACTIVE_HEALTHY`, region `ap-southeast-2`, PostgreSQL `17.12`.
+- The active `commonground-app` Edge Function is version 3 with deployed bundle SHA-256 `c9cea285604e5027044aca48af6a8f803de7b5e6ebcd1c33c8b685409395fbe2`.
+- Its deployed asset map contains only `/`, `/index.html`, `/app.js`, `/supabase-client.js` and `/privacy-notice.html`; it does **not** contain the Study Buddy or Encyclopaedia routes from the integrated MVP branch.
+- The connected database does not contain `public.cg_study_buddy_sessions`; the latest applied migration is `20261203051932`. The Study Buddy migration remains source-only.
+- Supabase branch inventory contains only the default `main` branch; there is no isolated development branch for the authenticated browser acceptance.
+- Security, performance and health issue checks returned no findings at warning severity. This is not a substitute for the project-specific privacy, security and safeguarding review.
+
+**Disposition:** the integrated Study Buddy source candidate is ahead of the currently active connected-project deployment. Do not describe the deployed application as the integrated Study Buddy MVP.
