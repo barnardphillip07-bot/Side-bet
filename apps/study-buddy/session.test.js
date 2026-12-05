@@ -27,7 +27,7 @@ test("requires an active profile matching the authenticated user",async()=>{
   await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-2",role:"participant",status:"active",...consented}})),/active CommonGround/);
   await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"pending",...consented}})),/active CommonGround/);
 });
-test("requires recorded consent before persistence",async()=>{
+test("rejects educator and admin profiles from learner progress storage",async()=>{\n  for (const role of ["educator", "admin"]) {\n    await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role,status:"active",...consented}})),/active CommonGround learner/);\n  }\n});\ntest("requires recorded consent before persistence",async()=>{
   await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"active",consent_accepted_at:null,consent_version:null}})),/consent/);
   await assert.rejects(()=>getActiveStudyBuddyContext(clientFixture({profile:{user_id:"user-1",role:"participant",status:"active",consent_accepted_at:consented.consent_accepted_at,consent_version:" "}})),/consent/);
 });
