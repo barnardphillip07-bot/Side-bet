@@ -5,7 +5,7 @@
 ## Current implementation
 
 - Authenticated CommonGround session and active learner-profile verification.
-- Learner progress writes restricted to the `participant` role, with recorded consent version and explicit in-session approval.
+- Learner progress writes restricted to the `participant` role, with recorded consent version, exact RLS binding to the profile's current consent version, and explicit in-session approval. A consent-version change hides records written under an older version pending the governed retention/deletion decision.
 - Progress is append-only, owner-scoped by `auth.uid()`, and contains only a bounded two-question outcome summary.
 - One successful save per completed browser session; local JSON export remains available.
 - Published knowledge discovery uses the existing `cg_encyclopaedia_search_snowflake` RPC and rejects rows without required provenance.
