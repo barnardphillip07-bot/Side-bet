@@ -295,7 +295,8 @@ async function runKnowledgeSearch(event) {
     status.textContent = result.results.length + " published result(s). Source pointers are provenance metadata; canonical Snowflake blobs have not been fetched or independently verified.";
     for (const item of result.results) {
       const card = document.createElement("article");
-      card.className = "item";
+      card.className = "card";
+      card.style.marginTop = "12px";
       const title = document.createElement("h3");
       title.textContent = item.title;
       const body = document.createElement("p");
