@@ -14,8 +14,8 @@ export async function getActiveStudyBuddyContext(client) {
     .from("cg_profiles").select("user_id,role,status,consent_accepted_at,consent_version").eq("user_id", userId).maybeSingle();
   if (profileError) throw new Error("Could not verify the CommonGround learner profile.");
   if (!profile || profile.user_id !== userId || profile.status !== "active" ||
-      !["participant", "educator", "admin"].includes(profile.role)) {
-    throw new Error("An active CommonGround participant profile is required.");
+      profile.role !== "participant") {
+    throw new Error("An active CommonGround learner profile is required.");
   }
   if (!profile.consent_accepted_at || typeof profile.consent_version !== "string" || !profile.consent_version.trim()) {
     throw new Error("Current CommonGround consent must be recorded before saving learning progress.");
