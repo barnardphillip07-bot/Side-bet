@@ -1,4 +1,6 @@
 import { evaluateLinearDerivation } from "./derivation.js";
+import { getSupabase } from "../supabase-client.js";
+import { saveApprovedProgress } from "./session.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -161,7 +163,9 @@ function renderLesson() {
   state.completed = false;
   $("approve-export").checked = false;
   $("export-button").disabled = true;
-  $("export-status").textContent = "Export is optional and requires your approval.";
+  $("export-status").textContent = "Export or private save is optional and requires your approval.";
+  $("cloud-save-status").textContent = "Private CommonGround saving requires an active invited account.";
+  $("cloud-save-button").disabled = true;
   $("final-feedback").textContent = "";
   updateProgress();
   showQuestion();
@@ -250,6 +254,25 @@ function downloadProgress() {
   $("export-status").textContent = "Your approved progress export was prepared as a local file. It has not been written to Knowledge Snowflake.";
 }
 
+async function saveProgressToCommonGround() {
+  if (!state.completed || !$("approve-export").checked) {
+    $("cloud-save-status").textContent = "Complete the lesson and approve saving before continuing.";
+    return;
+  }
+  $("cloud-save-button").disabled = true;
+  $("cloud-save-status").textContent = "Verifying your CommonGround session and active learner profile…";
+  try {
+    const client = await getSupabase();
+    const record = createProgressRecord({ lessonId: state.lessonId, level: state.level, answers: state.answers, approved: true });
+    const saved = await saveApprovedProgress(client, record, true);
+    $("cloud-save-status").textContent = "Saved privately to your CommonGround account (" + saved.sessionId + "). Only your account can read this record; mentor access is not enabled.";
+  } catch (error) {
+    $("cloud-save-status").textContent = String(error?.message || "Progress was not saved.");
+  } finally {
+    $("cloud-save-button").disabled = false;
+  }
+}
+
 function checkDerivation() {
   const result = evaluateLinearDerivation({
     initialEquation: $("derivation-initial").value,
@@ -280,8 +303,10 @@ function init() {
   });
   $("restart-button").addEventListener("click", renderLesson);
   $("export-button").addEventListener("click", downloadProgress);
+  $("cloud-save-button").addEventListener("click", saveProgressToCommonGround);
   $("approve-export").addEventListener("change", () => {
     $("export-button").disabled = !$("approve-export").checked;
+    $("cloud-save-button").disabled = !$("approve-export").checked || !state.completed;
   });
   $("answer").addEventListener("keydown", event => {
     if (event.key === "Enter" && !$("check-button").hidden) submitAnswer();
