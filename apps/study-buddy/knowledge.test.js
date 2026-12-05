@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { searchPublishedKnowledge } from "./knowledge.js";
 
-function clientFixture({session=true,profile={user_id:"user-1",role:"participant",status:"active"},rows=[]}={}) {
+function clientFixture({session=true,profile={user_id:"user-1",role:"participant",status:"active",consent_accepted_at:"2026-12-05T00:00:00Z",consent_version:"CG-CONSENT-001"},rows=[]}={}) {
   const calls=[];
   return {calls,auth:{async getSession(){return {data:{session:session?{user:{id:"user-1"}}:null},error:null};}},
     from(){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:profile,error:null};}}},
