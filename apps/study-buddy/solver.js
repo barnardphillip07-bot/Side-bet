@@ -103,7 +103,7 @@ function formatLinear(coefficient, constant) {
   let variable;
   if (equal(coefficient, rational(1n))) variable = "x";
   else if (equal(coefficient, rational(-1n))) variable = "-x";
-  else variable = rationalText(coefficient) + "x";
+  else variable = (coefficient.d === 1n ? rationalText(coefficient) : "(" + rationalText(coefficient) + ")") + "x";
   if (isZero(constant)) return variable;
   if (positive(constant)) return variable + " + " + rationalText(constant);
   return variable + " - " + rationalText(absolute(constant));
