@@ -119,6 +119,7 @@ function formatEquation(coefficient, constant, right) {
  */
 export function solveLinearEquation(inputEquation) {
   if (typeof inputEquation !== "string") throw new Error("Enter an equation as text.");
+  if (inputEquation.length > 120) throw new Error("Equation must be 120 characters or fewer.");
   const parts = inputEquation.split("=");
   if (parts.length !== 2) throw new Error("Enter exactly one equals sign.");
   const left = parseLinearExpression(parts[0]);
