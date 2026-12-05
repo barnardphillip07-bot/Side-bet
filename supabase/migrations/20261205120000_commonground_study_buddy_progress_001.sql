@@ -75,7 +75,7 @@ create policy cg_study_buddy_owner_insert
       where p.user_id = (select auth.uid()) and p.status = 'active'
         and p.consent_accepted_at is not null
         and nullif(btrim(p.consent_version), '') is not null
-        and p.role in ('participant','educator','admin')
+        and p.role = 'participant'
     )
   );
 
