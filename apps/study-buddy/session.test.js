@@ -37,6 +37,6 @@ test("does not report success when persistence fails",async()=>{
   await assert.rejects(()=>saveApprovedProgress(clientFixture({insertError:{message:"denied"}}),record,true),/not saved/);
 });
 test("rejects malformed result counts and unknown lesson",()=>{
-  assert.throws(()=>buildPrivateProgressRow({...record,total:3}),/complete two-question/);
+  assert.throws(()=>buildPrivateProgressRow({...record,results:record.results.slice(0,1)}),/complete two-question/);
   assert.throws(()=>buildPrivateProgressRow({...record,lesson:{id:"unknown",level:"beginner"}}),/Unsupported/);
 });
