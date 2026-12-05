@@ -162,6 +162,7 @@ function renderLesson() {
   state.hintsUsed = [false, false];
   state.current = 0;
   state.completed = false;
+  state.progressSaved = false;
   $("approve-export").checked = false;
   $("export-button").disabled = true;
   $("export-status").textContent = "Export or private save is optional and requires your approval.";
@@ -238,7 +239,7 @@ function advanceQuestion() {
 }
 
 function downloadProgress() {
-  if (!state.completed || !$("approve-export").checked) {
+  if (!state.completed || !$("approve-export").checked || state.progressSaved) {
     $("export-status").textContent = "Complete the lesson and tick the approval box before exporting.";
     return;
   }
@@ -266,11 +267,12 @@ async function saveProgressToCommonGround() {
     const client = await getSupabase();
     const record = createProgressRecord({ lessonId: state.lessonId, level: state.level, answers: state.answers, approved: true });
     const saved = await saveApprovedProgress(client, record, true);
-    state.progressSaved = true;\n    $("cloud-save-status").textContent = "Saved privately to your CommonGround account (" + saved.sessionId + "). Only your account can read this record; mentor access is not enabled.";
+    state.progressSaved = true;
+    $("cloud-save-status").textContent = "Saved privately to your CommonGround account (" + saved.sessionId + "). Only your account can read this record; mentor access is not enabled.";
   } catch (error) {
     $("cloud-save-status").textContent = String(error?.message || "Progress was not saved.");
   } finally {
-    $("cloud-save-button").disabled = false;
+    $("cloud-save-button").disabled = state.progressSaved || !$("approve-export").checked;
   }
 }
 
