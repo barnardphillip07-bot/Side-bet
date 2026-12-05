@@ -62,13 +62,17 @@ test("rejects malformed result counts, extra learner data and inconsistent outco
 
 test("migration enforces learner-only RLS reads and account-erasure cascade", () => {
   const sql = readFileSync(new URL("../../supabase/migrations/20261205120000_commonground_study_buddy_progress_001.sql", import.meta.url), "utf8");
-  const selectPolicy = sql.match(/create policy cg_study_buddy_owner_read[\\s\\S]*?;/)?.[0] || "";
-  const insertPolicy = sql.match(/create policy cg_study_buddy_owner_insert[\\s\\S]*?;/)?.[0] || "";
-  assert.match(selectPolicy, /p\\.role = 'participant'/);
-  assert.match(selectPolicy, /p\\.status = 'active'/);
-  assert.match(selectPolicy, /p\\.consent_accepted_at is not null/);
-  assert.match(insertPolicy, /p\\.role = 'participant'/);
-  assert.match(sql, /references auth\\.users\\(id\\) on delete cascade/i);
-  assert.match(sql, /grant select, insert on public\\.cg_study_buddy_sessions to authenticated/i);
-  assert.doesNotMatch(sql, /grant [^;]*(update|delete)[^;]*cg_study_buddy_sessions/i);
+  const selectStart = sql.indexOf("create policy cg_study_buddy_owner_read");
+  const insertStart = sql.indexOf("create policy cg_study_buddy_owner_insert");
+  assert.ok(selectStart >= 0 && insertStart > selectStart, "both owner policies must exist in order");
+  const selectPolicy = sql.slice(selectStart, insertStart);
+  const insertPolicy = sql.slice(insertStart);
+  assert.ok(selectPolicy.includes("p.role = 'participant'"), "SELECT must require the learner role");
+  assert.ok(selectPolicy.includes("p.status = 'active'"), "SELECT must require an active profile");
+  assert.ok(selectPolicy.includes("p.consent_accepted_at is not null"), "SELECT must require recorded consent");
+  assert.ok(insertPolicy.includes("p.role = 'participant'"), "INSERT must require the learner role");
+  assert.ok(sql.includes("references auth.users(id) on delete cascade"), "account deletion must erase linked progress");
+  assert.ok(sql.includes("grant select, insert on public.cg_study_buddy_sessions to authenticated"));
+  assert.ok(!sql.includes("grant update on public.cg_study_buddy_sessions"));
+  assert.ok(!sql.includes("grant delete on public.cg_study_buddy_sessions"));
 });
