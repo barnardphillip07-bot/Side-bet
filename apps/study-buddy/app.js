@@ -164,6 +164,7 @@ function renderLesson() {
   state.current = 0;
   state.completed = false;
   state.progressSaved = false;
+  state.started = true;
   $("approve-export").checked = false;
   $("export-button").disabled = true;
   $("export-status").textContent = "Export or private save is optional and requires your approval.";
@@ -172,6 +173,7 @@ function renderLesson() {
   $("final-feedback").textContent = "";
   updateProgress();
   showQuestion();
+  persistLocalCheckpoint();
 }
 
 function submitAnswer() {
@@ -186,6 +188,7 @@ function submitAnswer() {
   if (!result.correct) {
     $("check-button").textContent = "Try again";
     $("solution-button").hidden = false;
+    persistLocalCheckpoint();
     return;
   }
 
@@ -199,6 +202,7 @@ function submitAnswer() {
   $("solution-button").hidden = true;
   $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
   $("continue-button").hidden = false;
+  persistLocalCheckpoint();
 }
 
 function revealSolution() {
@@ -215,6 +219,7 @@ function revealSolution() {
   $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
   $("continue-button").hidden = false;
   updateProgress();
+  persistLocalCheckpoint();
 }
 
 function finishSession() {
@@ -228,12 +233,14 @@ function finishSession() {
   $("final-score").textContent = firstTry + " / 2 first-try checks";
   $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. This is a practice summary, not a mastery rating.";
   $("final-next").textContent = "Next step: explain the method in your own words, then revisit a varied problem after a delay. This prototype does not schedule or track a later review.";
+  persistLocalCheckpoint();
 }
 
 function advanceQuestion() {
   if (state.current === 0) {
     state.current = 1;
     showQuestion();
+    persistLocalCheckpoint();
   } else {
     finishSession();
   }
@@ -422,8 +429,29 @@ function init() {
   $("hint-button").addEventListener("click", () => {
     state.hintsUsed[state.current] = true;
     $("hint").textContent = LESSONS[state.lessonId].questions[state.current].hint;
+    persistLocalCheckpoint();
   });
   $("restart-button").addEventListener("click", renderLesson);
+  resumeOptIn = localResumeEnabled(localStorageOrNull());
+  $("enable-local-resume").checked = resumeOptIn;
+  $("enable-local-resume").addEventListener("change", () => {
+    resumeOptIn = $("enable-local-resume").checked;
+    try {
+      setLocalResumeEnabled(localStorageOrNull(), resumeOptIn);
+      if (resumeOptIn) persistLocalCheckpoint();
+      else $("local-resume-status").textContent = "Local resume disabled and this device's saved checkpoint cleared.";
+    } catch (error) {
+      resumeOptIn = false; $("enable-local-resume").checked = false;
+      $("local-resume-status").textContent = String(error?.message || "Local storage unavailable.");
+    }
+    updateResumeControls();
+  });
+  $("resume-button").addEventListener("click", resumeLocalCheckpoint);
+  $("clear-local-checkpoint-button").addEventListener("click", () => {
+    clearLocalCheckpoint(localStorageOrNull());
+    $("local-resume-status").textContent = "Saved checkpoint cleared from this device.";
+    updateResumeControls();
+  });
   $("export-button").addEventListener("click", downloadProgress);
   $("cloud-save-button").addEventListener("click", saveProgressToCommonGround);
   $("approve-export").addEventListener("change", () => {
@@ -434,6 +462,7 @@ function init() {
     if (event.key === "Enter" && !$("check-button").hidden) submitAnswer();
   });
   $("export-button").disabled = true;
+  updateResumeControls();
 }
 
 if (typeof document !== "undefined") init();
