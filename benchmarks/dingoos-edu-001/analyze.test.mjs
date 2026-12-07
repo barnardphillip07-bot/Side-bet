@@ -21,7 +21,7 @@ test("computes participant-level change and arm difference without mixing synthe
  ];
  const result=analyze(rows), day7=result.outcomes.find(x=>x.endpoint==="day7");
  assert.equal(result.participants,4);
- assert.equal(day7.difference_in_change_percentage_points,2);
+ assert.equal(day7.difference_in_change_percentage_points,20);
  assert.equal(day7.study_buddy.mean,40);
  assert.equal(day7.active_control.mean,20);
  assert.equal(result.synthetic_only,true);
