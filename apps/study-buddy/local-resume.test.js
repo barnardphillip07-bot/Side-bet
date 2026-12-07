@@ -58,3 +58,15 @@ test("local checkpoint requires explicit device opt-in and supports recovery and
   assert.equal(localResumeEnabled(storage), false);
   assert.equal(storage.getItem(LOCAL_CHECKPOINT_STORAGE_KEY), null);
 });
+
+test("resonance teaching checkpoint validates and resumes its guided phase", () => {
+  const resonanceState = {
+    ...state, lessonId: "resonance", phase: "teaching", teachingStep: 2,
+    current: 0, completed: false
+  };
+  const checkpoint = buildLocalCheckpoint(resonanceState);
+  assert.equal(validateLocalCheckpoint(checkpoint), true);
+  assert.equal(checkpoint.phase, "teaching");
+  assert.equal(checkpoint.teachingStep, 2);
+  assert.equal(validateLocalCheckpoint({...checkpoint, teachingStep: 9}), false);
+});
