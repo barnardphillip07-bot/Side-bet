@@ -49,6 +49,27 @@ export const LESSONS = {
       { kind: "diagnostic", prompt: "A sample has a mass of 200 g and a volume of 50 cm³. What is its density?", hint: "Divide mass by volume. Keep g/cm³ as the unit.", answer: 4, unit: "g/cm³", aliases: ["g/cm3", "g/cm^3"], explanation: "ρ = 200 g ÷ 50 cm³ = 4 g/cm³." },
       { kind: "practice", prompt: "A sample has a mass of 360 g and a volume of 90 cm³. What is its density?", hint: "Use density = mass ÷ volume.", answer: 4, unit: "g/cm³", aliases: ["g/cm3", "g/cm^3"], explanation: "ρ = 360 g ÷ 90 cm³ = 4 g/cm³." }
     ]
+  },
+  resonance: {
+    title: "SW-ZPE-01 cantilever resonance", subject: "Physics · Project model",
+    objective: "Calculate the undamped single-mode natural frequency from effective stiffness and effective mass, with dimensional checks.",
+    intro: {
+      beginner: "A cantilever can vibrate near a natural frequency. In a simplified single-mode model, stiffness resists displacement and effective mass resists acceleration.",
+      intermediate: "For a linear single-degree-of-freedom model, angular natural frequency is the square root of effective stiffness divided by effective mass. Divide by 2π to express frequency in hertz.",
+      advanced: "For the undamped linear single-mode approximation, ω₀ = √(k_eff/m_eff) and f₀ = ω₀/(2π). This is a model calculation, not a measurement or evidence of energy extraction."
+    },
+    formula: "f₀ = (1 / 2π) × √(k_eff / m_eff)",
+    example: "Using the displayed project inputs k_eff = 1190.210 N/m and m_eff = 0.001648643 kg gives approximately 135.229 Hz. A recorded FEM value of 135.243 Hz is retained separately pending input-precision and revision reconciliation.",
+    teachingSteps: [
+      { title: "Identify the model", body: "For a linear single-degree-of-freedom oscillator, the undamped natural angular frequency is ω₀ = √(k/m). Frequency in hertz is f₀ = ω₀/(2π).", formula: "f₀ = (1 / 2π)√(k_eff / m_eff)" },
+      { title: "Check dimensions", body: "Stiffness has units N/m = kg/s². Dividing by mass (kg) gives s⁻². The square root has units s⁻¹; dividing by 2π gives hertz (Hz).", formula: "(N/m) / kg = s⁻²" },
+      { title: "Use the project inputs", body: "The project baseline lists k_eff = 1190.210 N/m and m_eff = 1.648643 g = 0.001648643 kg. These are supplied model values, not independently re-measured by this lesson.", formula: "k_eff = 1190.210 N/m\nm_eff = 0.001648643 kg", evidence: "Project-supplied baseline inputs · provisional pending source-model and measurement-record reconciliation." },
+      { title: "Calculate and interpret", body: "Using the displayed rounded inputs gives approximately 135.229 Hz. The separately recorded FEM result is 135.243 Hz. The small difference is disclosed, not silently rounded away; retained input precision and model revision must be checked.", formula: "f₀ ≈ 135.229 Hz" }
+    ],
+    questions: [
+      { kind: "diagnostic", prompt: "Using k_eff = 1190.210 N/m and m_eff = 0.001648643 kg, calculate f₀ to the nearest 0.1 Hz.", hint: "Use f₀ = (1 / 2π)√(k_eff/m_eff). Keep mass in kilograms.", answer: 135.2, unit: "Hz", aliases: [], explanation: "f₀ = (1/2π)√(1190.210/0.001648643) ≈ 135.229 Hz, which rounds to 135.2 Hz." },
+      { kind: "practice", prompt: "If effective mass doubles while stiffness remains unchanged, what is the frequency factor relative to the original frequency?", hint: "Frequency is proportional to 1/√m. Evaluate 1/√2.", answer: Math.sqrt(0.5), unit: "×", aliases: [], explanation: "Since f is proportional to 1/√m, doubling mass multiplies frequency by 1/√2 ≈ 0.707." }
+    ]
   }
 };
 
@@ -157,6 +178,8 @@ function resumeLocalCheckpoint() {
   state.firstAttemptCorrect = [...checkpoint.firstAttemptCorrect];
   state.hintsUsed = [...checkpoint.hintsUsed];
   state.answers = checkpoint.answers.map(item => item ? { ...item } : null);
+  state.phase = checkpoint.phase;
+  state.teachingStep = checkpoint.teachingStep;
   state.progressSaved = false;
   state.started = true;
   $("topic").value = state.lessonId;
@@ -176,9 +199,12 @@ function resumeLocalCheckpoint() {
   $("export-status").textContent = "Approval is reset after recovery. Review the session and approve any new save explicitly.";
   $("cloud-save-status").textContent = "A recovered session must be explicitly approved before cloud saving.";
   updateProgress();
-  if (state.completed) {
+  if (state.completed || state.phase === "result") {
     finishSession();
+  } else if (state.phase === "teaching" && lesson.teachingSteps) {
+    renderTeachingStep();
   } else {
+    $("guided-model-panel").hidden = true;
     $("question-panel").hidden = false;
     $("result-panel").hidden = true;
     $("export-panel").hidden = true;
@@ -196,6 +222,9 @@ function updateProgress() {
 }
 
 function showQuestion() {
+  state.phase = "practice";
+  $("guided-model-panel").hidden = true;
+  $("question-panel").hidden = false;
   const question = LESSONS[state.lessonId].questions[state.current];
   $("step-label").textContent = "Step " + (state.current + 1) + " of 2 · " + (question.kind === "diagnostic" ? "Diagnostic" : "Guided practice");
   $("question-kind").textContent = question.kind.toUpperCase();
@@ -233,6 +262,9 @@ function renderLesson() {
   state.completed = false;
   state.progressSaved = false;
   state.started = true;
+  state.teachingStep = 0;
+  state.phase = lesson.teachingSteps ? "teaching" : "practice";
+  $("guided-model-panel").hidden = !lesson.teachingSteps;
   $("approve-export").checked = false;
   $("export-button").disabled = true;
   $("export-status").textContent = "Export or private save is optional and requires your approval.";
@@ -240,8 +272,47 @@ function renderLesson() {
   $("cloud-save-button").disabled = true;
   $("final-feedback").textContent = "";
   updateProgress();
-  showQuestion();
+  if (lesson.teachingSteps) renderTeachingStep();
+  else showQuestion();
   persistLocalCheckpoint();
+}
+
+function renderTeachingStep() {
+  const lesson = LESSONS[state.lessonId];
+  const step = lesson?.teachingSteps?.[state.teachingStep];
+  if (!step) return;
+  $("guided-model-panel").hidden = false;
+  $("question-panel").hidden = true;
+  $("result-panel").hidden = true;
+  $("guided-step-count").textContent = "Teaching · " + (state.teachingStep + 1) + " of " + lesson.teachingSteps.length;
+  $("guided-step-title").textContent = step.title;
+  $("guided-step-body").textContent = step.body;
+  $("guided-step-formula").textContent = step.formula;
+  $("guided-step-evidence").hidden = !step.evidence;
+  $("guided-step-evidence").textContent = step.evidence || "";
+  $("guided-back-button").disabled = state.teachingStep === 0;
+  $("guided-next-button").textContent = state.teachingStep === lesson.teachingSteps.length - 1 ? "Start practice" : "Continue";
+  persistLocalCheckpoint();
+}
+
+function advanceTeachingStep() {
+  const lesson = LESSONS[state.lessonId];
+  if (state.teachingStep < lesson.teachingSteps.length - 1) {
+    state.teachingStep += 1;
+    renderTeachingStep();
+  } else {
+    state.phase = "practice";
+    $("guided-model-panel").hidden = true;
+    showQuestion();
+    persistLocalCheckpoint();
+  }
+}
+
+function goBackTeachingStep() {
+  if (state.teachingStep > 0) {
+    state.teachingStep -= 1;
+    renderTeachingStep();
+  }
 }
 
 function submitAnswer() {
@@ -292,6 +363,8 @@ function revealSolution() {
 
 function finishSession() {
   state.completed = true;
+  state.phase = "result";
+  $("guided-model-panel").hidden = true;
   $("question-panel").hidden = true;
   $("result-panel").hidden = false;
   $("export-panel").hidden = false;
@@ -491,6 +564,8 @@ function init() {
     state.level = $("level").value;
     renderLesson();
   });
+  $("guided-next-button").addEventListener("click", advanceTeachingStep);
+  $("guided-back-button").addEventListener("click", goBackTeachingStep);
   $("check-button").addEventListener("click", submitAnswer);
   $("continue-button").addEventListener("click", advanceQuestion);
   $("solution-button").addEventListener("click", revealSolution);
