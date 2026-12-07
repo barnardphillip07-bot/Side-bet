@@ -9,6 +9,7 @@ ROUTES = {
     "/": ("apps/commonground/index.html", "text/html; charset=utf-8"),
     "/index.html": ("apps/commonground/index.html", "text/html; charset=utf-8"),
     "/app.js": ("apps/commonground/app.js", "text/javascript; charset=utf-8"),
+    "/verification-observatory.js": ("apps/commonground/verification-observatory.js", "text/javascript; charset=utf-8"),
     "/supabase-client.js": ("apps/commonground/supabase-client.js", "text/javascript; charset=utf-8"),
     "/commonground/knowledge-search.js": ("apps/commonground/knowledge-search.js", "text/javascript; charset=utf-8"),
     "/privacy-notice.html": ("apps/commonground/privacy-notice.html", "text/html; charset=utf-8"),
