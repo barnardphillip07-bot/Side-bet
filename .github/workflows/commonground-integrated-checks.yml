@@ -12,6 +12,7 @@ on:
       - "tests/test_commonground_bundle.py"
       - "apps/encyclopaedia/**"
       - "apps/study-buddy/**"
+      - "benchmarks/dingoos-superiority-001/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
       - "services/commonground/**"
