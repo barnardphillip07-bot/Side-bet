@@ -1,11 +1,12 @@
 # Study Buddy POC — Independent Audit Readiness
 
 **Document:** STUDY-BUDDY-AUDIT-READINESS-001  
-**Revision:** 0.1  
+**Revision:** 0.2  
 **Status:** Public, non-confidential audit index — draft for owner review  
 **Scope:** Study Buddy POC in this repository only  
 **Evidence cut:** 2026-12-07  
-**Source head reviewed:** `f1cd3e236598e105f2ebbcaa4df9b592ee05ddc8`
+**Application source head inspected:** `f1cd3e236598e105f2ebbcaa4df9b592ee05ddc8`  
+**Audit documentation branch:** `feature/study-buddy-auditor-readiness-001`
 
 ## 1. Purpose and disclosure boundary
 
@@ -47,23 +48,28 @@ A passing CI workflow is not a scientific certification, privacy approval, secur
 
 ## 4. Current source and test snapshot
 
-At the evidence cut, PR #71 is open and draft. Its reviewed head is `f1cd3e236598e105f2ebbcaa4df9b592ee05ddc8`.
+The application source reviewed is pinned to PR #71 head `f1cd3e236598e105f2ebbcaa4df9b592ee05ddc8`. The separate audit-documentation PR #72 is open, draft and unmerged.
 
-Latest pull-request workflow snapshot observed for that exact head:
-- Study Buddy browser POC tests: **passed** (run 302).
-- Study Buddy PostgreSQL 17 migration and RLS tests: **passed** (run 35; ephemeral CI database only).
-- CommonGround education MVP preview: **passed** (run 276).
-- CommonGround integrated MVP checks: **failed** (run 379). The failure is in deterministic Edge bundle verification: `CommonGround Edge bundle is stale; run scripts/generate_commonground_bundle.py`. Unit/contract tests in that job passed; later steps were skipped.
+On PR #72 head `e4ebb82332442b8c2ebec72af1e1d27632157d3e`, the latest workflow snapshot observed was:
+- Study Buddy browser POC tests: **passed** (run 47765854903).
+- CommonGround education MVP preview: **passed** (run 47765854931).
+- CommonGround integrated MVP checks: **failed** (run 47765854991), at the deterministic Edge bundle verification step. The CommonGround unit and contract tests passed; later steps were skipped.
 
-This is a current failure, not a green overall CI result. The bundle must be regenerated from canonical sources, reviewed, committed on a controlled branch, and all workflows rerun before the exact head can be described as passing.
+The failure remains open. The exact stale-source diff has not yet been independently isolated. Do not represent overall CI as green. The audit-documentation files were subsequently corrected in a new commit; that newer head requires its own workflow result before it can be described as passing.
 
 ## 5. Implementation boundaries already stated by the POC
 
 The current application describes itself as a runnable browser POC, not a production child-facing service or a live AI tutor. The mathematics solver is restricted to documented one-variable linear equation forms. It is not a general computer algebra system or natural-language tutor.
 
-Published knowledge search uses an RLS-filtered published projection. A projection pointer or projection digest is not proof that the canonical Knowledge Snowflake blob was fetched or independently verified.
+Published knowledge search uses an RLS-filtered published projection. A projection pointer or projection digest is not proof that the canonical Knowledge Snowflake blob was fetched or independently verified. The connected published catalogue was previously observed to contain zero rows, so live source-backed answer retrieval has not been demonstrated.
 
 Learner progress is optional and requires explicit in-session approval and an authenticated active participant profile with current consent. The source migration for `cg_study_buddy_sessions` has not been applied to the connected Supabase project. The PostgreSQL CI workflow uses an ephemeral database and is not a live Supabase acceptance test.
+
+### UI transparency and mentor-review controls — corrected source observation
+
+The inspected `index.html` contains static labels for **Verified Source**, **Derived Step** and **Open Assumption**. Their presence is source-observed, but the labels are not dynamically bound to the provenance or verification state of individual lesson claims. They must not be treated as proof that a source or derivation has been verified.
+
+The same HTML contains a **Request Human Mentor Review** panel and button, but the panel is marked hidden and the button is disabled. No application event handler, mentor assignment, request transmission, notification, queue or human response workflow was found in the inspected `app.js`. Therefore, the correct status is **control placeholder present; functional mentor-review workflow not implemented**. A prior draft statement that the UI had no such markup was inaccurate and is superseded by this revision.
 
 No mentor or guardian access is enabled. Do not infer mentor safeguarding, review, escalation or supervision capabilities that are not implemented and tested.
 
@@ -79,13 +85,16 @@ The auditor should clone or obtain a read-only snapshot, independently run the d
 Inspect the migration and policies. Re-run the database suite in an isolated non-production environment. Test unauthenticated access, owner isolation, educator/admin denial, role/status/consent revocation, stale consent version, malformed records, restricted grants and account deletion. Do not use production as a test environment.
 
 ### D. Provenance
-Trace displayed source references to published projection rows and confirm that missing or invalid provenance is rejected. Keep projection integrity distinct from canonical archive integrity.
+Trace displayed source references to published projection rows and confirm that missing or invalid provenance is rejected. Keep projection integrity distinct from canonical archive integrity. Add UI tests proving that each evidence label accurately reflects its underlying evidence state and that unsupported claims remain explicitly open.
 
 ### E. Education and safeguarding
 Obtain independent educational review, accessibility review, privacy assessment and child-safeguarding review before any real-student pilot. Review consent wording, age-appropriate explanations, error handling, retention/deletion, complaint pathways and human support arrangements. These reviews are not replaced by CI.
 
 ### F. Deployment correspondence
 Compare the exact proposed release commit and generated bundle with the deployed function and asset map. Until this is independently checked, do not state that the integrated Study Buddy POC is live or production-ready.
+
+### G. Human mentor workflow
+Before enabling the mentor control, define who can receive a request, how a learner is informed about response times and limits, what minimum information is transmitted, how consent and access are checked, how requests are acknowledged and closed, and what happens when no mentor is available. Test authorization, audit logging, abuse resistance, privacy and failure states. Until then, keep the control visibly unavailable rather than implying a functioning service.
 
 ## 7. Release gates
 
@@ -94,6 +103,8 @@ The POC must remain **NOT APPROVED FOR REAL-STUDENT OR PRODUCTION USE** until al
 - isolated Supabase integration and authenticated browser acceptance pass;
 - privacy, accessibility and child-safeguarding reviews are complete;
 - source/projection provenance and retention/deletion behaviour are documented;
+- evidence labels are dynamically accurate and independently tested;
+- mentor workflow is implemented and reviewed, or the placeholder is removed from the release UI;
 - deployment source/bundle correspondence is verified;
 - owner gives separate explicit approval for migration, merge and deployment.
 
