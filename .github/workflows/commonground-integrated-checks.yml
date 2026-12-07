@@ -13,6 +13,7 @@ on:
       - "apps/encyclopaedia/**"
       - "apps/study-buddy/**"
       - "benchmarks/dingoos-superiority-001/**"
+      - "benchmarks/dingoos-edu-001/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
       - "services/commonground/**"
@@ -72,6 +73,11 @@ jobs:
           node --test benchmarks/dingoos-superiority-001/run.test.mjs
           node benchmarks/dingoos-superiority-001/run.mjs --local-only --repeats 3 --out /tmp/dingoos-superiority-001
           node -e "const fs=require('node:fs'); const s=JSON.parse(fs.readFileSync('/tmp/dingoos-superiority-001/summary.json')); const r=s.results.find(x=>x.system==='dingoos'); if(!r || r.attempts!==90 || r.correct!==90 || r.errors!==0 || r.accuracy!==1) process.exit(1); console.log(JSON.stringify(r,null,2));"
+      - name: DINGOOS-EDU-001 learning evaluation harness
+        run: |
+          node --test benchmarks/dingoos-edu-001/analyze.test.mjs
+          node benchmarks/dingoos-edu-001/analyze.mjs benchmarks/dingoos-edu-001/synthetic-example.jsonl > /tmp/dingoos-edu-summary.json
+          node -e "const s=require('/tmp/dingoos-edu-summary.json'); if(!s.synthetic_only || s.participants!==4 || s.outcomes.find(x=>x.endpoint==='day7').difference_in_change_percentage_points!==20) process.exit(1); console.log('Synthetic fixture validated; no real learner data.');"
           node --check apps/encyclopaedia/app.js
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
