@@ -71,6 +71,13 @@
         <h2>Build a study session</h2><p class="muted">Start with a focused learning goal.</p>
         <label for="topic">Topic</label><select id="topic"><option value="newton">Newton's second law · Physics</option><option value="algebra">Linear equations · Mathematics</option><option value="density">Density · Science</option></select>
         <label for="level">Explanation level</label><select id="level"><option value="beginner">Foundations</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+        <section class="epistemic" aria-label="Local session recovery">
+          <p class="epistemic-title">Resume on this device</p>
+          <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500"><input id="enable-local-resume" type="checkbox" style="width:auto;margin-top:4px"><span>Enable local session recovery</span></label>
+          <p class="note">Optional device-only storage. Saves lesson progress and answer outcomes, not names, contact details or typed free text. Anyone using this browser profile may be able to access it.</p>
+          <div class="actions"><button id="resume-button" class="secondary" type="button" hidden>Resume saved lesson</button><button id="clear-local-checkpoint-button" class="secondary" type="button" hidden>Clear saved lesson</button></div>
+          <p id="local-resume-status" class="note" role="status" aria-live="polite">Local resume is off. No lesson progress is stored on this device.</p>
+        </section>
         <button id="start-button" class="full">Start learning session</button>
         <p class="note">This POC uses authored lessons and deterministic exercise checking. It is not a live AI tutor and does not claim to assess broad subject mastery.</p>
       </aside>
