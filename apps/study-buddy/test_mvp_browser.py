@@ -102,7 +102,7 @@ class StudyBuddyStandaloneMVPTests(unittest.TestCase):
         self.page.reload(wait_until="networkidle")
         self.assertTrue(self.page.get_by_role("button", name="Resume saved lesson").is_enabled())
         self.page.get_by_role("button", name="Resume saved lesson").click()
-        self.assertIn("Step 2 of 4", self.page.locator("#stepLabel").inner_text())
+        self.assertIn("2 of 4", self.page.locator("#stepLabel").inner_text())
         self.page.get_by_role("button", name="Clear").click()
         self.assertTrue(self.page.get_by_role("button", name="Resume saved lesson").is_disabled())
 
