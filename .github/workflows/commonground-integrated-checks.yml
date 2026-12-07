@@ -59,6 +59,7 @@ jobs:
         run: |
           node --check apps/commonground/app.js
           node --check apps/commonground/supabase-client.js
+          node --check apps/commonground/verification-observatory.js
           node --check apps/commonground/knowledge-search.js
           node --check apps/study-buddy/app.js
           node --check apps/study-buddy/derivation.js
