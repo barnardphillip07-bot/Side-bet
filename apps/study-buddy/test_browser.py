@@ -168,6 +168,37 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertLessEqual(self.page.locator("body").evaluate("el => el.scrollWidth"), 390)
 
 
+    def test_resonance_guided_lesson_and_provisional_model_disclosure(self):
+        self.page.get_by_label("Topic").select_option("resonance")
+        self.page.get_by_role("button", name="Start learning session").click()
+        guided = self.page.locator("#guided-model-panel")
+        self.assertTrue(guided.is_visible())
+        self.assertIn("Teaching · 1 of 4", self.page.locator("#guided-step-count").inner_text())
+        self.assertIn("single-degree-of-freedom", self.page.locator("#guided-step-body").inner_text())
+        self.page.get_by_role("button", name="Continue").click()
+        self.assertIn("Teaching · 2 of 4", self.page.locator("#guided-step-count").inner_text())
+        self.page.get_by_role("button", name="Continue").click()
+        self.assertIn("provisional", self.page.locator("#guided-step-evidence").inner_text())
+        self.page.get_by_role("button", name="Continue").click()
+        self.assertIn("135.229 Hz", self.page.locator("#guided-step-body").inner_text())
+        self.page.get_by_role("button", name="Start practice").click()
+        self.assertTrue(self.page.locator("#question-panel").is_visible())
+        self.assertIn("135.2 Hz", self.page.locator("#question-text").inner_text())
+        self.answer("135.2", "Hz")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.assertIn("Correct", self.page.locator("#answer-feedback").inner_text())
+
+    def test_resonance_teaching_phase_recovers_after_reload(self):
+        self.page.get_by_label("Enable local session recovery").check()
+        self.page.get_by_label("Topic").select_option("resonance")
+        self.page.get_by_role("button", name="Start learning session").click()
+        self.page.get_by_role("button", name="Continue").click()
+        self.page.get_by_role("button", name="Continue").click()
+        self.page.reload(wait_until="networkidle")
+        self.page.get_by_role("button", name="Resume saved lesson").click()
+        self.assertTrue(self.page.locator("#guided-model-panel").is_visible())
+        self.assertIn("Teaching · 3 of 4", self.page.locator("#guided-step-count").inner_text())
+
     def test_opt_in_local_resume_recovers_an_interrupted_lesson(self):
         self.page.get_by_label("Enable local session recovery").check()
         self.start_lesson()
