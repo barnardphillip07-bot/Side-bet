@@ -69,7 +69,7 @@
     <div class="layout">
       <aside class="card">
         <h2>Build a study session</h2><p class="muted">Start with a focused learning goal.</p>
-        <label for="topic">Topic</label><select id="topic"><option value="newton">Newton's second law · Physics</option><option value="algebra">Linear equations · Mathematics</option><option value="density">Density · Science</option></select>
+        <label for="topic">Topic</label><select id="topic"><option value="newton">Newton's second law · Physics</option><option value="algebra">Linear equations · Mathematics</option><option value="density">Density · Science</option><option value="resonance">SW-ZPE-01 cantilever resonance · Physics model</option></select>
         <label for="level">Explanation level</label><select id="level"><option value="beginner">Foundations</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
         <section class="epistemic" aria-label="Local session recovery">
           <p class="epistemic-title">Resume on this device</p>
@@ -86,6 +86,14 @@
         <div id="lesson-panel" hidden><div class="lesson-head"><div><span id="lesson-subject" class="tag"></span><h2 id="lesson-title" style="margin-top:8px"></h2></div><span class="tag">C4PO · STUDY MENTOR ROLE</span></div>
           <div class="objective"><strong>Learning objective</strong><p id="objective"></p></div>
           <section class="epistemic" aria-label="Lesson evidence status"><p class="epistemic-title">Evidence status</p><div class="epistemic-list"><span class="evidence-badge" data-state="pending">Verified Source · not established</span><span class="evidence-badge" data-state="pending">Derived Step · not independently audited</span><span class="evidence-badge" data-state="open">Open Assumption · authored lesson scope</span></div><p class="note">Lessons are authored demonstration content. Their curriculum alignment and source basis have not received independent review.</p></section><h3>Understand the idea</h3><p id="lesson-intro"></p><code id="formula" class="formula"></code><h3>Worked example</h3><p id="worked-example"></p>
+          <section id="guided-model-panel" class="epistemic" aria-label="Guided model lesson" hidden>
+            <p id="guided-step-count" class="epistemic-title">Teaching · 1 of 4</p>
+            <h3 id="guided-step-title"></h3>
+            <p id="guided-step-body"></p>
+            <code id="guided-step-formula" class="formula"></code>
+            <p id="guided-step-evidence" class="note" hidden></p>
+            <div class="actions"><button id="guided-back-button" class="secondary" type="button" disabled>Back</button><button id="guided-next-button" type="button">Continue</button></div>
+          </section>
         </div>
         <div id="mentor-review-panel" class="mentor-gate" hidden><button id="mentor-review-button" class="secondary full" type="button" disabled aria-describedby="mentor-review-status">Request Human Mentor Review</button><p id="mentor-review-status">Unavailable in this POC: no mentor is assigned, no request is transmitted and no human escalation workflow is connected. This control is deliberately disabled so the interface does not imply support that does not exist.</p></div>
         <div id="question-panel" class="question" hidden>
