@@ -187,6 +187,19 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.answer("135.2", "Hz")
         self.page.get_by_role("button", name="Check my answer").click()
         self.assertIn("Correct", self.page.locator("#answer-feedback").inner_text())
+        self.page.get_by_role("button", name="Continue to practice").click()
+        self.answer("0.707", "×")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.assertIn("Correct", self.page.locator("#answer-feedback").inner_text())
+        self.page.get_by_role("button", name="Finish session").click()
+        self.assertEqual(self.page.locator("#final-score").inner_text(), "2 / 2 first-try checks")
+        self.page.get_by_label("I approve saving or exporting this session's learning results.").check()
+        with self.page.expect_download() as download_info:
+            self.page.get_by_role("button", name="Export approved progress (.json)").click()
+        record = json.loads(Path(download_info.value.path()).read_text(encoding="utf-8"))
+        self.assertEqual(record["lesson"]["id"], "resonance")
+        self.assertEqual(record["total"], 2)
+        self.assertEqual(record["eventually_correct"], 2)
 
     def test_resonance_teaching_phase_recovers_after_reload(self):
         self.page.get_by_label("Enable local session recovery").check()
