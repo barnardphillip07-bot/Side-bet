@@ -44,7 +44,12 @@ export function analyze(rows){
  }
  const records=[...participants.values()].map(p=>({...p,percent:100*p.score/p.max_score}));
  const byPerson=new Map();
- for(const r of records){if(!byPerson.has(r.participant_code))byPerson.set(r.participant_code,{arm:r.arm,synthetic:r.synthetic,byTime:{}});byPerson.get(r.participant_code).byTime[r.timepoint]=r.percent;}
+ for(const r of records){
+  if(!byPerson.has(r.participant_code)) byPerson.set(r.participant_code,{arm:r.arm,synthetic:r.synthetic,byTime:{}});
+  const person=byPerson.get(r.participant_code);
+  if(person.arm!==r.arm||person.synthetic!==r.synthetic) throw new Error("Participant arm/synthetic flag changed across timepoints.");
+  person.byTime[r.timepoint]=r.percent;
+ }
  const outcomes=[];
  for(const endpoint of ["post","day7","day28"]){
   const changes={study_buddy:[],active_control:[]};
