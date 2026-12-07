@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - study-buddy/working-poc-app-001
+      - study-buddy/production-resume-poc-001
   pull_request:
     paths:
       - "apps/study-buddy/**"
