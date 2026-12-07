@@ -1,6 +1,6 @@
 const STORAGE_KEY = "dingoos.study-buddy.checkpoint.v1";
 const CONSENT_KEY = "dingoos.study-buddy.local-resume-enabled.v1";
-const LESSON_IDS = new Set(["newton", "algebra", "density"]);
+const LESSON_IDS = new Set(["newton", "algebra", "density", "resonance"]);
 const LEVELS = new Set(["beginner", "intermediate", "advanced"]);
 
 function validOutcome(item) {
@@ -16,6 +16,8 @@ function validOutcome(item) {
 export function buildLocalCheckpoint(state) {
   if (!state || !LESSON_IDS.has(state.lessonId) || !LEVELS.has(state.level) ||
       !Number.isInteger(state.current) || state.current < 0 || state.current > 1 ||
+      (state.phase !== undefined && !["teaching", "practice", "result"].includes(state.phase)) ||
+      (state.teachingStep !== undefined && (!Number.isInteger(state.teachingStep) || state.teachingStep < 0 || state.teachingStep > 3)) ||
       !Array.isArray(state.answers) || state.answers.length !== 2 ||
       !Array.isArray(state.attempts) || state.attempts.length !== 2 ||
       !Array.isArray(state.firstAttemptCorrect) || state.firstAttemptCorrect.length !== 2 ||
@@ -28,6 +30,8 @@ export function buildLocalCheckpoint(state) {
     lessonId: state.lessonId,
     level: state.level,
     current: state.current,
+    phase: state.phase ?? (state.completed === true ? "result" : "practice"),
+    teachingStep: state.teachingStep ?? 0,
     completed: state.completed === true,
     attempts: state.attempts.map(value => {
       if (!Number.isInteger(value) || value < 0 || value > 100) throw new Error("Invalid attempt count.");
