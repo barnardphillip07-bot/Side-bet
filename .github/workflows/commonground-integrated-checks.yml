@@ -66,6 +66,11 @@ jobs:
           node --check apps/study-buddy/knowledge.js
           node --check apps/study-buddy/solver.js
           node --test apps/study-buddy/app.test.js apps/study-buddy/derivation.test.js apps/study-buddy/session.test.js apps/study-buddy/knowledge.test.js apps/study-buddy/solver.test.js
+      - name: DingoOS superiority benchmark — deterministic baseline
+        run: |
+          node --test benchmarks/dingoos-superiority-001/run.test.mjs
+          node benchmarks/dingoos-superiority-001/run.mjs --local-only --repeats 3 --out /tmp/dingoos-superiority-001
+          node -e "const fs=require('node:fs'); const s=JSON.parse(fs.readFileSync('/tmp/dingoos-superiority-001/summary.json')); const r=s.results.find(x=>x.system==='dingoos'); if(!r || r.attempts!==90 || r.correct!==90 || r.errors!==0 || r.accuracy!==1) process.exit(1); console.log(JSON.stringify(r,null,2));"
           node --check apps/encyclopaedia/app.js
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
