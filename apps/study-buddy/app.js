@@ -3,6 +3,7 @@ import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
 import { solveLinearEquation } from "./solver.js";
+import { clearLocalCheckpoint, loadLocalCheckpoint, localResumeEnabled, saveLocalCheckpoint, setLocalResumeEnabled } from "./local-resume.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -117,8 +118,75 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
-  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false
+  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false
 };
+
+let resumeOptIn = false;
+function localStorageOrNull() {
+  try { return globalThis.localStorage; } catch { return null; }
+}
+function updateResumeControls() {
+  const checkpoint = loadLocalCheckpoint(localStorageOrNull());
+  $("resume-button").hidden = !checkpoint;
+  $("clear-local-checkpoint-button").hidden = !checkpoint;
+  $("local-resume-status").textContent = checkpoint
+    ? "A saved " + LESSONS[checkpoint.lessonId].title + " session is available on this device."
+    : (resumeOptIn ? "Device-only resume is enabled. Your next lesson progress will be saved here." : "Local resume is off. No lesson progress is stored on this device.");
+}
+function persistLocalCheckpoint() {
+  if (!resumeOptIn || !state.started) return;
+  try {
+    saveLocalCheckpoint(localStorageOrNull(), state);
+    updateResumeControls();
+  } catch (error) {
+    $("local-resume-status").textContent = "Local checkpoint unavailable: " + String(error?.message || "storage error");
+  }
+}
+function resumeLocalCheckpoint() {
+  const checkpoint = loadLocalCheckpoint(localStorageOrNull());
+  if (!checkpoint) {
+    $("local-resume-status").textContent = "No valid saved session is available.";
+    updateResumeControls();
+    return;
+  }
+  state.lessonId = checkpoint.lessonId;
+  state.level = checkpoint.level;
+  state.current = checkpoint.current;
+  state.completed = checkpoint.completed;
+  state.attempts = [...checkpoint.attempts];
+  state.firstAttemptCorrect = [...checkpoint.firstAttemptCorrect];
+  state.hintsUsed = [...checkpoint.hintsUsed];
+  state.answers = checkpoint.answers.map(item => item ? { ...item } : null);
+  state.progressSaved = false;
+  state.started = true;
+  $("topic").value = state.lessonId;
+  $("level").value = state.level;
+  const lesson = LESSONS[state.lessonId];
+  $("welcome").hidden = true;
+  $("lesson-title").textContent = lesson.title;
+  $("lesson-subject").textContent = lesson.subject;
+  $("objective").textContent = lesson.objective;
+  $("lesson-intro").textContent = lesson.intro[state.level];
+  $("formula").textContent = lesson.formula;
+  $("worked-example").textContent = lesson.example;
+  $("lesson-panel").hidden = false;
+  $("approve-export").checked = false;
+  $("export-button").disabled = true;
+  $("cloud-save-button").disabled = true;
+  $("export-status").textContent = "Approval is reset after recovery. Review the session and approve any new save explicitly.";
+  $("cloud-save-status").textContent = "A recovered session must be explicitly approved before cloud saving.";
+  updateProgress();
+  if (state.completed) {
+    finishSession();
+  } else {
+    $("question-panel").hidden = false;
+    $("result-panel").hidden = true;
+    $("export-panel").hidden = true;
+    showQuestion();
+  }
+  $("local-resume-status").textContent = "Session recovered on this device. Cloud saving still requires separate approval.";
+  updateResumeControls();
+}
 
 function updateProgress() {
   const resolved = state.answers.filter(Boolean).length;
