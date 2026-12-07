@@ -1,5 +1,6 @@
 import { getSupabase, invokeTAAP } from "./supabase-client.js";
 import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "./knowledge-search.js";
+import { createEvidenceRecord, verifyArtifactIntegrity } from "./verification-observatory.js";
 
 export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
 export const ASSURANCE_CRITERIA = [
@@ -85,6 +86,7 @@ live_session_counts:{offers:state.entries.filter(x=>x.kind==="offer").length,req
 limitations:["This is a derived education POC, not a canonical C4PO invocation.","Production privacy, safeguarding, moderation, backup and independent assurance approvals remain separate release gates."]};}
 
 const $=id=>document.getElementById(id);
+const assuranceEvidenceRecords=[];
 const state={entries:[],exchanges:[],notes:[],emergent:[],emergentVersions:[],emergentVerifications:[]};
 let client=null,session=null,profile=null,loading=false;
 const KNOWLEDGE_SEARCH_PAGE_SIZE=20;
@@ -303,6 +305,50 @@ function renderAssurance(){
    "Not evaluated. All 12 criteria remain BLOCKED until admissible evidence is supplied.";
  }
 }
+function renderAssuranceEvidenceRecords(){
+ const host=$("assurance-evidence-records");if(!host)return;
+ host.replaceChildren();
+ if(!assuranceEvidenceRecords.length){host.append(node("p","small muted","No evidence artifacts registered in this browser session."));return;}
+ for(const record of assuranceEvidenceRecords){
+  const card=node("article","item","");
+  const heading=node("div","row","");
+  heading.append(node("strong","",record.claim_id),node("span","pill",record.observation_class+" · "+record.validation_status));
+  card.append(heading,node("p","small muted",record.artifact_name+" · "+record.artifact_size_bytes+" bytes"),
+   node("p","small","SHA-256: "+record.artifact_sha256),
+   node("p","small muted","Source commit: "+record.source_commit),
+   node("p","small muted","Author: "+record.author_id+(record.verifier_id?" · Verifier: "+record.verifier_id:"")),
+   node("p","small muted","Authenticity: NOT AUTHENTICATED · Independent reproduction: NOT ESTABLISHED"));
+  host.append(card);
+ }
+}
+async function addAssuranceEvidenceRecord(){
+ const button=$("assurance-add-evidence-button");button.disabled=true;
+ try{
+  const artifact=$("assurance-artifact").files?.[0];
+  const {record,validation}=await createEvidenceRecord({
+   claim_id:$("assurance-claim-id").value,
+   epistemic_class:$("assurance-epistemic-class").value,
+   observation_class:$("assurance-observation-class").value,
+   source_ref:$("assurance-source-ref").value,
+   source_commit:$("assurance-source-commit").value,
+   test_command:$("assurance-test-command").value,
+   author_id:$("assurance-author-id").value,
+   verifier_id:$("assurance-verifier-id").value,
+   verification_ref:$("assurance-verification-ref").value,
+   experiment_ref:$("assurance-experiment-ref").value,
+   artifact
+  });
+  if(!validation.valid){showMessage("assurance-add-feedback","Record rejected: "+validation.errors.join(" "));return;}
+  if(assuranceEvidenceRecords.some(x=>x.claim_id===record.claim_id&&x.source_commit===record.source_commit&&x.artifact_sha256===record.artifact_sha256)){
+   showMessage("assurance-add-feedback","This exact claim/commit/artifact record is already registered in this session.");return;
+  }
+  assuranceEvidenceRecords.push({...record,validation_status:validation.status,authenticity:validation.authenticity});
+  renderAssuranceEvidenceRecords();
+  showMessage("assurance-add-feedback","Artifact SHA-256 calculated locally and record added to this browser session. File contents were not uploaded or persisted.");
+  $("assurance-artifact").value="";
+ }catch(error){showMessage("assurance-add-feedback","Evidence registration failed: "+(error?.message??"unknown error"));}
+ finally{button.disabled=false;}
+}
 function evaluateAssuranceInput(){
  try{
   const raw=$("assurance-metrics").value.trim()||"{}";
@@ -322,7 +368,7 @@ function validateAssuranceEvidenceInput(){
 }
 function exportAssuranceReport(){
  const result=window.__cgAssuranceResult??evaluateAssuranceMetrics({});
- download("dingoos-assurance-report.json",{...result,created_at:new Date().toISOString(),
+ download("dingoos-assurance-report.json",{...result,evidence_records:assuranceEvidenceRecords,created_at:new Date().toISOString(),
   scope:"CommonGround authenticated workspace; browser-local assessment",
   limitations:["Metrics are supplied by the operator and have not been independently authenticated.","This report is not persisted to Supabase or Knowledge Snowflake.","PASS is not production release approval."]});
 }
@@ -331,7 +377,7 @@ function render(){
  renderList("requests-list",state.entries.filter(x=>x.kind==="request"));
  $("exchange-count").textContent=state.exchanges.filter(x=>x.status==="accepted").length;
  $("library-count").textContent=state.notes.filter(x=>x.status==="published").length;
- renderMatches();renderNotes();renderEmergent();renderAssurance();
+ renderMatches();renderNotes();renderEmergent();renderAssurance();renderAssuranceEvidenceRecords();
 }
 function tab(name){
  for(const x of ["board","matches","library","emergent","assurance"]){
@@ -489,7 +535,7 @@ function init(){
  $("knowledge-search-form").addEventListener("submit",event=>{event.preventDefault();void searchKnowledge({reset:true});});
  $("knowledge-search-more").onclick=()=>void searchKnowledge();
  $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
- $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;$("assurance-evaluate-button").onclick=evaluateAssuranceInput;$("assurance-export-button").onclick=exportAssuranceReport;$("assurance-record-validate-button").onclick=validateAssuranceEvidenceInput;
+ $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;$("assurance-evaluate-button").onclick=evaluateAssuranceInput;$("assurance-export-button").onclick=exportAssuranceReport;$("assurance-record-validate-button").onclick=validateAssuranceEvidenceInput;$("assurance-add-evidence-button").onclick=()=>void addAssuranceEvidenceRecord();
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported with emergent-development versions and provenance; no live C4PO call was made.");};
  $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
