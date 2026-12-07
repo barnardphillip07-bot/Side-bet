@@ -69,3 +69,12 @@ test("progress export requires explicit approval, complete valid results and a k
 });
 
 test("browser Study Buddy exposes and wires the restricted derivation evaluator",()=>{const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");const app=readFileSync(new URL("./app.js",import.meta.url),"utf8");assert.match(html,/id="derivation-check-button"/);assert.match(app,/import \{ evaluateLinearDerivation \}/);assert.match(app,/addEventListener\("click", checkDerivation\)/);assert.match(app,/Mastery is NOT ASSESSED/);});
+
+test("SW-ZPE-01 resonance lesson preserves provisional status and checks both calculations", () => {
+  const lesson = LESSONS.resonance;
+  assert.equal(lesson.teachingSteps.length, 4);
+  assert.match(lesson.teachingSteps[2].evidence, /provisional/i);
+  assert.match(lesson.example, /135\.229 Hz/);
+  assert.equal(evaluateAnswer(lesson.questions[0], "135.2", "Hz").correct, true);
+  assert.equal(evaluateAnswer(lesson.questions[1], "0.707", "×").correct, true);
+});
