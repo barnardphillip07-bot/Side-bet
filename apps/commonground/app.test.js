@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {CONSENT_VERSION,normaliseTopic,findTopicMatches,makeC4POBrief,makeC4POHandoffPayload,createSessionState,ASSURANCE_CRITERIA,evaluateAssuranceMetrics,validateAssuranceEvidence} from "./app.js";
+import {sha256Hex,createEvidenceRecord,validateEvidenceRecord,verifyArtifactIntegrity} from "./verification-observatory.js";
 test("topic normalisation ignores case and repeated whitespace",()=>assert.equal(normaliseTopic("  Linear   Algebra "),"linear algebra"));
 test("matching requires exact topic and different participants",()=>{const m=findTopicMatches([{id:"o",kind:"offer",owner:"Mentor",topic:"Physics"},{id:"r",kind:"request",owner:"Learner",topic:" physics "},{id:"r2",kind:"request",owner:"Learner2",topic:"chemistry"}]);assert.equal(m.length,1);assert.equal(m[0].offerOwnerId,"Mentor");});
 test("a participant is not matched to their own request",()=>assert.equal(findTopicMatches([{id:"o",kind:"offer",owner:"A",topic:"maths"},{id:"r",kind:"request",owner:"A",topic:"maths"}]).length,0));
@@ -85,3 +86,54 @@ test("Assurance UI is an authenticated workspace tab and states local-only evide
 test("search parameters are bounded and preserve empty-query semantics",()=>{assert.deepEqual(buildKnowledgeSearchParams("  ",20,0),{p_query:null,p_limit:20,p_offset:0});assert.equal(buildKnowledgeSearchParams("x".repeat(300),80,9000).p_query.length,200);assert.equal(buildKnowledgeSearchParams("x",80,9000).p_limit,50);assert.equal(buildKnowledgeSearchParams("x",20,9000).p_offset,5000);});
 test("search rows require exact Snowflake pointers and a valid projection digest",()=>{const good={item_id:"item-1",snowflake_object_id:"obj-1",snowflake_object_version:2,content_sha256:"a".repeat(64),version_num:3,title:"Newton",classification:"ESTABLISHED",origin:"PUBLIC",body:"F=ma"};const mapped=mapKnowledgeSearchRows([good,{...good,snowflake_object_id:""},{...good,content_sha256:"bad"}]);assert.equal(mapped.results.length,1);assert.equal(mapped.rejected,2);assert.equal(mapped.results[0].snowflakeObjectVersion,2);});
 test("search pagination advances deterministically",()=>{assert.equal(nextSearchOffset(20,[{},{}]),22);assert.equal(searchHasMore(new Array(20),20),true);assert.equal(searchHasMore(new Array(19),20),false);});
+
+
+const TEST_COMMIT="1".repeat(40);
+function evidenceInput(overrides={}) {
+ return {claim_id:"claim-001",epistemic_class:"DERIVED",observation_class:"REPRODUCED",
+  source_ref:"tests/fixture",source_commit:TEST_COMMIT,test_command:"node --test",
+  author_id:"author-team",artifact:new Blob(["abc"],{type:"text/plain"}),...overrides};
+}
+test("Verification Observatory hashes artifact bytes with standard SHA-256",async()=>{
+ assert.equal(await sha256Hex("abc"),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+});
+test("Verification Observatory creates a provenance-bound evidence record without uploading bytes",async()=>{
+ const {record,validation}=await createEvidenceRecord(evidenceInput());
+ assert.equal(record.artifact_sha256,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+ assert.equal(record.source_commit,TEST_COMMIT);
+ assert.equal(record.artifact_name,"evidence-artifact");
+ assert.equal(validation.status,"STRUCTURALLY_VALID");
+ assert.equal(validation.authenticity,"NOT_AUTHENTICATED");
+ assert.equal("artifact_bytes" in record,false);
+});
+test("Verification Observatory rejects abbreviated or malformed source commit",async()=>{
+ const {record}=await createEvidenceRecord(evidenceInput({source_commit:"abc123"}));
+ assert.equal(validateEvidenceRecord(record).valid,false);
+});
+test("Verification Observatory refuses self-certified VERIFIED records",async()=>{
+ const {record}=await createEvidenceRecord(evidenceInput({observation_class:"VERIFIED",verifier_id:"author-team",verification_ref:"review-1"}));
+ assert.ok(validateEvidenceRecord(record).errors.some(x=>x.includes("separately identified verifier")));
+});
+test("Verification Observatory keeps VERIFIED structural validation distinct from authenticity",async()=>{
+ const {record}=await createEvidenceRecord(evidenceInput({observation_class:"VERIFIED",verifier_id:"independent-reviewer",verification_ref:"audit-report-17"}));
+ const result=validateEvidenceRecord(record);
+ assert.equal(result.status,"STRUCTURALLY_VALID");
+ assert.equal(result.authenticity,"NOT_AUTHENTICATED");
+ assert.equal(result.promotion_performed,false);
+});
+test("Verification Observatory requires experiment reference for experimental support",async()=>{
+ const {record}=await createEvidenceRecord(evidenceInput({observation_class:"EXPERIMENTALLY_SUPPORTED"}));
+ assert.ok(validateEvidenceRecord(record).errors.some(x=>x.includes("experiment_ref")));
+});
+test("Verification Observatory detects an artifact changed after registration",async()=>{
+ const {record}=await createEvidenceRecord(evidenceInput());
+ const result=await verifyArtifactIntegrity(record,new Blob(["abd"]));
+ assert.equal(result.status,"MISMATCH");
+ assert.equal(result.promotion_performed,false);
+});
+test("Verification Observatory HTML is integrated and explicitly local-only",()=>{
+ const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
+ assert.match(html,/DingoOS AI Verification Observatory/);
+ assert.match(html,/assurance-add-evidence-button/);
+ assert.match(html,/artifact is not uploaded/i);
+});
