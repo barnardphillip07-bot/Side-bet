@@ -4,6 +4,7 @@ on:
     branches:
       - study-buddy/working-poc-app-001
       - study-buddy/production-resume-poc-001
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/study-buddy/**"
@@ -47,6 +48,8 @@ jobs:
             apps/study-buddy/local-resume.js \
             apps/study-buddy/local-resume.test.js \
             apps/study-buddy/test_browser.py \
+            apps/study-buddy/mvp.html \
+            apps/study-buddy/test_mvp_browser.py \
             apps/study-buddy/README.md \
             requirements-test.txt \
             .github/workflows/study-buddy-app.yml \
