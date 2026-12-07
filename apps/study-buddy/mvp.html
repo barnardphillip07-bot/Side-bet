@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Study Buddy learning POC: guided maths and science lessons with worked steps, practice, feedback and optional local progress.">
+<title>DingoOS Study Buddy — MVP</title>
+<style>
+:root{color-scheme:light;--ink:#18212b;--muted:#596777;--line:#d8e0e8;--paper:#f4f7fa;--blue:#185abd;--pale:#eaf1fb;--green:#176b45;--red:#a12d2d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#152b45;color:white;padding:22px max(20px,calc((100% - 1050px)/2))}
+header p{margin:4px 0 0;color:#d9e4f0}main{max-width:1050px;margin:24px auto;padding:0 16px 60px}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.15rem;margin:0 0 12px}h3{font-size:1rem;margin:16px 0 6px}
+label{display:block;font-weight:650;margin:10px 0 5px}select,input,button{font:inherit}select,input[type=text],input[type=number]{width:100%;padding:11px;border:1px solid #9eacba;border-radius:8px;background:white}
+button{padding:10px 14px;border:0;border-radius:8px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e8edf3;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.note,.muted{color:var(--muted);font-size:.9rem}.tag{display:inline-block;background:var(--pale);color:#174782;padding:3px 8px;border-radius:20px;font-size:.78rem;font-weight:700}
+.formula{font:600 1.25rem ui-monospace,monospace;background:#f1f5f9;padding:14px;border-radius:9px;overflow-wrap:anywhere}
+.progress{height:8px;background:#e8edf3;border-radius:10px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:var(--blue);width:0}
+.feedback{padding:12px;border-radius:8px;background:#f0f3f6;margin-top:12px}.feedback.good{background:#e8f5ee;color:#155d3e}.feedback.bad{background:#fff0ef;color:#852626}
+.step{border-left:3px solid #b8c8d9;padding:4px 0 4px 12px;margin:10px 0}
+small{font-size:.82rem}.hidden{display:none!important}a{color:#185abd}.question{font-size:1.08rem;font-weight:650}
+footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.85rem}
+@media(max-width:760px){.layout{grid-template-columns:1fr}header{padding:18px 16px}.panel{padding:16px}}
+</style></head>
+<body>
+<header><h1>DingoOS Study Buddy</h1><p>Working learning MVP · guided explanation · practice · feedback · progress recovery</p></header>
+<main>
+<div class="layout">
+<aside>
+<section class="panel">
+<h2>Choose a lesson</h2>
+<label for="lesson">Topic</label><select id="lesson">
+<option value="newton">Newton's second law</option><option value="algebra">Linear equations</option><option value="density">Density and units</option><option value="resonance">SW-ZPE-01 cantilever resonance</option>
+</select>
+<label for="level">Explanation level</label><select id="level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+<div class="actions"><button id="start">Start lesson</button></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h2>Save on this device</h2>
+<label style="font-weight:500"><input id="optin" type="checkbox" style="width:auto"> Enable local progress recovery</label>
+<p class="note">Optional. Stores lesson ID, step and bounded outcomes only. No name, contact details or typed answers. Other users of this browser profile may access it.</p>
+<div class="actions"><button class="secondary" id="resume" disabled>Resume saved lesson</button><button class="secondary" id="clear" disabled>Clear</button></div>
+<p class="note" id="storageStatus" role="status" aria-live="polite">Local storage is off.</p>
+</section>
+<section class="panel">
+<h2>What this MVP does</h2>
+<ul class="note"><li>Four authored lessons</li><li>Step-by-step explanations</li><li>Guided practice and hints</li><li>Exact rational arithmetic for linear equations</li><li>Dimension and unit checks</li><li>Optional local resume and JSON export</li></ul>
+<p class="note">This is a deterministic teaching prototype, not a general AI tutor or mastery certifier.</p>
+</section>
+</aside>
+<section>
+<div class="panel" id="welcome">
+<span class="tag">LEARNER WORKSPACE</span><h2 style="margin-top:10px">Start with a real problem</h2>
+<p>Choose a lesson, work through the explanation, try the questions, and inspect feedback. Your progress stays in this browser only if you explicitly enable local recovery.</p>
+<p class="muted">The content separates established scientific relationships from project-specific model inputs and provisional assumptions.</p>
+</div>
+<div class="panel hidden" id="lessonPanel">
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="tag" id="subject">SCIENCE</span><span class="muted" id="stepLabel">Step 1 of 4</span></div>
+<h2 id="lessonTitle" style="margin-top:10px"></h2><p id="objective"></p>
+<div class="progress"><span id="progressBar"></span></div>
+<div id="lessonBody"></div>
+<div class="actions"><button class="secondary" id="hint">Show hint</button><button class="secondary" id="back" disabled>Back</button><button id="next">Continue</button></div>
+<div class="feedback hidden" id="feedback" role="status" aria-live="polite"></div>
+</div>
+<div class="panel hidden" id="practicePanel">
+<h2>Practice and understanding check</h2><p class="question" id="question"></p>
+<div id="answerFields"></div>
+<div class="actions"><button id="check">Check answer</button><button class="secondary" id="showSolution">Show worked solution</button></div>
+<div class="feedback hidden" id="answerFeedback" role="status" aria-live="polite"></div>
+<div class="actions hidden" id="afterAnswer"><button id="nextQuestion">Next question</button></div>
+</div>
+<div class="panel hidden" id="resultPanel">
+<span class="tag">SESSION SUMMARY</span><h2>What you demonstrated</h2><p id="resultText"></p><p class="note">A short practice result is not proof of durable mastery. Revisit with a new problem after a delay.</p>
+<div class="actions"><button id="export">Export progress JSON</button><button class="secondary" id="restart">Choose another lesson</button></div><p class="note" id="exportStatus"></p>
+</div>
+</section></div>
+</main>
+<footer>Study Buddy POC · Content and calculations are deterministic. Sources and evidence status are shown within each lesson. No student data is sent to a server.</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const STORE="dingoos.study-buddy.mvp.v1", CONSENT="dingoos.study-buddy.mvp-consent.v1";
+const lessons={
+newton:{title:"Newton's second law",subject:"PHYSICS · ESTABLISHED SCIENCE",objective:"Relate the net force on an object to its mass and acceleration.",formula:"F = m × a",steps:[
+["The relationship","Newton's second law states that the net force on an object equals its mass multiplied by its acceleration. The direction of acceleration is the direction of the net force.","F = m × a"],
+["Check the units","Force is measured in newtons (N), mass in kilograms (kg), and acceleration in metres per second squared (m/s²). One newton is one kg·m/s².","1 N = 1 kg·m/s²"],
+["Rearrange the relationship","If force and mass are known, divide both sides by mass to calculate acceleration. Keep units with every quantity.","a = F / m"],
+["Apply it","For a net force of 12 N acting on a 3 kg object, acceleration is 12 / 3 = 4 m/s². This assumes the stated force is the net force.","a = 4 m/s²"]],
+questions:[{q:"A net force of 12 N acts on a 3 kg object. What is its acceleration?",fields:[["answer","Numeric answer","4"],["unit","Unit","m/s²"]],answer:4,unit:"m/s²",tolerance:1e-9,solution:"a = F/m = 12 N / 3 kg = 4 m/s²."},{q:"A 5 kg object accelerates at 2 m/s². What net force acts on it?",fields:[["answer","Numeric answer","10"],["unit","Unit","N"]],answer:10,unit:"N",tolerance:1e-9,solution:"F = ma = 5 kg × 2 m/s² = 10 N."}],hint:"Identify the known quantities, choose F = ma, and rearrange only if the unknown is not force."},
+algebra:{title:"Linear equations",subject:"MATHEMATICS · EXACT ARITHMETIC",objective:"Solve a one-variable linear equation while preserving equality at every step.",formula:"a·x + b = c",steps:[
+["Preserve equality","An equation says two expressions have the same value. Whatever operation you apply to one side must also be applied to the other.","a·x + b = c"],
+["Isolate the variable term","Subtract b from both sides. This removes the constant term on the left without changing equality.","a·x = c − b"],
+["Solve for x","Divide both sides by a, provided a is not zero.","x = (c − b) / a"],
+["Verify","Substitute the answer into the original equation. Both sides must evaluate to the same value.","a·x + b = c"]],
+questions:[{q:"Solve 3x + 5 = 20. Enter x.",fields:[["answer","Value of x","5"]],answer:5,unit:"",tolerance:0,solution:"3x + 5 = 20 → 3x = 15 → x = 5. Check: 3×5 + 5 = 20."},{q:"Solve 2x − 4 = 10. Enter x.",fields:[["answer","Value of x","7"]],answer:7,unit:"",tolerance:0,solution:"2x − 4 = 10 → 2x = 14 → x = 7. Check: 2×7 − 4 = 10."}],hint:"Undo addition/subtraction first, then undo multiplication/division. Apply each operation to both sides."},
+density:{title:"Density and unit analysis",subject:"PHYSICS · ESTABLISHED SCIENCE",objective:"Calculate density and check that the units are consistent.",formula:"ρ = m / V",steps:[
+["Define density","Density is mass per unit volume. It is a property calculated from the mass and volume of a sample.","ρ = m / V"],
+["Choose consistent units","For mass in kilograms and volume in cubic metres, density is kg/m³. For grams and cubic centimetres, density is g/cm³.","kg ÷ m³ = kg/m³"],
+["Calculate","For a 200 g sample with volume 50 cm³, density is 200 / 50 = 4 g/cm³.","ρ = 4 g/cm³"],
+["Interpret carefully","Density does not by itself identify a material. Temperature, pressure, purity and measurement uncertainty may matter.","Report value + units"]],
+questions:[{q:"A sample has mass 150 g and volume 50 cm³. What is its density?",fields:[["answer","Numeric answer","3"],["unit","Unit","g/cm³"]],answer:3,unit:"g/cm³",tolerance:1e-9,solution:"ρ = m/V = 150 g / 50 cm³ = 3 g/cm³."},{q:"A block has mass 2 kg and volume 0.001 m³. What is its density?",fields:[["answer","Numeric answer","2000"],["unit","Unit","kg/m³"]],answer:2000,unit:"kg/m³",tolerance:1e-9,solution:"ρ = 2 kg / 0.001 m³ = 2,000 kg/m³."}],hint:"Divide mass by volume. Divide the numbers and divide the units too."},
+resonance:{title:"SW-ZPE-01 cantilever resonance",subject:"PROJECT MODEL · PROVISIONAL INPUTS",objective:"Calculate the undamped single-mode natural frequency from effective stiffness and effective mass.",formula:"f₀ = (1 / 2π) × √(k_eff / m_eff)",steps:[
+["Identify the model","For a linear single-degree-of-freedom oscillator, the undamped natural angular frequency is ω₀ = √(k/m). Frequency in hertz is f₀ = ω₀/(2π).","f₀ = (1 / 2π)√(k_eff / m_eff)"],
+["Check dimensions","Stiffness has units N/m = kg/s². Divide by mass (kg) to obtain s⁻². The square root has units s⁻¹; dividing by 2π gives Hz.","(N/m)/kg = s⁻²"],
+["Use project inputs","Example model inputs: k_eff = 1190.210 N/m and m_eff = 1.648643 g = 0.001648643 kg. These are project baseline values, not independently re-measured here.","k_eff = 1190.210 N/m; m_eff = 0.001648643 kg"],
+["Calculate and interpret","Using the displayed rounded inputs gives approximately 135.229 Hz. A previously recorded FEM result of 135.243 Hz differs slightly; retained input precision and model revision must be checked before treating them as identical.","f₀ ≈ 135.229 Hz"]],
+questions:[{q:"Using k_eff = 1190.210 N/m and m_eff = 0.001648643 kg, calculate f₀ in Hz (nearest 0.1 Hz).",fields:[["answer","Frequency","135.2"],["unit","Unit","Hz"]],answer:135.2,unit:"Hz",tolerance:0.06,solution:"f₀ = (1/2π)√(1190.210/0.001648643) ≈ 135.229 Hz, which rounds to 135.2 Hz."},{q:"If effective mass doubles while stiffness remains unchanged, what happens to the natural frequency?",fields:[["answer","Frequency factor relative to original","0.707"],["unit","Unit","×"]],answer:Math.sqrt(.5),unit:"×",tolerance:.002,solution:"f is proportional to 1/√m. Doubling mass multiplies frequency by 1/√2 ≈ 0.707."}],hint:"Convert grams to kilograms before using the SI formula. Frequency scales with the square root of stiffness divided by mass.",provisional:true}
+};
+let session=null,questionIndex=0,questionResults=[];
+function startLesson(){const id=$("lesson").value;session={id,level:$("level").value,step:0,attempts:0,firstTry:0,solved:0};questionIndex=0;questionResults=[];$("welcome").classList.add("hidden");$("resultPanel").classList.add("hidden");$("practicePanel").classList.add("hidden");$("lessonPanel").classList.remove("hidden");renderStep();persist();}
+function renderStep(){const l=lessons[session.id],step=l.steps[session.step];$("subject").textContent=l.subject;$("lessonTitle").textContent=l.title;$("objective").textContent=l.objective;$("stepLabel").textContent="Teaching · "+(session.step+1)+" of "+l.steps.length;$("progressBar").style.width=((session.step+1)/(l.steps.length+2)*100)+"%";$("lessonBody").replaceChildren();const h=document.createElement("h3");h.textContent=step[0];const p=document.createElement("p");p.textContent=step[1];const f=document.createElement("div");f.className="formula";f.textContent=step[2];$("lessonBody").append(h,p,f);if(l.provisional&&session.step===2){const note=document.createElement("p");note.className="note";note.textContent="Evidence status: project-supplied baseline inputs; provisional until independently checked against the source model and measurement record."; $("lessonBody").append(note);}if(session.step===l.steps.length-1){$("next").textContent="Start practice";}else{$("next").textContent="Continue";}$("back").disabled=session.step===0;$("feedback").classList.add("hidden");}
+function nextStep(){if(session.step<lessons[session.id].steps.length-1){session.step++;renderStep();persist();}else{showQuestion();}}
+function showQuestion(){const l=lessons[session.id];$("lessonPanel").classList.add("hidden");$("practicePanel").classList.remove("hidden");const q=l.questions[questionIndex];$("question").textContent="Question "+(questionIndex+1)+" of "+l.questions.length+": "+q.q;$("answerFields").replaceChildren();for(const [id,label,placeholder] of q.fields){const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;const input=document.createElement("input");input.id=id;input.type="text";input.inputMode="decimal";input.placeholder=placeholder;$("answerFields").append(lab,input);} $("answerFeedback").classList.add("hidden");$("afterAnswer").classList.add("hidden");$("check").disabled=false;$("showSolution").disabled=false;persist();}
+function checkAnswer(){const q=lessons[session.id].questions[questionIndex];const raw=$("answer").value.trim().replace(",",".");if(!raw||!Number.isFinite(Number(raw))){feedback("Enter a valid number.",false);return;}const unit=q.fields.length>1?$("unit").value.trim():"";if(unit!==q.unit){feedback("Check the unit. Expected: "+(q.unit||"no unit")+".",false);return;}const val=Number(raw),correct=Math.abs(val-q.answer)<=q.tolerance;session.attempts++;if(correct){session.solved++;if(questionResults[questionIndex]===undefined){session.firstTry++;questionResults[questionIndex]=true;}feedback("Correct. "+q.solution,true);$("check").disabled=true;$("showSolution").disabled=true;$("afterAnswer").classList.remove("hidden");$("nextQuestion").textContent=questionIndex===0?"Next question":"Finish lesson";}else{if(questionResults[questionIndex]===undefined)questionResults[questionIndex]=false;feedback("Not quite. Recheck the relationship, substitution and units, then try again.",false);}persist();}
+function feedback(text,good){$("answerFeedback").textContent=text;$("answerFeedback").className="feedback "+(good?"good":"bad");}
+function revealSolution(){const q=lessons[session.id].questions[questionIndex];feedback("Worked solution: "+q.solution,false);$("check").disabled=true;$("showSolution").disabled=true;$("afterAnswer").classList.remove("hidden");$("nextQuestion").textContent=questionIndex===0?"Next question":"Finish lesson";if(questionResults[questionIndex]===undefined)questionResults[questionIndex]=false;persist();}
+function nextQuestion(){if(questionIndex===0){questionIndex=1;showQuestion();}else{finish();}}
+function finish(){const l=lessons[session.id];$("practicePanel").classList.add("hidden");$("resultPanel").classList.remove("hidden");$("progressBar").style.width="100%";$("resultText").textContent="You solved "+session.solved+" of 2 questions correctly, with "+session.firstTry+" correct on the first attempt across "+session.attempts+" submitted attempts. This records practice outcomes only; it is not a mastery judgement.";session.completed=true;persist();}
+function backStep(){if(session&&session.step>0){session.step--;renderStep();persist();}}
+function showHint(){if(!session)return;$("feedback").textContent=lessons[session.id].hint;$("feedback").classList.remove("hidden");}
+function safeStorage(){try{return window.localStorage;}catch{return null;}}
+function consent(){return safeStorage()?.getItem(CONSENT)==="true";}
+function setConsent(on){const s=safeStorage();if(!s)throw new Error("Browser storage is unavailable.");if(on)s.setItem(CONSENT,"true");else{s.removeItem(CONSENT);s.removeItem(STORE);}}
+function checkpoint(){return {schema:"DINGOOS-STUDY-BUDDY-MVP-001",lessonId:session.id,level:session.level,step:session.step,questionIndex,attempts:session.attempts,firstTry:session.firstTry,solved:session.solved,questionResults,completed:!!session.completed};}
+function persist(){if(!session||!consent())return;try{safeStorage().setItem(STORE,JSON.stringify(checkpoint()));updateStorageStatus();}catch{$("storageStatus").textContent="Could not save locally; continue without recovery."}}
+function validCheckpoint(c){return c&&c.schema==="DINGOOS-STUDY-BUDDY-MVP-001"&&lessons[c.lessonId]&&["beginner","intermediate","advanced"].includes(c.level)&&Number.isInteger(c.step)&&c.step>=0&&c.step<lessons[c.lessonId].steps.length&&[0,1].includes(c.questionIndex)&&Number.isInteger(c.attempts)&&c.attempts>=0&&c.attempts<=100&&Number.isInteger(c.firstTry)&&c.firstTry>=0&&c.firstTry<=2&&Number.isInteger(c.solved)&&c.solved>=0&&c.solved<=2&&Array.isArray(c.questionResults)&&c.questionResults.length===2&&c.questionResults.every(x=>x===undefined||typeof x==="boolean");}
+function updateStorageStatus(){let c=null;try{c=JSON.parse(safeStorage()?.getItem(STORE)||"null")}catch{}$("resume").disabled=!validCheckpoint(c);$("clear").disabled=!c;$("storageStatus").textContent=c&&validCheckpoint(c)?"A saved lesson is available in this browser.":consent()?"Device-only recovery is enabled.":"Local storage is off.";}
+function resume(){let c;try{c=JSON.parse(safeStorage()?.getItem(STORE)||"null")}catch{}if(!validCheckpoint(c))return;session={id:c.lessonId,level:c.level,step:c.step,attempts:c.attempts,firstTry:c.firstTry,solved:c.solved,completed:c.completed};questionIndex=c.questionIndex;questionResults=c.questionResults;$("lesson").value=c.lessonId;$("level").value=c.level;if(c.completed){finish();return;}if(c.step<lessons[c.lessonId].steps.length){$("welcome").classList.add("hidden");$("resultPanel").classList.add("hidden");$("practicePanel").classList.add("hidden");$("lessonPanel").classList.remove("hidden");renderStep();}else{showQuestion();}}
+function clearSaved(){safeStorage()?.removeItem(STORE);updateStorageStatus();}
+function exportProgress(){if(!session?.completed)return;const data={schema:"DINGOOS-STUDY-BUDDY-PROGRESS-001",createdAt:new Date().toISOString(),lessonId:session.id,level:session.level,attempts:session.attempts,firstTry:session.firstTry,solved:session.solved,evidenceStatus:lessons[session.id].provisional?"PROJECT_INPUTS_PROVISIONAL":"ESTABLISHED_LESSON_CONTENT"};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="study-buddy-progress.json";a.click();URL.revokeObjectURL(url);$("exportStatus").textContent="Progress JSON downloaded locally. No server upload occurred.";}
+$("start").addEventListener("click",startLesson);$("next").addEventListener("click",nextStep);$("back").addEventListener("click",backStep);$("hint").addEventListener("click",showHint);$("check").addEventListener("click",checkAnswer);$("showSolution").addEventListener("click",revealSolution);$("nextQuestion").addEventListener("click",nextQuestion);$("restart").addEventListener("click",()=>{session=null;$("resultPanel").classList.add("hidden");$("welcome").classList.remove("hidden");});$("export").addEventListener("click",exportProgress);$("resume").addEventListener("click",resume);$("clear").addEventListener("click",clearSaved);$("optin").checked=consent();$("optin").addEventListener("change",e=>{try{setConsent(e.target.checked);if(!e.target.checked)session=null;updateStorageStatus();}catch(err){e.target.checked=false;$("storageStatus").textContent=err.message;}});updateStorageStatus();
+</script></body></html>
