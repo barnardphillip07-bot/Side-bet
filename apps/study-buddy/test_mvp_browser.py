@@ -75,8 +75,9 @@ class StudyBuddyStandaloneMVPTests(unittest.TestCase):
         self.page.get_by_role("button", name="Choose another lesson").click()
         self.page.get_by_label("Topic").select_option("density")
         self.page.get_by_role("button", name="Start lesson").click()
-        for _ in range(4):
+        for _ in range(3):
             self.page.get_by_role("button", name="Continue").click()
+        self.page.get_by_role("button", name="Start practice").click()
         self.complete_question("3", "g/cm³")
         self.page.get_by_role("button", name="Next question").click()
         self.complete_question("2000", "kg/m³")
@@ -86,8 +87,9 @@ class StudyBuddyStandaloneMVPTests(unittest.TestCase):
     def test_resonance_lesson_discloses_provisional_project_inputs(self):
         self.page.get_by_label("Topic").select_option("resonance")
         self.page.get_by_role("button", name="Start lesson").click()
-        for _ in range(4):
+        for _ in range(3):
             self.page.get_by_role("button", name="Continue").click()
+        self.page.get_by_role("button", name="Start practice").click()
         self.assertIn("Question 1 of 2", self.page.locator("#question").inner_text())
         self.complete_question("135.2", "Hz")
         self.assertIn("Correct", self.page.locator("#answerFeedback").inner_text())
