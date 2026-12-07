@@ -68,7 +68,7 @@ export const LESSONS = {
     ],
     questions: [
       { kind: "diagnostic", prompt: "Using k_eff = 1190.210 N/m and m_eff = 0.001648643 kg, calculate f₀ to the nearest 0.1 Hz.", hint: "Use f₀ = (1 / 2π)√(k_eff/m_eff). Keep mass in kilograms.", answer: 135.2, unit: "Hz", aliases: [], explanation: "f₀ = (1/2π)√(1190.210/0.001648643) ≈ 135.229 Hz, which rounds to 135.2 Hz." },
-      { kind: "practice", prompt: "If effective mass doubles while stiffness remains unchanged, what is the frequency factor relative to the original frequency?", hint: "Frequency is proportional to 1/√m. Evaluate 1/√2.", answer: Math.sqrt(0.5), unit: "×", aliases: [], explanation: "Since f is proportional to 1/√m, doubling mass multiplies frequency by 1/√2 ≈ 0.707." }
+      { kind: "practice", prompt: "If effective mass doubles while stiffness remains unchanged, what is the frequency factor relative to the original frequency?", hint: "Frequency is proportional to 1/√m. Evaluate 1/√2.", answer: Math.sqrt(0.5), tolerance: 0.002, unit: "×", aliases: [], explanation: "Since f is proportional to 1/√m, doubling mass multiplies frequency by 1/√2 ≈ 0.707." }
     ]
   }
 };
@@ -85,7 +85,8 @@ export function evaluateAnswer(question, rawValue, rawUnit = "") {
   }
   const value = Number(valueText);
   if (!Number.isFinite(value)) return { correct: false, invalid: true, feedback: "Please enter a valid finite number." };
-  const numericCorrect = Math.abs(value - question.answer) <= 1e-6;
+  const numericTolerance = Number.isFinite(question.tolerance) ? question.tolerance : 1e-6;
+  const numericCorrect = Math.abs(value - question.answer) <= numericTolerance;
   const expectedUnits = [question.unit, ...(question.aliases ?? [])].map(normaliseUnit).filter(Boolean);
   const actualUnit = normaliseUnit(rawUnit);
   const unitCorrect = expectedUnits.length === 0 ? actualUnit === "" : expectedUnits.includes(actualUnit);
