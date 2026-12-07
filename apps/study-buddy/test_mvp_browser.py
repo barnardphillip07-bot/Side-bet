@@ -48,8 +48,9 @@ class StudyBuddyStandaloneMVPTests(unittest.TestCase):
         self.page.get_by_label("Topic").select_option("newton")
         self.page.get_by_role("button", name="Start lesson").click()
         self.assertIn("Newton's second law", self.page.locator("#lessonTitle").inner_text())
-        for _ in range(4):
+        for _ in range(3):
             self.page.get_by_role("button", name="Continue").click()
+        self.page.get_by_role("button", name="Start practice").click()
         self.assertIn("Question 1 of 2", self.page.locator("#question").inner_text())
         self.complete_question("4", "m/s²")
         self.page.get_by_role("button", name="Next question").click()
@@ -63,8 +64,9 @@ class StudyBuddyStandaloneMVPTests(unittest.TestCase):
     def test_linear_equations_and_density_calculations(self):
         self.page.get_by_label("Topic").select_option("algebra")
         self.page.get_by_role("button", name="Start lesson").click()
-        for _ in range(4):
+        for _ in range(3):
             self.page.get_by_role("button", name="Continue").click()
+        self.page.get_by_role("button", name="Start practice").click()
         self.complete_question("5", "")
         self.page.get_by_role("button", name="Next question").click()
         self.complete_question("7", "")
