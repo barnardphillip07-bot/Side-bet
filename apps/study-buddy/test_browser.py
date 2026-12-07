@@ -168,5 +168,26 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertLessEqual(self.page.locator("body").evaluate("el => el.scrollWidth"), 390)
 
 
+    def test_opt_in_local_resume_recovers_an_interrupted_lesson(self):
+        self.page.get_by_label("Enable local session recovery").check()
+        self.start_lesson()
+        self.answer("2", "m/s²")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.assertIn("Not quite", self.page.locator("#answer-feedback").inner_text())
+        self.page.reload(wait_until="networkidle")
+        resume = self.page.get_by_role("button", name="Resume saved lesson")
+        self.assertTrue(resume.is_visible())
+        resume.click()
+        self.assertIn("Step 1 of 2", self.page.locator("#step-label").inner_text())
+        self.assertIn("Newton's second law", self.page.locator("#lesson-title").inner_text())
+        self.answer("3", "m/s²")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.assertIn("Correct", self.page.locator("#answer-feedback").inner_text())
+        self.page.get_by_role("button", name="Continue to practice").click()
+        self.assertIn("Guided practice", self.page.locator("#step-label").inner_text())
+        self.page.get_by_role("button", name="Clear saved lesson").click()
+        self.assertFalse(self.page.get_by_role("button", name="Resume saved lesson").is_visible())
+
+
 if __name__ == "__main__":
     unittest.main()
