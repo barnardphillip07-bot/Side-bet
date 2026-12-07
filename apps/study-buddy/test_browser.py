@@ -183,7 +183,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("135.229 Hz", self.page.locator("#guided-step-body").inner_text())
         self.page.get_by_role("button", name="Start practice").click()
         self.assertTrue(self.page.locator("#question-panel").is_visible())
-        self.assertIn("135.2 Hz", self.page.locator("#question-text").inner_text())
+        self.assertIn("nearest 0.1 Hz", self.page.locator("#question-text").inner_text())
         self.answer("135.2", "Hz")
         self.page.get_by_role("button", name="Check my answer").click()
         self.assertIn("Correct", self.page.locator("#answer-feedback").inner_text())
