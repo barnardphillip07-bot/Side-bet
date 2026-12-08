@@ -37,3 +37,14 @@
 .independent-gate strong{font-size:10px;color:#805819}
 .independent-gate p{font-size:10px;color:#6d6250;margin:4px 0 0}
 @media(max-width:560px){.review-form .form-row{grid-template-columns:1fr;gap:0}.review-form .form-actions{align-items:stretch}.review-form .form-actions .primary-button{width:100%}}
+
+/* Claim-to-evidence assessment builder */
+.claim-evidence-builder{border:1px solid #dce8eb;border-radius:9px;padding:13px;background:#f7fafb;margin:4px 0 14px}
+.claim-evidence-builder h4{font-size:12px;margin:0 0 5px}
+.claim-evidence-builder>p:not(.form-status){font-size:10px;color:#6b7b85;margin:0 0 12px}
+.claim-evidence-builder .secondary-button{margin:0 0 8px}
+.claim-evidence-list{margin-top:7px}
+.claim-evidence-item{border-top:1px solid #e0e9ed;padding:10px 0;position:relative}
+.claim-evidence-item strong{display:block;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.claim-evidence-item p{font-size:10px;color:#627580;margin:4px 0;overflow-wrap:anywhere}
+.remove-claim{border:0;background:transparent;color:#8a4c39;padding:3px 0;font:inherit;font-size:10px;text-decoration:underline;cursor:pointer}
