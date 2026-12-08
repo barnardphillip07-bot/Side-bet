@@ -2,6 +2,37 @@ export const STAGES = Object.freeze(["RECOVER_EXISTING_WORK","INTAKE_AUTHORITY",
 const text = v => typeof v === "string" && v.trim().length > 0;
 const digest = v => typeof v === "string" && /^[a-f0-9]{7,64}$/i.test(v);
 const dateTime = v => typeof v === "string" && !Number.isNaN(Date.parse(v));
+function evidenceSummary(stage, e) {
+ const refs=Array.isArray(e.evidence_refs)?e.evidence_refs.filter(text).slice(0,100):[];
+ const pick=(keys)=>Object.fromEntries(keys.filter(k=>e[k]!==undefined).map(k=>[k,e[k]]));
+ const summaries=[
+  ["source_inventory_complete","gaps_recorded"],
+  ["request_schema_valid","requester_authority_verified"],
+  [],
+  ["assessed_claim_count"],
+  ["analytics_requested"],
+  [],
+  ["selected_alternative_id"],
+  [],
+  ["prototype_approval","approval_scope","external_side_effects"],
+  ["test_status","source_revision","environment_recorded","raw_outputs_retained"],
+  [],
+  ["customer_acceptance","accepted_revision","acceptance_scope"],
+  [],
+  ["outcome_review_complete","next_revision","change_history_recorded"]
+ ];
+ const out=pick(summaries[stage]||[]);
+ if(stage===2){const r=e.risk_profile||{};out.risk_profile={product_type:r.product_type,jurisdiction:r.jurisdiction,risk_tier:r.risk_tier,youth_exposure:r.youth_exposure,data_classes:r.data_classes};}
+ if(stage===3)out.research_not_required=Boolean(e.no_research_required_reason);
+ if(stage===4)out.analytics_status=e.analytics_status||"NOT_AVAILABLE";
+ if(stage===5){out.requirement_count=Array.isArray(e.requirements)?e.requirements.length:0;out.requirement_ids=(e.requirements||[]).map(x=>x.id).filter(text);}
+ if(stage===6)out.alternative_ids=(e.alternatives||[]).map(x=>x.id).filter(text);
+ if(stage===7){const g=e.governance||{};out.governance={safety_case_complete:g.safety_case_complete===true,privacy_review_complete:g.privacy_review_complete===true,accessibility_review_complete:g.accessibility_review_complete===true,legal_scope_review_complete:g.legal_scope_review_complete===true,ypl_controls_reviewed:g.ypl_controls_reviewed===true};}
+ if(stage===10){const v=e.verifier||{};out.verifier={verifier_id:v.verifier_id,verifier_authenticated:v.verifier_authenticated===true,conflict_check:v.conflict_check,independent_replay:v.independent_replay,evidence_ref:v.evidence_ref};}
+ if(stage===12){const a=e.release_authority||{};out.release_authority={scope:a.scope,rollback_plan:a.rollback_plan===true,monitoring_plan:a.monitoring_plan===true,stop_conditions:a.stop_conditions===true,legal_instruments_verified:a.legal_instruments_verified===true,current_future_commencement_distinguished:a.current_future_commencement_distinguished===true,children_privacy_code_registration_verified:a.children_privacy_code_registration_verified===true};}
+ out.evidence_refs=refs;
+ return out;
+}
 function check(stage, e, state) {
  const errors=[]; const need=(ok,code,message)=>{if(!ok)errors.push({code,message});};
  switch(stage){
@@ -37,7 +68,7 @@ export function transitionWorkflow(state,input){
  const evidence=input.evidence&&typeof input.evidence==="object"?input.evidence:{};
  const candidate={...state}; const errors=check(stage,evidence,candidate);
  if(errors.length)return{ok:false,errors};
- const event=Object.freeze({contract_version:"1.0.0",event_id:input.event_id,request_id:state.request_id,from_stage:stage,to_stage:stage+1,stage_id:STAGES[stage],actor_id:input.actor_id,recorded_at:input.recorded_at,analytics_status:candidate.analytics_status||"NOT_REQUESTED",evidence:Object.freeze({...evidence})});
+ const event=Object.freeze({contract_version:"1.0.0",event_id:input.event_id,request_id:state.request_id,from_stage:stage,to_stage:stage+1,stage_id:STAGES[stage],actor_id:input.actor_id,recorded_at:input.recorded_at,analytics_status:candidate.analytics_status||"NOT_REQUESTED",evidence:Object.freeze(evidenceSummary(stage,evidence)),evidence_refs:Object.freeze(Array.isArray(input.evidence_refs)?input.evidence_refs.filter(text).slice(0,100):[])});
  const events=Object.freeze([...state.events,event]);
  const next=Object.freeze({...candidate,current_stage:stage+1,status:stage===STAGES.length-1?"COMPLETE":"IN_PROGRESS",events});
  return{ok:true,state:next,event};
