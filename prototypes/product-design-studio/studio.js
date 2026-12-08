@@ -36,6 +36,7 @@
   if (evidenceForm) {
     const evidence = [];
     const reviewEvents = [];
+    let stagedClaimEvidence = [];
     const get = (id) => document.getElementById(id).value.trim();
     const splitLines = (value) => value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
     const splitList = (value) => [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
@@ -51,6 +52,63 @@
     const reviewOutput = document.getElementById("review-json");
     const saveReview = document.getElementById("save-review");
     const exportReviews = document.getElementById("export-reviews");
+    const claimEvidenceList = document.getElementById("claim-evidence-list");
+    const claimEvidenceStatus = document.getElementById("claim-evidence-status");
+
+    const renderClaimEvidence = () => {
+      claimEvidenceList.replaceChildren();
+      if (!stagedClaimEvidence.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-evidence";
+        empty.textContent = "No claim/evidence items added yet.";
+        claimEvidenceList.append(empty);
+        return;
+      }
+      stagedClaimEvidence.forEach((item, index) => {
+        const article = document.createElement("article");
+        article.className = "claim-evidence-item";
+        const heading = document.createElement("strong");
+        heading.textContent = "Claim " + (index + 1) + ": " + item.claim;
+        const detail = document.createElement("p");
+        detail.textContent = item.evidence_kind + " · " + item.source_locator + " · " + item.relationship;
+        const excerpt = document.createElement("p");
+        excerpt.textContent = "Evidence inspected: " + item.evidence_excerpt;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-claim";
+        remove.textContent = "Remove item";
+        remove.setAttribute("aria-label", "Remove claim evidence item " + (index + 1));
+        remove.addEventListener("click", () => {
+          stagedClaimEvidence.splice(index, 1);
+          renderClaimEvidence();
+          claimEvidenceStatus.textContent = "Claim/evidence item removed from this unsaved review.";
+        });
+        article.append(heading, detail, excerpt, remove);
+        claimEvidenceList.append(article);
+      });
+    };
+
+    document.getElementById("add-claim-evidence").addEventListener("click", () => {
+      const claim = get("claim-text");
+      const locator = get("claim-location");
+      const excerpt = get("claim-excerpt");
+      if (!claim || !locator || !excerpt) {
+        claimEvidenceStatus.textContent = "Complete the claim, source locator and evidence excerpt/description before adding.";
+        return;
+      }
+      stagedClaimEvidence.push({
+        claim,
+        source_locator: locator,
+        evidence_kind: get("claim-evidence-kind"),
+        evidence_excerpt: excerpt,
+        relationship: get("claim-relation")
+      });
+      document.getElementById("claim-text").value = "";
+      document.getElementById("claim-location").value = "";
+      document.getElementById("claim-excerpt").value = "";
+      renderClaimEvidence();
+      claimEvidenceStatus.textContent = "Claim/evidence item added to the pending review. It is not yet recorded.";
+    });
 
     const renderReviews = () => {
       reviewOutput.value = JSON.stringify(reviewEvents, null, 2);
@@ -72,9 +130,15 @@
         meta.textContent = entry.reviewer_identifier + " (" + entry.reviewer_role + ") · " + entry.reviewed_at;
         const rationale = document.createElement("p");
         rationale.textContent = entry.rationale;
-        const relation = document.createElement("p");
-        relation.textContent = "Claim/evidence: " + entry.claim_evidence_relation;
-        article.append(heading, meta, rationale, relation);
+        article.append(heading, meta, rationale);
+        const claimSummary = document.createElement("p");
+        claimSummary.textContent = entry.claim_assessments.length + " claim/evidence assessment item(s)";
+        article.append(claimSummary);
+        entry.claim_assessments.forEach((claim, index) => {
+          const claimLine = document.createElement("p");
+          claimLine.textContent = "Claim " + (index + 1) + ": " + claim.claim + " — " + claim.relationship + " · " + claim.evidence_kind + " · " + claim.source_locator;
+          article.append(claimLine);
+        });
         if (entry.open_issues.length) {
           const issues = document.createElement("p");
           issues.textContent = "Open issues: " + entry.open_issues.join("; ");
@@ -187,10 +251,9 @@
       event.preventDefault();
       const resourceId = reviewSelect.value;
       const reviewer = get("reviewer-id");
-      const relation = get("review-claim-link");
       const rationale = get("review-rationale");
-      if (!resourceId || !reviewer || !relation || !rationale) {
-        reviewStatus.textContent = "Select a source and complete all required review fields.";
+      if (!resourceId || !reviewer || !rationale || stagedClaimEvidence.length === 0) {
+        reviewStatus.textContent = "Select a source, add at least one complete claim/evidence item, and complete the review rationale.";
         return;
       }
       const entry = {
@@ -200,7 +263,7 @@
         reviewer_role: get("reviewer-role"),
         identity_assurance: "SELF_ATTESTED_NOT_AUTHENTICATED",
         outcome: get("review-outcome"),
-        claim_evidence_relation: relation,
+        claim_assessments: stagedClaimEvidence.map((item) => ({ ...item })),
         rationale,
         open_issues: splitLines(get("review-issues")),
         reviewed_at: new Date().toISOString(),
@@ -208,6 +271,8 @@
         independent_verification: "NOT_PERFORMED"
       };
       reviewEvents.push(entry);
+      stagedClaimEvidence = [];
+      renderClaimEvidence();
       renderReviews();
       reviewStatus.textContent = entry.review_event_id + " recorded locally. The source resource remains UNREVIEWED; no schema status was promoted.";
       const keepSource = resourceId;
@@ -222,6 +287,7 @@
       reviewStatus.textContent = "Review-event JSON prepared. This proposed event model is separate from PR #24; copy manually.";
     });
     renderEvidence();
+    renderClaimEvidence();
     renderReviews();
   }
 })();
