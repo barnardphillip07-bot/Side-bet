@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dingoos:pds:authority-consent-event:v1",
+  "title": "authority-consent-event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "event_id",
+    "request_id",
+    "actor_id",
+    "subject_id",
+    "action",
+    "scope",
+    "purpose",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "action": {
+      "enum": [
+        "GRANTED",
+        "REVOKED"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "research_external",
+        "analytics_aggregate",
+        "prototype_local",
+        "pilot",
+        "production_release",
+        "external_publication",
+        "supabase_read"
+      ]
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "source_ref": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notice_version": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "withdrawal_effect": {
+      "enum": [
+        "BLOCK_FUTURE_ACCESS",
+        "REVOKE_AND_DELETE_WHERE_REQUIRED",
+        "NOT_APPLICABLE"
+      ]
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dingoos:pds:research-claim-assessment:v1",
+  "title": "research-claim-assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "assessment_id",
+    "request_id",
+    "claim_id",
+    "claim_text",
+    "resource_id",
+    "relationship",
+    "locator",
+    "rationale",
+    "assessor_id",
+    "assessed_at"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "assessment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "claim_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "claim_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "resource_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "relationship": {
+      "enum": [
+        "SUPPORTS",
+        "PARTIALLY_SUPPORTS",
+        "CONTRADICTS",
+        "CONTEXT_ONLY",
+        "NOT_ASSESSED"
+      ]
+    },
+    "locator": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "evidence_class": {
+      "enum": [
+        "ORIGINAL",
+        "ESTABLISHED",
+        "OBSERVED",
+        "DERIVED",
+        "ASSUMPTION",
+        "PROPOSAL",
+        "UNVERIFIED"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "assessor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "assessed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "independent_review": {
+      "const": false
+    }
+  }
+}
