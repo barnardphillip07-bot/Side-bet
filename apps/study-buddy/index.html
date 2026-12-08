@@ -100,7 +100,8 @@
       <p class="muted">Searches the existing RLS-filtered published Encyclopaedia projection. Drafts and private learner notes are excluded.</p>
       <form id="study-knowledge-search" role="search">
         <label for="study-knowledge-query">What would you like to understand?</label>
-        <div class="answer-row"><input id="study-knowledge-query" maxlength="200" type="search" placeholder="e.g. Newton's second law"><button type="submit" id="study-knowledge-search-button">Search</button></div>
+        <p id="study-knowledge-privacy-note" class="note">Use topic words only. Your search is sent to CommonGround to find published learning material. Do not enter your name, school, contact details, health information or other private information.</p>
+        <div class="answer-row"><input id="study-knowledge-query" maxlength="200" type="search" aria-describedby="study-knowledge-privacy-note" placeholder="e.g. Newton's second law"><button type="submit" id="study-knowledge-search-button">Search</button></div>
       </form>
       <p id="study-knowledge-status" class="note" role="status" aria-live="polite">Sign in with an active CommonGround account to search published knowledge.</p>
       <div id="study-knowledge-results" aria-live="polite"></div>
