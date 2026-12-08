@@ -96,3 +96,14 @@ test("derivation practice offers a fresh near-transfer item without claiming mas
   assert.match(app, /function loadDerivationTransfer/);
   assert.match(app, /one near-transfer item only, not a mastery judgement/);
 });
+
+test("algebra derivation and optional reflection are part of the lesson sequence", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(app, /startAlgebraDerivationJourney/);
+  assert.match(app, /Transfer 2/);
+  assert.match(app, /state.phase === "derivation"/);
+  assert.match(html, /id="reflection-panel"/);
+  assert.match(html, /not scored, saved in local recovery, included in exports or sent to CommonGround/);
+  assert.match(html, /id="derivation-panel" hidden/);
+});
