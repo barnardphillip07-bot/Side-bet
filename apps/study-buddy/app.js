@@ -677,6 +677,19 @@ function loadDerivationTransfer() {
 }
 
 function init() {
+  document.querySelectorAll("[data-start-lesson]").forEach(button => {
+    button.addEventListener("click", () => {
+      $("topic").value = button.dataset.startLesson;
+      $("start-button").click();
+      $("lesson-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  document.querySelectorAll('input[name="learner-context"]').forEach(input => {
+    input.addEventListener("change", () => {
+      const labels = { school: "School", university: "University", adult: "Adult / lifelong learning" };
+      $("learner-context-note").textContent = labels[input.value] + " pathway selected. This changes the selected context only; it does not alter lesson content, collect age or create a learner profile.";
+    });
+  });
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
