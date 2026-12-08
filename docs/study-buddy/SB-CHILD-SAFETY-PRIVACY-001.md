@@ -89,7 +89,7 @@ The following inventory was checked against Side-bet PR #89 source and the conne
 |---|---|---|
 | Learner context selector | School / University / Adult-lifelong; page-session JavaScript state | Not age verification; no profile or identity field is created by this selector |
 | Four authored lessons | Deterministic lesson content and answer checking | No live AI tutor or open chat is claimed |
-| Published-knowledge search | Requires active CommonGround session and active participant profile with recorded consent version; calls `cg_encyclopaedia_search_snowflake` RPC. The UI now warns learners to use topic words only and not enter personal/private information | Search text is transmitted to the Supabase service. Retention/logging and child-specific notice have not been independently assessed |
+| Published-knowledge search | The UI requires an active CommonGround session and active participant profile with recorded consent version; calls `cg_encyclopaedia_search_snowflake` RPC with a query truncated to 200 characters. The UI now warns learners to use topic words only and not enter personal/private information | Search text is transmitted to the Supabase service. Retention/logging and child-specific notice have not been independently assessed |
 | Local checkpoint | Optional, off by default; browser localStorage | Stores bounded lesson/session metadata and outcome flags, not typed free text or entered answer text. Data remains accessible to anyone with access to that browser profile until cleared; no expiry/TTL is established |
 | Local recovery consent | Separate localStorage preference key | Disabling removes the local checkpoint and preference |
 | Optional reflection | Text stays in the current page; is cleared at finish; excluded from local checkpoint/export and not sent to CommonGround | Browser/session memory only; do not enter sensitive personal disclosures |
@@ -97,6 +97,15 @@ The following inventory was checked against Side-bet PR #89 source and the conne
 | Cloud progress save | UI button is disabled and explicitly says not configured | No `cg_study_buddy_sessions` table exists in the inspected public schema; no cloud save write was attempted |
 | Human mentor request | Button is disabled and explicitly says no assigned mentor or request workflow exists | No operational human escalation is available in this POC |
 | Analytics | No GA4 query or analytics instrumentation was used in this assurance pass | Supermetrics GA4 source is NOT_AUTHENTICATED; no analytics data was accessed |
+
+### Published-knowledge search — read-only policy/function inspection
+
+The current database definitions were inspected without reading learner rows:
+- `public.cg_knowledge_items`, `public.cg_knowledge_versions` and `public.cg_profiles` have RLS enabled.
+- The authenticated client checks for a signed-in user, an active `cg_profiles` row with role `participant`, and a recorded consent timestamp/version before the app issues the search RPC.
+- `cg_encyclopaedia_search_snowflake(p_query, p_limit, p_offset)` is a SQL `STABLE` function with `SECURITY DEFINER = false` and an empty search_path. It truncates query input to 200 characters internally, caps result limit at 50 and offset at 5,000, and filters to non-deleted, published `public` or `community` knowledge with non-null Knowledge Snowflake object ID/version pointers.
+- The function has execute grants for `anon` and `authenticated`. The app itself requires authentication before invoking it; however, anonymous callers can invoke the RPC and table RLS restricts anonymous reads to `public` published knowledge. Authenticated table policy allows active-profile users to read permitted records; the RPC itself still restricts output to public/community published records. Do not describe the frontend login gate as a backend-only access boundary.
+- This inspection verifies policy definitions and function code at the time of review; it does not prove absence of log retention, backups, API gateway telemetry or downstream processor access. Those remain to be assessed.
 
 ### Supabase read-only checkpoint
 
