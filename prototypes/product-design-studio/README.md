@@ -40,7 +40,7 @@ Automated and human accessibility/browser acceptance has **not yet been executed
 
 ## Research evidence capture POC (incremental)
 
-The Research & Evidence panel captures structured source records in the browser session using the existing PR #24 contract at `docs/dingoos/research-environments/schemas/research-resource.schema.json`. It collects the schema's required fields and supported metadata, validates absolute HTTP(S) URLs, generates a session-scoped resource ID and timestamp, and sets every new record to `UNREVIEWED`.
+The Research & Evidence panel captures structured source records in the browser session using the existing PR #24 contract at `docs/dingoos/research-environments/schemas/research-resource.schema.json`. It collects the schema's required fields and supported metadata, validates absolute HTTP(S) URLs, generates a session-scoped resource ID and timestamp, sets every new record to `UNREVIEWED`, and fixes resource-level `reproduction_status` to `NOT_ATTEMPTED`. Reproduction claims are recorded only in the separate attempt-event workflow; this capture form cannot mark a resource as reproduced.
 
 - Records are held in page memory only and disappear on reload.
 - The JSON export is displayed locally for manual copying; no network upload or file persistence occurs.
