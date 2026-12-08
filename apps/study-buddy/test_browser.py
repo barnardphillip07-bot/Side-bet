@@ -412,7 +412,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertLess(float(duration.replace("s", "")), 0.001)
         self.page.emulate_media(forced_colors="active")
         self.assertTrue(self.page.evaluate("matchMedia('(forced-colors: active)').matches"))
-        border_style = self.page.locator(".tag").evaluate("el => getComputedStyle(el).borderTopStyle")
+        border_style = self.page.locator(".tag").first().evaluate("el => getComputedStyle(el).borderTopStyle")
         self.assertEqual(border_style, "solid")
 
     def test_focus_indicator_is_visible_and_high_contrast_mode_has_fallback(self):
