@@ -267,14 +267,16 @@ Apply an age-appropriate product policy profile and stricter default settings fo
 ### 9.4 Australian compliance mapping
 
 The legal control register must be maintained by jurisdiction and reviewed before each pilot/release. For Australian youth-facing services, assess at minimum:
-- Privacy Act 1988 and Australian Privacy Principles where the entity/service is covered, including collection, notice, use/disclosure, security, access/correction and cross-border handling;
-- Privacy (Children’s Online Privacy) Code 2026 applicability, effective requirements and commencement for the particular service; do not assume the code applies identically to every product;
-- Online Safety Act 2021 and applicable eSafety expectations, reporting/removal obligations and service-category requirements;
-- Social media minimum-age rules only where the service meets the statutory definition and current rules; do not infer coverage from the presence of accounts alone;
-- state/territory child-safety, education, mandatory-reporting, working-with-children and records obligations as applicable;
-- Australian Consumer Law, accessibility/disability obligations and contractual duties where relevant.
 
-Legal status must be checked against current instruments at the time of release. This architecture is not legal advice and does not certify compliance. Record the lawyer/privacy/safeguarding review, scope and date. Do not collect identity or age-assurance data beyond what a documented legal/product requirement justifies.
+- **Privacy Act 1988 and Australian Privacy Principles (APPs):** determine whether the entity/service is covered; address collection, notice, use/disclosure, security, access/correction, retention, deletion and cross-border handling.
+- **Privacy (Children’s Online Privacy) Code 2026:** assess whether the provider is an APP entity and the service is a social media service, relevant electronic service or designated internet service likely to be accessed by children or primarily concerned with children's activities, subject to the Code's exact exemptions and scope. The OAIC published its explanation of changes from the exposure draft on 4 December 2026 and states the final Code must be registered by 10 December 2026. The exact registered legislative instrument, commencement and final obligations must be checked in the Federal Register before a youth pilot; do not treat the exposure draft or a summary as the binding text.
+- **Online Safety Amendment (Digital Duty of Care) Act 2026 (No. 117):** Royal Assent was 2 December 2026. Schedule 2, which amends the Online Safety Act 2021 to impose a digital duty of care and require risk assessments, commenced the day after Royal Assent. The YPL must therefore maintain a service-specific risk assessment, identify material and conduct risks, select and evidence appropriate/effective mitigations, and consider proportionality, privacy impact and security. Re-check the current consolidated Act and eSafety guidance before each release.
+- **Online Safety Act 2021 and current eSafety instruments:** assess service category, reporting/removal duties, complaints and escalation requirements, and the new digital duty of care framework. Maintain evidence of risk assessment, mitigations and monitoring.
+- **Social media minimum-age scheme:** determine whether the actual service meets the statutory age-restricted social media platform definition and current Rules. The Australian Government states services primarily for education and health support are excluded under the Rules; that is not a blanket exemption from privacy, online-safety or child-protection obligations. Reassess if user-to-user social features, posting, recommender systems or other relevant design features are introduced.
+- **State/territory child-safety, education, mandatory-reporting, working-with-children and records obligations** as applicable.
+- **Australian Consumer Law, accessibility/disability obligations and contractual duties** where relevant.
+
+Legal status must be checked against the current registered instruments, consolidated legislation and guidance at the time of release. This architecture is not legal advice and does not certify compliance. Record the lawyer/privacy/safeguarding review, covered-entity and service-scope analysis, source version, review date and unresolved interpretation. Do not collect identity or age-assurance data beyond what a documented legal/product requirement justifies.
 
 ### 9.5 YPL acceptance evidence
 
@@ -403,9 +405,12 @@ The Studio UI is a first-order product requirement:
 | Study Buddy #77/#81 | First educational product template and separate POC | No unapproved edits, cloud save or acceptance claims |
 | YPL / Issue #80 | Shared safety control plane and product-specific safety cases | No single keyword filter presented as complete safeguarding |
 | Project boards / PR #21 | Delivery tracking and evidence-aware reporting | Do not mistake caller-supplied board snapshots for live GitHub state |
-| PR #86 UI shell | First interface prototype for the canonical lifecycle | Browser-session data is not persistent or production-safe |
-| GA4 | Optional read-only aggregate adapter | No PII, learner-level profiling or causal claims |
-| Supermetrics | Optional source connector behind common adapter | No mandatory dependency or duplicate ingestion |
+| PR #86 UI shell | First interface prototype; align its illustrative eight-stage strip to the canonical 14-stage workflow | Browser-session data is not persistent or production-safe; UI stage indicators are not live workflow state |
+| GA4 | Optional read-only aggregate adapter; field discovery confirms `sessions`, `engagedSessions`, `engagementRate`, `screenPageViews`, `conversions`, `sessionSourceMedium`, `sessionCampaignName`, `deviceCategory` and `country` | No PII, learner-level profiling or causal claims; do not sum/average non-aggregatable metrics such as `activeUsers` across rows |
+| Supermetrics | Optional source connector behind common adapter; account/property authorisation required | No mandatory dependency or duplicate ingestion; no connected GA4 property is currently available in the linked team |
+| Supabase / CommonGround | Reuse existing safety reports, moderation actions and appeals through their approved role-aware interfaces; use private consent/audit/governance records only through approved server-side functions | Do not expose private schema records to browser clients; do not reuse contribution verification as generic PDS verification; no new tables or migrations in this architecture change |
+| Supabase Data API | New public-schema tables are not automatically API-exposed on current projects; deliberate exposure, explicit grants and RLS are required | RLS does not itself expose a table; no client access by implication |
+| Australian legal control register | Include the Digital Duty of Care Act 2026 and final Privacy (Children’s Online Privacy) Code 2026 instrument/version | No reliance on the 2026 Code exposure draft or pre-amendment Online Safety Act text |
 | Protected `-cell` | Read-only source of original concepts and records when access is authorised | No writes, branch changes or claim of private-repo inspection |
 
 ## 15. Security, privacy and operational controls
@@ -419,6 +424,21 @@ The Studio UI is a first-order product requirement:
 - Dependency pinning, SBOM, signed build provenance where appropriate, vulnerability scanning and reproducible build steps.
 - Incident logging, escalation owner, rollback and customer notification plan.
 - No production credentials, real customer analytics or learner data in local UI POCs or test fixtures.
+
+### 15.1 Supabase / CommonGround implementation boundary (read-only inventory, 8 December 2026)
+
+The connected CommonGround project is healthy on PostgreSQL 17.12 in the Sydney region. The inspected project has existing public CommonGround tables and a separate private schema; this review did not apply migrations or write data.
+
+- Existing public safety workflow: `cg_safety_reports`, `cg_moderation_actions` and `cg_safety_appeals` have RLS enabled and role-specific policies. Prefer these established reporting/moderation/appeal pathways for CommonGround surfaces; add Studio-specific relationships through reviewed adapters, not by copying their workflow.
+- Existing private governance records: `private.cg_privacy_consents`, `private.cg_governance_state`, `private.cg_audit_head` and `private.cg_audit_log` have RLS enabled and no direct table policies. Treat this as a private boundary. Do not grant browser access or add permissive policies as a shortcut; use only an explicitly reviewed, least-privilege server-side interface.
+- `private.cg_audit_log` already contains sequence, event, actor, action, target, reason, metadata and hash-chain fields. Reuse its approved audit-writing pathway rather than inventing a parallel audit ledger.
+- `cg_knowledge_items` and `cg_knowledge_versions` are documented CommonGround/TAAP projections, not the canonical Knowledge Snowflake object store. Their source pointers do not prove canonical object bytes were retrieved or verified.
+- `cg_emergent_verifications` verifies CommonGround emergent contributions. It is not a generic Product Design Studio verification table and must not be repurposed.
+- The Study Buddy-specific `cg_study_buddy_sessions` table was not present in the inspected schema. Cloud learner persistence remains a separate, unapproved work item.
+- Supabase changed Data API exposure defaults in 2026: new public tables are not automatically exposed, and the change is enforced across projects from 30 October 2026. For any future table, decide whether browser/API exposure is necessary; if so, explicitly grant only the required roles and implement/test RLS. Otherwise keep it in a non-exposed schema. RLS, grants and API exposure are separate controls.
+- The Supabase security, performance and health advisor checks completed. The current informational findings include five private tables with RLS enabled but no policies (consistent with a deny-by-default private boundary) and unused indexes; do not add broad policies or drop indexes without a workload-specific review.
+
+No new Supabase tables, policies, grants, functions or migrations are authorised by this architecture update.
 
 ## 16. Acceptance gates and release criteria
 
@@ -479,8 +499,10 @@ Only after all applicable gates, production threat model, operational ownership,
 - PR #82 and #84 are overlapping open draft specifications; neither is merged. Their disposition must be a human-reviewed lineage decision after this canonical document is accepted.
 - PR #86 is a session-only UI POC. Browser, screen-reader, responsive visual, security and formal schema tests remain outstanding.
 - GA4/Supermetrics account authentication and property permissions must be checked at connection time; no live analytics data is assumed.
-- The final applicable Children’s Online Privacy Code requirements and any other legal instruments must be checked at the actual pilot/release date by qualified Australian privacy/legal advisers.
-- The existing CommonGround/Supabase schema and RLS require a separate reviewed integration plan; this document performs no migration or data write.
+- The OAIC's 4 December 2026 explainer describes changes made to the final Children’s Online Privacy Code 2026; the exact registered instrument, commencement and binding text must still be checked in the Federal Register before a youth pilot (OAIC states a registration deadline of 10 December 2026).
+- The Online Safety Amendment (Digital Duty of Care) Act 2026 (No. 117) received Royal Assent on 2 December 2026; its digital-duty-of-care schedule commenced on 3 December 2026. The YPL risk-assessment and mitigation design must be reviewed against the amended Act and current eSafety guidance.
+- Supabase/CommonGround integration has been inventoried read-only. Existing private consent/audit/governance records have RLS and no table policies, existing public safety workflows have RLS policies, and no PDS-specific schema has been approved. A separate adapter, grants/RLS and Data API exposure review is still required.
+- Supermetrics GAWA is available as a source but the linked team has no connected GA4 property; no analytics query was run. Field discovery identified the supported dimensions/metrics documented above.
 - C4PO/C5PO runtime, identity assurance, verifier accreditation and independent execution infrastructure are not assumed to exist.
 - No project-wide schema migration, branch merge, deployment, production data access or protected repository change is authorised.
 
@@ -500,10 +522,15 @@ Only after all applicable gates, production threat model, operational ownership,
 ### Australian privacy and online safety
 - [Privacy Act 1988 — current compilation](https://www.legislation.gov.au/Latest/C2021C00024)
 - [OAIC — Australian Privacy Principles Guidelines](https://www.oaic.gov.au/privacy/australian-privacy-principles/australian-privacy-principles-guidelines)
-- [OAIC — Children’s Online Privacy Code](https://www.oaic.gov.au/privacy/privacy-registers/privacy-codes/childrens-online-privacy-code)
-- [Online Safety Act 2021 — current text](https://www.legislation.gov.au/C2021A00076/latest)
+- [OAIC — Children’s Online Privacy Code and registration milestones](https://www.oaic.gov.au/privacy/privacy-registers/privacy-codes/childrens-online-privacy-code)
+- [OAIC — Privacy (Children’s Online Privacy) Code 2026: what we changed and why (4 December 2026)](https://www.oaic.gov.au/privacy/privacy-for-kids/privacy-childrens-online-privacy-code-2026)
+- [Online Safety Amendment (Digital Duty of Care) Act 2026 (No. 117), assented 2 December 2026](https://www.legislation.gov.au/C2026A00117/asmade)
+- [Online Safety Act 2021 — current consolidated text](https://www.legislation.gov.au/C2021A00076/latest)
+- [Australian Government — social media minimum age scope and education/health exclusions](https://www.infrastructure.gov.au/media-communications/internet/online-safety/social-media-minimum-age)
 - [eSafety — Safety by Design](https://www.esafety.gov.au/industry/safety-by-design)
 - [eSafety — social media age restrictions](https://www.esafety.gov.au/about-us/industry-regulation/social-media-age-restrictions)
+- [Supabase Changelog — Data API table exposure change (enforced 30 October 2026)](https://supabase.com/changelog?types=breaking-change)
+- [Supabase — securing the Data API](https://supabase.com/docs/guides/api/securing-your-api)
 
 ### Analytics
 - [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1)
