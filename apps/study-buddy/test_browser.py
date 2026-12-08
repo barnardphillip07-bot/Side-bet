@@ -381,6 +381,40 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertEqual(unnamed, [], "Visible controls without accessible names: " + str(unnamed))
         self.assertEqual(self.page.locator("h1").count(), 1)
 
+    def test_accessibility_palette_contrast_meets_text_and_focus_thresholds(self):
+        ratios = self.page.evaluate("""() => {
+          const rgb = value => value.match(/[\\d.]+/g).slice(0, 3).map(Number);
+          const linear = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+          const luminance = value => { const [r, g, b] = rgb(value).map(linear); return 0.2126*r + 0.7152*g + 0.0722*b; };
+          const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+          const body = getComputedStyle(document.body);
+          const tag = getComputedStyle(document.querySelector('.tag'));
+          const button = getComputedStyle(document.querySelector('button:not(:disabled)'));
+          const disabled = getComputedStyle(document.querySelector('.subject-card button:disabled'));
+          const skip = getComputedStyle(document.querySelector('.skip-link'));
+          return {
+            bodyText: ratio(body.color, body.backgroundColor),
+            tagText: ratio(tag.color, tag.backgroundColor),
+            buttonText: ratio(button.color, button.backgroundColor),
+            disabledButtonText: ratio(disabled.color, disabled.backgroundColor),
+            focusBorder: ratio(skip.borderTopColor, skip.backgroundColor)
+          };
+        }""")
+        self.assertGreaterEqual(ratios["bodyText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["tagText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["buttonText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["disabledButtonText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["focusBorder"], 3.0, ratios)
+
+    def test_reduced_motion_and_forced_colours_preferences_are_applied(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        duration = self.page.locator(".progress span").evaluate("el => getComputedStyle(el).transitionDuration")
+        self.assertLess(float(duration.replace("s", "")), 0.001)
+        self.page.emulate_media(forced_colors="active")
+        self.assertTrue(self.page.evaluate("matchMedia('(forced-colors: active)').matches"))
+        border_style = self.page.locator(".tag").evaluate("el => getComputedStyle(el).borderTopStyle")
+        self.assertEqual(border_style, "solid")
+
     def test_focus_indicator_is_visible_and_high_contrast_mode_has_fallback(self):
         self.page.keyboard.press("Tab")
         style = self.page.locator(":focus").evaluate("el => getComputedStyle(el)")
