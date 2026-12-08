@@ -7,7 +7,7 @@ on:
       - ".github/workflows/sw-zpe-01-native-spice.yml"
   push:
     branches:
-      - "sw-zpe-01/native-spice-qualification-001"
+      - "sw-zpe-01/native-spice-qualification-001-mainline"
     paths:
       - "engineering/sw-zpe-01/spice/**"
       - ".github/workflows/sw-zpe-01-native-spice.yml"
