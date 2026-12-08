@@ -595,7 +595,8 @@ const ALGEBRA_DERIVATION_STAGES = [
 function renderDerivationStage() {
   const stage = ALGEBRA_DERIVATION_STAGES[state.derivationStage];
   if (!stage) return;
-  $("derivation-stage-label").textContent = stage.label + " · " + (state.derivationStage + 1) + " of " + ALGEBRA_DERIVATION_STAGES.length;
+  const previouslyVerified = state.derivationCompletedStages?.[state.derivationStage] === true;
+  $("derivation-stage-label").textContent = stage.label + " · " + (state.derivationStage + 1) + " of " + ALGEBRA_DERIVATION_STAGES.length + (previouslyVerified ? " · previously verified" : "");
   $("derivation-initial").value = stage.equation;
   $("derivation-expected").value = stage.expected;
   for (const id of ["derivation-op-1", "derivation-operand-1", "derivation-equation-1",
