@@ -78,9 +78,21 @@ Run on the exact candidate commit:
 2. A maintained accessibility scanner (for example axe-core) in a separate CI step after dependency provenance, licence and version are reviewed; do not load an unpinned CDN script in CI.
 3. Contrast checks against rendered computed colours, including normal, hover, focus, disabled and error states.
 4. Reflow at 320 CSS px, text spacing override and layout at 200% text resize.
-5. Repeat checks on every dynamic state and after local recovery.
+5. Verify reduced-motion and forced-colors media preferences are applied.
+6. Repeat checks on every dynamic state and after local recovery.
 
 Automated results are a screening layer. A zero-violation scan does not establish full WCAG conformance.
+
+## 5A. Initial CSS palette contrast screen
+
+A preliminary contrast calculation against the current authored CSS token pairs gives:
+- Body text `#172538` on page background `#f4f7fb`: **14.39:1**.
+- Tag text `#2457a6` on pale tag background `#eaf1fb`: **6.18:1**.
+- White button text on primary blue `#2457a6`: **7.03:1**.
+- Disabled-button text `#536174` on `#e8edf3`: **5.36:1**.
+- Skip-link border/focus colour `#0b3d91` on white: **10.04:1**.
+
+Browser tests now calculate these rendered CSS pairs and check the WCAG text/focus thresholds. These are selected-state checks only. They do not cover every text/background combination, gradients, hover/active/error states, user overrides, images, chart graphics or all focus contexts; a full rendered-state audit remains open.
 
 ## 6. Manual assistive-technology matrix — NOT RUN
 
