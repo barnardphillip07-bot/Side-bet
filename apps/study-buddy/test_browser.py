@@ -350,6 +350,39 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#topic").input_value(), "algebra")
         self.assertTrue(self.page.locator("#lesson-panel").is_visible())
 
+    def test_skip_link_is_first_keyboard_target_and_moves_focus_to_main(self):
+        self.page.keyboard.press("Tab")
+        skip = self.page.get_by_role("link", name="Skip to main content")
+        self.assertTrue(skip.evaluate("el => el === document.activeElement"))
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.page.locator("main").get_attribute("id"), "main-content")
+        self.assertEqual(self.page.evaluate("document.activeElement.id"), "main-content")
+        self.assertTrue(self.page.locator("main").evaluate("el => el.matches(':focus')"))
+
+    def test_visible_interactive_controls_have_accessible_names(self):
+        unnamed = self.page.evaluate("""() => {
+          const visible = el => !!(el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden';
+          const controls = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=link]')].filter(visible);
+          return controls.filter(el => {
+            const labelledBy = el.getAttribute('aria-labelledby');
+            const labelledByText = labelledBy ? labelledBy.split(/\\s+/).map(id => document.getElementById(id)?.innerText || '').join(' ').trim() : '';
+            const labelText = el.labels ? [...el.labels].map(label => label.innerText).join(' ').trim() : '';
+            const name = el.getAttribute('aria-label') || labelledByText || labelText || el.getAttribute('title') || (el.matches('button,a,[role=button],[role=link]') ? el.innerText.trim() : '');
+            return !name;
+          }).map(el => el.outerHTML.slice(0, 240));
+        }""")
+        self.assertEqual(unnamed, [], "Visible controls without accessible names: " + str(unnamed))
+        self.assertEqual(self.page.locator("h1").count(), 1)
+
+    def test_focus_indicator_is_visible_and_high_contrast_mode_has_fallback(self):
+        self.page.keyboard.press("Tab")
+        style = self.page.locator(":focus").evaluate("el => getComputedStyle(el)")
+        self.assertEqual(style["outlineStyle"], "solid")
+        self.assertGreaterEqual(float(style["outlineWidth"].replace("px", "")), 3)
+        css = self.page.locator("style").first.inner_text()
+        self.assertIn("@media(forced-colors:active)", css)
+        self.assertIn("prefers-reduced-motion:reduce", css)
+
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
         self.assertEqual(self.page.locator("header").count(), 1)
