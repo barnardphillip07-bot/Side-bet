@@ -67,3 +67,19 @@ A second step records a review event against a captured resource without modifyi
 ## Verification status for the review increment
 
 Source files were committed and fetched back from the prototype branch. This confirms the source is present in GitHub, not that it executes correctly. Browser interaction, JavaScript runtime/syntax, keyboard-only, screen-reader, responsive visual, schema-validator, security, and independent-review tests remain **NOT_RUN**. The review-event model has not been approved as a canonical schema.
+
+## Claim-to-evidence assessment (incremental)
+
+The local source-review form now supports multiple structured claim/evidence items per review event. For each item the reviewer records:
+
+- One precise claim being assessed.
+- A manual source locator (page, section, table, figure, dataset row, code location or equivalent).
+- Evidence type (text passage, table, figure/chart, dataset, code, method or other).
+- A short excerpt or data/result description.
+- Relationship to the claim: supports, partially supports, contradicts, context only, or not assessed/unclear.
+
+Items can be staged, reviewed in the form, removed before submission, and then included in the separate review-event JSON. The overall review rationale, outcome, open issues, reviewer self-attestation and timestamp remain attached to that event. Claim/evidence entries are copied into the event; the original PR #24 resource remains unchanged and `UNREVIEWED`.
+
+**Evidence boundary:** locators and excerpts are entered manually by the reviewer. The POC does not open or fetch the source, authenticate the quotation, validate data, execute code, reproduce results, infer whether a claim is true, or assess statistical validity. The relationship field records a human-entered assessment, not a verified finding. No automated scoring or C5PO sign-off is represented.
+
+The claim/evidence event structure remains a proposed local prototype format, not an approved canonical schema. It is session-only, non-persistent and not an audit-grade record.
