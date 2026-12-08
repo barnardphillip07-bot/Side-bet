@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dingoos:pds:approval-event:v1",
+  "title": "approval-event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "approval_id",
+    "request_id",
+    "actor_id",
+    "actor_role",
+    "scope",
+    "decision",
+    "authority_basis",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "approval_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "actor_role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "scope": {
+      "enum": [
+        "PROTOTYPE",
+        "CUSTOMER_ACCEPTANCE",
+        "PILOT",
+        "PRODUCTION_RELEASE",
+        "EXTERNAL_PUBLICATION",
+        "DATA_ACCESS"
+      ]
+    },
+    "decision": {
+      "enum": [
+        "APPROVED",
+        "REJECTED",
+        "REVOKED"
+      ]
+    },
+    "authority_basis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

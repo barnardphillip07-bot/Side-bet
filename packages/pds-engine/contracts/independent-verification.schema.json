@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dingoos:pds:independent-verification:v1",
+  "title": "independent-verification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "verification_id",
+    "request_id",
+    "artifact_revision",
+    "verifier_id",
+    "verifier_authenticated",
+    "competence_evidence_ref",
+    "conflict_check",
+    "independent_of_author",
+    "replay_result",
+    "evidence_ref",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "verification_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "artifact_revision": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "verifier_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "verifier_authenticated": {
+      "const": true
+    },
+    "competence_evidence_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "conflict_check": {
+      "enum": [
+        "CLEAR",
+        "CONFLICT",
+        "NOT_ASSESSED"
+      ]
+    },
+    "independent_of_author": {
+      "const": true
+    },
+    "replay_result": {
+      "enum": [
+        "PASSED",
+        "FAILED",
+        "INCONCLUSIVE",
+        "NOT_PERFORMED"
+      ]
+    },
+    "evidence_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "decision": {
+      "enum": [
+        "VERIFIED",
+        "NOT_VERIFIED",
+        "INCONCLUSIVE"
+      ]
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dingoos:pds:workflow-event:v1",
+  "title": "workflow-event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "event_id",
+    "request_id",
+    "from_stage",
+    "to_stage",
+    "stage_id",
+    "actor_id",
+    "recorded_at",
+    "analytics_status",
+    "evidence"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "from_stage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 13
+    },
+    "to_stage": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14
+    },
+    "stage_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "analytics_status": {
+      "enum": [
+        "NOT_REQUESTED",
+        "NOT_AVAILABLE",
+        "AUTHORISED_AGGREGATE"
+      ]
+    },
+    "evidence": {
+      "type": "object"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dingoos:pds:reproduction-attempt:v1",
+  "title": "reproduction-attempt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "attempt_id",
+    "request_id",
+    "resource_id",
+    "protocol_revision",
+    "experimenter_id",
+    "execution_status",
+    "recorded_at",
+    "verification_status"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "attempt_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "resource_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "protocol_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "experimenter_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "execution_status": {
+      "enum": [
+        "NOT_EXECUTED",
+        "EXECUTED"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification_status": {
+      "const": "NOT_VERIFIED"
+    },
+    "reported_outcome": {
+      "enum": [
+        "SELF_REPORTED_PASS",
+        "SELF_REPORTED_FAIL",
+        "SELF_REPORTED_INCONCLUSIVE",
+        "NOT_REPORTED"
+      ]
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "output_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "raw_artifact_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "deviations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "uncertainty": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  }
+}
