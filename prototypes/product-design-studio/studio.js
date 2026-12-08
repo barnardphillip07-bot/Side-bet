@@ -200,6 +200,7 @@
         });
       }
       refreshReviewSources();
+      refreshReproSources();
     };
 
     evidenceForm.addEventListener("submit", (event) => {
@@ -274,6 +275,7 @@
       stagedClaimEvidence = [];
       renderClaimEvidence();
       renderReviews();
+      refreshReproSources();
       reviewStatus.textContent = entry.review_event_id + " recorded locally. The source resource remains UNREVIEWED; no schema status was promoted.";
       const keepSource = resourceId;
       reviewForm.reset();
@@ -286,8 +288,202 @@
       reviewOutput.select();
       reviewStatus.textContent = "Review-event JSON prepared. This proposed event model is separate from PR #24; copy manually.";
     });
+    const reproRuns = [];
+    const verificationRequests = [];
+    const reproForm = document.getElementById("repro-form");
+    const reproResource = document.getElementById("repro-resource");
+    const reproReview = document.getElementById("repro-review");
+    const reproStatus = document.getElementById("repro-status");
+    const reproList = document.getElementById("repro-list");
+    const reproOutput = document.getElementById("repro-json");
+    const exportRepro = document.getElementById("export-repro");
+    const verificationForm = document.getElementById("verification-form");
+    const verificationRun = document.getElementById("verification-run");
+    const verificationStatus = document.getElementById("verification-status");
+    const verificationList = document.getElementById("verification-list");
+    const verificationOutput = document.getElementById("verification-json");
+    const exportVerification = document.getElementById("export-verification");
+
+    const refreshReproSources = () => {
+      const selected = reproResource.value;
+      reproResource.replaceChildren();
+      if (!evidence.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Capture a source first";
+        reproResource.append(option);
+      } else {
+        evidence.forEach((record) => {
+          const option = document.createElement("option");
+          option.value = record.resource_id;
+          option.textContent = record.resource_id + " · " + record.title;
+          reproResource.append(option);
+        });
+      }
+      reproResource.disabled = evidence.length === 0;
+      if (evidence.some((record) => record.resource_id === selected)) reproResource.value = selected;
+      reproReview.replaceChildren();
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = "No review event selected";
+      reproReview.append(none);
+      reviewEvents.forEach((entry) => {
+        const option = document.createElement("option");
+        option.value = entry.review_event_id;
+        option.textContent = entry.review_event_id + " · " + entry.resource_id;
+        reproReview.append(option);
+      });
+    };
+
+    const renderRepro = () => {
+      reproOutput.value = JSON.stringify(reproRuns, null, 2);
+      exportRepro.disabled = reproRuns.length === 0;
+      reproList.replaceChildren();
+      if (!reproRuns.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-evidence";
+        empty.textContent = "No run reports recorded.";
+        reproList.append(empty);
+      } else {
+        reproRuns.forEach((run) => {
+          const article = document.createElement("article");
+          article.className = "review-event";
+          const heading = document.createElement("h5");
+          heading.textContent = run.run_record_id + " · " + run.reported_outcome;
+          const detail = document.createElement("p");
+          detail.textContent = run.resource_id + " · " + run.revision + " · " + run.recorded_at;
+          const command = document.createElement("p");
+          command.textContent = "Command: " + run.command;
+          const expected = document.createElement("p");
+          expected.textContent = "Expected: " + run.expected_result;
+          const observed = document.createElement("p");
+          observed.textContent = "Observed: " + run.observed_result;
+          article.append(heading, detail, command, expected, observed);
+          reproList.append(article);
+        });
+      }
+      verificationRun.replaceChildren();
+      if (!reproRuns.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Record a run report first";
+        verificationRun.append(option);
+      } else {
+        reproRuns.forEach((run) => {
+          const option = document.createElement("option");
+          option.value = run.run_record_id;
+          option.textContent = run.run_record_id + " · " + run.reported_outcome;
+          verificationRun.append(option);
+        });
+      }
+      verificationRun.disabled = reproRuns.length === 0;
+    };
+
+    const renderVerification = () => {
+      verificationOutput.value = JSON.stringify(verificationRequests, null, 2);
+      exportVerification.disabled = verificationRequests.length === 0;
+      verificationList.replaceChildren();
+      if (!verificationRequests.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-evidence";
+        empty.textContent = "No verification requests prepared.";
+        verificationList.append(empty);
+      } else {
+        verificationRequests.forEach((request) => {
+          const article = document.createElement("article");
+          article.className = "review-event";
+          const heading = document.createElement("h5");
+          heading.textContent = request.request_id + " · " + request.status;
+          const detail = document.createElement("p");
+          detail.textContent = "Run: " + request.run_record_id + " · Requested reviewer: " + request.requested_reviewer;
+          const scope = document.createElement("p");
+          scope.textContent = "Scope: " + request.scope;
+          article.append(heading, detail, scope);
+          verificationList.append(article);
+        });
+      }
+    };
+
+    reproForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      let artifactUrl;
+      try { artifactUrl = new URL(get("repro-artifact")); } catch { reproStatus.textContent = "Enter a valid absolute artifact/package URL."; return; }
+      if (!["http:", "https:"].includes(artifactUrl.protocol)) {
+        reproStatus.textContent = "Only HTTP or HTTPS artifact locations are accepted.";
+        return;
+      }
+      const resourceId = reproResource.value;
+      if (!resourceId) { reproStatus.textContent = "Capture and select a research resource first."; return; }
+      const run = {
+        run_record_id: "DGO-RUN-STUDIO-" + String(reproRuns.length + 1).padStart(3, "0"),
+        resource_id: resourceId,
+        related_review_event_id: reproReview.value || null,
+        artifact_location: artifactUrl.href,
+        revision: get("repro-revision"),
+        environment: get("repro-environment"),
+        command: get("repro-command"),
+        input_hashes: get("repro-input-hash") || null,
+        random_seed_or_nondeterminism: get("repro-seed") || null,
+        expected_result: get("repro-expected"),
+        observed_result: get("repro-actual"),
+        output_hash_or_identifier: get("repro-output-hash") || null,
+        log_or_output_location: get("repro-log") || null,
+        limitations: get("repro-limitations") || null,
+        reported_outcome: get("repro-outcome"),
+        execution_attestation: "SELF_REPORTED_NOT_INDEPENDENTLY_CONFIRMED",
+        recorded_at: new Date().toISOString(),
+        record_scope: "LOCAL_PROTOTYPE_REPRODUCIBILITY_REPORT"
+      };
+      reproRuns.push(run);
+      renderRepro();
+      reproStatus.textContent = run.run_record_id + " recorded locally. Execution is self-reported and has not been independently reproduced.";
+      reproForm.reset();
+      reproResource.value = resourceId;
+    });
+
+    exportRepro.addEventListener("click", () => {
+      reproOutput.focus();
+      reproOutput.select();
+      reproStatus.textContent = "Run-record JSON prepared for manual copying. No data has been transmitted.";
+    });
+
+    verificationForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const runId = verificationRun.value;
+      if (!runId) { verificationStatus.textContent = "Record and select a reproducibility run first."; return; }
+      const request = {
+        request_id: "DGO-VERIFY-REQUEST-" + String(verificationRequests.length + 1).padStart(3, "0"),
+        run_record_id: runId,
+        requested_reviewer: get("verification-reviewer"),
+        scope: get("verification-scope"),
+        predefined_acceptance_criteria: get("verification-criteria"),
+        package_and_environment_access: get("verification-access"),
+        independence_and_conflict_requirements: get("verification-conflicts"),
+        status: "REQUESTED_NOT_PERFORMED",
+        identity_assurance: "REQUESTED_REVIEWER_NOT_AUTHENTICATED",
+        c5po_status: "NOT_PERFORMED",
+        release_authority: false,
+        created_at: new Date().toISOString(),
+        record_scope: "LOCAL_PROTOTYPE_VERIFICATION_REQUEST_ONLY"
+      };
+      verificationRequests.push(request);
+      renderVerification();
+      verificationStatus.textContent = request.request_id + " prepared. C5PO verification remains NOT PERFORMED.";
+      verificationForm.reset();
+      verificationRun.value = runId;
+    });
+
+    exportVerification.addEventListener("click", () => {
+      verificationOutput.focus();
+      verificationOutput.select();
+      verificationStatus.textContent = "Verification request JSON prepared. This is a hand-off request, not a verification result.";
+    });
+
     renderEvidence();
     renderClaimEvidence();
     renderReviews();
+    refreshReproSources();
+    renderRepro();
+    renderVerification();
   }
 })();
