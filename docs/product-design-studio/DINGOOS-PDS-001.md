@@ -44,6 +44,18 @@ Use a provider-neutral research adapter with primary-source retrieval, citation 
 ### Optional connectors
 Supermetrics can be an optional authorised read connector for GA4 and other business sources, not a mandatory platform dependency. Customer connection is separate from DingoOS product approval.
 
+
+### GA4 implementation notes (official Google documentation)
+
+- Use the GA4 Data API v1 `properties.runReport` method for bounded reports; explicitly declare the property ID, date range, dimensions and metrics. Prefer the read-only OAuth scope `https://www.googleapis.com/auth/analytics.readonly`.
+- Request property quota information where supported and handle quota exhaustion, 403/429 responses, pagination and report incompatibilities without retry storms.
+- Google prohibits sending personally identifiable information to Analytics. The Studio must not use GA4 as a customer-identity source or pass PII into Analytics.
+- Official references:
+  - [Data API overview](https://developers.google.com/analytics/devguides/reporting/data/v1)
+  - [runReport reference and OAuth scopes](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport)
+  - [Data API quotas](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas)
+  - [Google Analytics safeguarding data / PII prohibition](https://support.google.com/analytics/answer/6004245)
+
 ## 5. Standard customer design package
 
 - customer brief, explicit scope and permission record;
