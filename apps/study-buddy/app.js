@@ -608,7 +608,7 @@ function renderDerivationStage() {
   const canContinue = previouslyVerified && state.derivationStage < ALGEBRA_DERIVATION_STAGES.length - 1;
   $("derivation-transfer-button").hidden = !canContinue;
   if (canContinue) $("derivation-transfer-button").textContent = "Continue to next equation";
-  $("reflection-panel").hidden = false;
+  $("reflection-panel").hidden = true;
 }
 
 function startAlgebraDerivationJourney() {
