@@ -108,3 +108,21 @@ The record design follows reproducibility guidance to retain code/data identity,
 - JavaScript syntax parse is checked with V8 only; no browser DOM execution is implied.
 - Browser interaction, independent execution, artifact-hash comparison, keyboard/screen-reader, responsive visual, security and formal JSON Schema checks remain **NOT_RUN** until performed in an appropriate environment.
 - PR #24 Research Resource schema remains unchanged. Reproducibility and verification-request objects are separate proposed prototype event models.
+
+
+## Reproducibility and independent-verification workflow (incremental)
+
+The prototype adds two separate session-only event types:
+
+- Reproduction attempt, linked to one captured resource and its source-review event. It records the self-attested experimenter, protocol revision, execution environment, exact procedure/command, input and output hashes, expected criterion, observed result, PR #24 reproduction-status enum, raw artifact references, uncertainty, deviations and limitations.
+- Independent verifier assessment, linked to the same resource, review and reproduction attempt. It requires a verifier identifier different from the self-attested source reviewer and experimenter, and records verifier role, challenge method, assessment, rationale and unresolved issues.
+
+Identifier comparison is only a local consistency check. It does not authenticate identities, prove organisational independence, detect conflicts of interest or establish reviewer competence. Hashes and artifact references are manually entered and are not computed, fetched or checked. The prototype does not execute code or laboratory procedures, preserve raw artifacts, compare numerical outputs, validate uncertainty budgets or establish reproducibility.
+
+Both event types use separate proposed JSON structures. They do not change the PR #24 Research Resource schema or update the resource reproduction_status or review_status. They do not invoke C5PO, certify scientific truth or approve a product/release. Records remain in browser memory and disappear on reload.
+
+## Verification status — reproducibility / verifier increment
+
+- Exact PR #24 head-branch schema retrieved and its enums and required fields inspected; no schema changes made.
+- Existing Studio HTML, CSS and JavaScript fetched from the PR #86 branch before editing.
+- Browser execution, DOM interaction, runtime, keyboard/screen-reader, responsive visual, security, event-model validation and independent review remain NOT_RUN.
