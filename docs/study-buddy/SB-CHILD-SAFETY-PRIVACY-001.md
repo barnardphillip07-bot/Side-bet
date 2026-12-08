@@ -1,0 +1,176 @@
+# Study Buddy Child Safety, Privacy and Safeguarding Assurance
+
+**Document ID:** SB-CHILD-SAFETY-PRIVACY-001  
+**Revision:** 0.1  
+**Status:** PRELIMINARY PRODUCT RISK ASSESSMENT — NOT LEGAL ADVICE; NOT AN INDEPENDENT SAFEGUARDING REVIEW  
+**Candidate:** PR #89, branch `study-buddy/multi-subject-ia-001`  
+**Product scope:** Universal learner-centred platform, including school-age learners  
+**Release state:** HOLD for child-facing deployment or learner-data pilot
+
+## 1. Executive disposition
+
+Treat Study Buddy as a service likely to be accessed by children for design and privacy assurance unless a documented, evidence-based scope assessment establishes otherwise. The school-age pathway is explicit product intent; the UI context selector is not age assurance and must not be used to infer a learner's age.
+
+No child-facing public launch, school deployment, production learner-data pilot, new analytics, new contact feature or cloud progress persistence is authorised by this document.
+
+The immediate design direction is privacy-first and child-safe by default, with universal protections preferred where they avoid unnecessary age collection. Any future age-assurance method requires a separate necessity, proportionality and privacy assessment.
+
+## 2. Australian regulatory research snapshot — 8 December 2026
+
+### 2.1 Privacy Act and Children’s Online Privacy Code
+
+The Privacy Act 1988 (Cth), including section 26GC inserted by the Privacy and Other Legislation Amendment Act 2024, requires the OAIC to develop and register the Children’s Online Privacy Code by 10 December 2026.
+
+The OAIC Privacy Commissioner’s 4 December 2026 update says registration is expected on 10 December 2026 and announces a 12-month implementation period. Therefore, as at this document's date, do not represent the final instrument as already registered or its commencement date as established. Verify the registered instrument, commencement clause, scope guidance and implementation roadmap after publication.
+
+Official sources:
+- OAIC Commissioner update, 4 December 2026: https://www.oaic.gov.au/news/blog/counting-down-to-the-childrens-code-what-we-heard%2C-and-what-changed
+- OAIC final-Code explainer, 4 December 2026: https://www.oaic.gov.au/privacy/privacy-for-kids/privacy-childrens-online-privacy-code-2026
+- Privacy Act 1988, section 26GC: https://www.legislation.gov.au/C2004A03712/latest/text
+- OAIC Children’s Online Privacy Code page: https://www.oaic.gov.au/privacy/privacy-registers/privacy-codes/childrens-online-privacy-code
+
+The OAIC's final-Code explainer states, among other changes:
+- children's personal information must be handled consistently with the child's best interests as a primary consideration;
+- the final Code retains parental/carer permission for specified higher-risk handling and child-friendly transparency where applicable;
+- the draft's proposed two-step child-assent-then-parent-consent process was removed;
+- services likely to be accessed by children must determine whether users are children or apply the Code's protections to everyone; anonymity and pseudonymity are specifically recognised.
+
+Do not implement requirements from the exposure draft as if they survived into the final instrument. Confirm exact operative clauses and exemptions against the registered instrument and OAIC guidance.
+
+### 2.2 eSafety Basic Online Safety Expectations
+
+The eSafety Commissioner's February 2026 regulatory guidance identifies reasonable steps that can include:
+- proactive minimisation of unlawful or harmful material and activity;
+- making the best interests of the child a primary consideration for services likely to be accessed by children;
+- robust default privacy and safety settings for children's services;
+- risk and impact assessments throughout design, development, deployment and post-deployment;
+- controls that give end-users choice and autonomy;
+- complaint/reporting processes, trained staff, and safety systems proportionate to the service.
+
+The risk assessment should examine **content, contact and conduct** harms, including the effects on younger users and affected communities. Applicability and any entity-specific obligations require competent legal review.
+
+Official sources:
+- eSafety Basic Online Safety Expectations: https://www.esafety.gov.au/industry/basic-online-safety-expectations
+- eSafety Regulatory Guidance, February 2026: https://www.esafety.gov.au/sites/default/files/2026-02/Basic-Online-Safety-Expectations-regulatory-guidance-February-2026.pdf
+
+### 2.3 Accessibility and human rights
+
+The Australian Human Rights Commission recommends WCAG 2.2 Level AA as a minimum accessibility target. Child safety and accessibility must be assessed together; safety controls must not block assistive technology or exclude learners with disability.
+
+See `SB-ACCESSIBILITY-ASSURANCE-001`.
+
+## 3. Live product and data-flow inventory — retrieved, not inferred
+
+The following inventory was checked against Side-bet PR #89 source and the connected Supabase project on 8 December 2026.
+
+| Feature / flow | Observed behaviour | Data boundary / unresolved risk |
+|---|---|---|
+| Learner context selector | School / University / Adult-lifelong; page-session JavaScript state | Not age verification; no profile or identity field is created by this selector |
+| Four authored lessons | Deterministic lesson content and answer checking | No live AI tutor or open chat is claimed |
+| Published-knowledge search | Requires active CommonGround session and active participant profile with recorded consent version; calls `cg_encyclopaedia_search_snowflake` RPC | Search text is transmitted to the Supabase service. Retention/logging and child-specific notice have not been independently assessed |
+| Local checkpoint | Optional, off by default; browser localStorage | Stores bounded lesson/session metadata and outcome flags, not typed free text or entered answer text. Data remains accessible to anyone with access to that browser profile until cleared; no expiry/TTL is established |
+| Local recovery consent | Separate localStorage preference key | Disabling removes the local checkpoint and preference |
+| Optional reflection | Text stays in the current page; is cleared at finish; excluded from local checkpoint/export and not sent to CommonGround | Browser/session memory only; do not enter sensitive personal disclosures |
+| JSON export | Explicit approval required; bounded lesson identifier, level and answer outcomes | File is downloaded to the user's device; user controls the file thereafter |
+| Cloud progress save | UI button is disabled and explicitly says not configured | No `cg_study_buddy_sessions` table exists in the inspected public schema; no cloud save write was attempted |
+| Human mentor request | Button is disabled and explicitly says no assigned mentor or request workflow exists | No operational human escalation is available in this POC |
+| Analytics | No GA4 query or analytics instrumentation was used in this assurance pass | Supermetrics GA4 source is NOT_AUTHENTICATED; no analytics data was accessed |
+
+### Supabase read-only checkpoint
+
+Connected project: `commonground-app-poc`, region `ap-southeast-2`, PostgreSQL 17, status `ACTIVE_HEALTHY`.
+
+- 12 public tables were enumerated read-only.
+- No Study Buddy session, learner, lesson-progress or checkpoint table was present.
+- Existing `cg_safety_reports`, `cg_moderation_actions` and `cg_safety_appeals` tables have RLS enabled; each reported zero rows.
+- 27 migrations were listed; no migration was applied.
+- Supabase security, performance and health check categories reported complete, with no warning-or-higher findings returned by the requested check.
+- No learner records, private row contents or production user data were queried.
+
+This is a point-in-time configuration inventory, not a full security assessment or proof of correct RLS policies.
+
+## 4. Initial risk register
+
+| ID | Risk | Current exposure | Required control / release condition |
+|---|---|---|---|
+| CS-01 | Child personal information is collected or processed without a child-centred purpose and best-interests assessment | Authenticated CommonGround account/profile and search query exist; no Study Buddy cloud progress table | Complete Privacy Impact Assessment and final-Code applicability review; minimise data; document purposes, access, retention, deletion and child-friendly notices |
+| CS-02 | Age is inferred from a UI selector or excessive age assurance is introduced | Selector has School/University/Adult options | Keep selector as a presentation preference only; assess universal child protections before any age assurance; never infer age from learning level, language, behaviour or topic |
+| CS-03 | Local checkpoint is exposed on a shared device/browser profile | Optional localStorage checkpoint; off by default | Explain shared-profile exposure before opt-in; test clear/disable; assess expiry and browser-profile threat; do not store free text or sensitive information |
+| CS-04 | Search query contains sensitive personal information | Query is sent to an authenticated Supabase RPC | Add child-friendly instruction not to enter personal details; minimise query retention; assess service logs, backups, telemetry and processor access |
+| CS-05 | Published content is wrong, harmful, age-inappropriate or lacks provenance | Search returns published CommonGround projection | Define content curation, source provenance, suitability review, correction/takedown and a visible report route before child-facing use |
+| CS-06 | Adult-to-child contact or grooming risk | No messaging or mentor workflow in current POC | Keep contact features absent; future messaging/mentor features require identity/role assurance, restricted contact, moderation, report/block, trained response and abuse-case testing before implementation |
+| CS-07 | Harmful conduct, harassment or peer abuse is not detected or reported | No public learner posting/community function in current Study Buddy POC | Do not introduce public UGC or peer interaction without reporting, moderation, appeals and staffed escalation; verify CommonGround safety workflows independently before relying on them |
+| CS-08 | Learner discloses abuse, self-harm or imminent danger and believes a human is monitoring | Reflection is ephemeral; no live support workflow; mentor control is disabled | State limits plainly; do not claim monitoring or emergency response; any future free-text AI interface needs a reviewed disclosure protocol, trained human owner and tested escalation |
+| CS-09 | AI authority/dependency is overstated | POC is deterministic and explicitly disclaims live AI tutor | Preserve transparent capability statements; no sentience/emotion claims, manipulative engagement optimisation or false human support |
+| CS-10 | Analytics or advertising profiling is introduced without child-centred necessity/permission | GA4 connector not authenticated; no analytics query in this pass | Keep analytics disabled until a purpose-specific approval, PIA, minimisation and child-law assessment; no behavioural advertising or profiling by default |
+| CS-11 | Safeguarding controls are inaccessible | Accessibility assurance is incomplete | Complete WCAG 2.2 AA assessment with keyboard, screen-reader, zoom, switch and mobile AT testing |
+| CS-12 | Safety features exist in database but are not operationally staffed | CommonGround safety tables exist with RLS; current rows are zero; Study Buddy report/escalation workflow not verified | Verify end-to-end intake, triage, trained staffing, response time, appeal, incident handling and child-sensitive outcomes before relying on them |
+
+## 5. Current safe product boundary
+
+Until all gates below pass:
+- keep Study Buddy's four existing authored lessons and published-knowledge search as the only current instructional capabilities;
+- keep local recovery optional and off by default;
+- keep reflection ephemeral;
+- keep cloud save, mentor request and unimplemented pathways visibly disabled;
+- do not add learner chat, public profiles, peer messaging, social sharing, targeted ads, behavioural profiling, geolocation or voice recording;
+- do not connect GA4 or other analytics sources;
+- do not collect dates of birth or identity documents merely to choose an instructional style;
+- use synthetic test accounts and data only for new assurance tests;
+- do not represent the current POC as legally compliant, child-safe certified or ready for school deployment.
+
+## 6. Required design and operational controls before a child-facing pilot
+
+### Governance and law
+- Obtain a written legal applicability assessment for the operator, service category, likely-child access, Privacy Act status, Code scope/exemptions and commencement.
+- Reconcile the registered Code and OAIC guidance immediately after 10 December 2026; update this document with exact section references and implementation deadlines.
+- Conduct a Privacy Impact Assessment and child-rights / best-interests impact assessment.
+- Name accountable privacy, safeguarding, security and accessibility owners.
+
+### Product and privacy
+- Maintain a data inventory and purpose register for every field, event, query, local-storage key, export and processor.
+- Provide age-appropriate privacy explanations; default to minimum necessary data and no optional tracking.
+- Define retention/deletion, correction, access, export, withdrawal, account closure and device-clear journeys.
+- Explain local-device exposure before enabling recovery.
+- Establish processor/subprocessor, hosting-region, log retention, access and incident arrangements.
+- Do not reuse learner data for advertising, model training or unrelated product optimisation without a separate lawful basis and approval.
+
+### Content, contact and conduct
+- Review age suitability, accuracy, provenance, bias and harmful content in all published material.
+- Establish child-appropriate reporting, blocking and complaint pathways if any user-generated or interpersonal feature is introduced.
+- Keep adult-to-child direct contact unavailable by default; any future mentor contact must be permission-controlled, auditable and staffed.
+- Create a safeguarding disclosure and escalation protocol with trained human ownership; do not imply a real-time response where none exists.
+- Test adversarial, harassment, impersonation, sexual exploitation, self-harm, hate and prompt-injection scenarios with synthetic fixtures and specialist oversight.
+
+### Human accountability
+- Document who receives reports, how they are triaged, response time expectations, escalation thresholds, evidence handling, appeals and incident review.
+- Provide a transparent statement of what the service can and cannot monitor.
+- No AI component self-certifies child safety or legal compliance.
+
+## 7. Acceptance gates — mandatory before pilot/release
+
+- [ ] Final Privacy (Children’s Online Privacy) Code 2026 instrument and commencement verified from the Federal Register after registration.
+- [ ] Legal applicability assessment signed by competent Australian privacy/online-safety counsel.
+- [ ] Data-flow map and Privacy Impact Assessment independently reviewed.
+- [ ] Best-interests and child-rights impact assessment completed with child-welfare expertise.
+- [ ] Content/contact/conduct risk assessment completed with eSafety Safety by Design approach.
+- [ ] Child-friendly privacy notices and purpose-specific controls reviewed with children/young people and carers using an ethical process.
+- [ ] Data minimisation, retention, access, correction, export, deletion and withdrawal tested.
+- [ ] Local-storage exposure and shared-device controls tested.
+- [ ] Security/RLS, processor, log and incident controls independently assessed.
+- [ ] Operational report, moderation, safeguarding and appeal workflow staffed and tested end-to-end.
+- [ ] Accessibility assurance gates in `SB-ACCESSIBILITY-ASSURANCE-001` passed.
+- [ ] Curriculum and language-specialist review completed for the English/LOTE pathway.
+- [ ] Human owner records approval for the specific audience, jurisdiction, feature set and data processing.
+- [ ] Release candidate replayed independently on a clean checkout.
+
+## 8. Current disposition
+
+- Product feature inventory: RETRIEVED FROM CURRENT SIDE-BET SOURCE.
+- Supabase configuration: READ-ONLY INSPECTED; no Study Buddy cloud progress table; no writes/migrations.
+- Supermetrics GA4: NOT_AUTHENTICATED; no analytics query performed.
+- Child safety risk assessment: PRELIMINARY; independent review NOT_RUN.
+- Privacy/legal applicability: NOT DETERMINED.
+- Operational safeguarding response: NOT VERIFIED.
+- Child-facing pilot or school deployment: NOT AUTHORISED.
+- Overall Study Buddy POC: NOT ACCEPTED / HOLD.
