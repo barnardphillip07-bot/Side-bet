@@ -34,8 +34,7 @@
     },
     "artifact_revision": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 160
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
     },
     "verifier_id": {
       "type": "string",
