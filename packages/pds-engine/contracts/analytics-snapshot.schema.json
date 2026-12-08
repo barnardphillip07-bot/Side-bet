@@ -20,7 +20,8 @@
     "metrics",
     "rows",
     "contains_personal_data",
-    "caveats"
+    "caveats",
+    "row_level_data"
   ],
   "properties": {
     "contract_version": {
@@ -127,7 +128,36 @@
     "rows": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension_values",
+          "metric_values",
+          "group_size",
+          "suppressed"
+        ],
+        "properties": {
+          "dimension_values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "metric_values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "group_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "suppressed": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "contains_personal_data": {
@@ -146,6 +176,9 @@
     "source_request_ref": {
       "type": "string",
       "maxLength": 200
+    },
+    "row_level_data": {
+      "const": false
     }
   }
 }
