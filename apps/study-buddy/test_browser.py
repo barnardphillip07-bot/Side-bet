@@ -133,8 +133,27 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("Step 1 of 2", self.page.locator("#step-label").inner_text())
         self.assertFalse(self.page.get_by_role("button", name="Show worked solution & continue").is_visible())
 
-    def test_restricted_derivation_checker_runs_in_browser_without_mastery_claim(self):
+    def enter_algebra_derivation(self):
+        self.start_lesson(topic="algebra")
+        self.answer("5")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.page.get_by_role("button", name="Continue to practice").click()
+        self.answer("5")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.page.get_by_role("button", name="Continue to derivation practice").click()
+
+    def complete_derivation_steps(self, first_operand="5", first_equation="3x = 15", second_operand="3", second_equation="x = 5"):
+        self.page.locator("#derivation-op-1").select_option("SUBTRACT_BOTH_SIDES")
+        self.page.locator("#derivation-operand-1").fill(first_operand)
+        self.page.locator("#derivation-equation-1").fill(first_equation)
+        self.page.locator("#derivation-op-2").select_option("DIVIDE_BOTH_SIDES")
+        self.page.locator("#derivation-operand-2").fill(second_operand)
+        self.page.locator("#derivation-equation-2").fill(second_equation)
         self.page.get_by_role("button", name="Check my derivation").click()
+
+    def test_restricted_derivation_checker_runs_in_browser_without_mastery_claim(self):
+        self.enter_algebra_derivation()
+        self.complete_derivation_steps()
         feedback = self.page.locator("#derivation-feedback").inner_text()
         self.assertIn("give x = 5", feedback)
         self.assertIn("Mastery is NOT ASSESSED", feedback)
@@ -145,10 +164,11 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("Mastery is NOT ASSESSED", feedback)
 
     def test_derivation_feedback_and_changed_equation_transfer(self):
-        self.page.get_by_role("button", name="Check my derivation").click()
+        self.enter_algebra_derivation()
+        self.complete_derivation_steps()
         self.assertIn("give x = 5", self.page.locator("#derivation-feedback").inner_text())
 
-        self.page.get_by_role("button", name="Try a changed equation").click()
+        self.page.get_by_role("button", name="Continue to next equation").click()
         self.assertIn("2x - 4 = 10", self.page.locator("#derivation-initial").input_value())
         self.assertEqual(self.page.locator("#derivation-operand-1").input_value(), "")
         self.page.get_by_role("button", name="Check my derivation").click()
@@ -166,12 +186,13 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("apply the same operation to the left and right sides", feedback)
 
         self.page.locator("#derivation-op-1").select_option("ADD_BOTH_SIDES")
+        self.page.locator("#derivation-operand-1").fill("4")
         self.page.locator("#derivation-equation-1").fill("2x = 14")
         self.page.get_by_role("button", name="Check my derivation").click()
         feedback = self.page.locator("#derivation-feedback").inner_text()
         self.assertIn("give x = 7", feedback)
-        self.assertIn("one near-transfer item only", feedback)
-        self.assertFalse(self.page.locator("#derivation-transfer-button").is_visible())
+        self.assertTrue(self.page.locator("#derivation-transfer-button").is_visible())
+        self.assertEqual(self.page.locator("#derivation-transfer-button").inner_text(), "Continue to next equation")
 
     def test_exact_rational_equation_solver_shows_steps_and_substitution(self):
         self.page.locator("#math-equation").fill("3x + 5 = 20")
