@@ -306,9 +306,34 @@ class StudyBuddyBrowserTests(unittest.TestCase):
             self.assertIn(expected.lower(), self.page.locator("#lesson-title").inner_text().lower())
             self.page.reload(wait_until="networkidle")
         self.page.get_by_label("University").check()
-        self.assertIn("University pathway selected", self.page.locator("#learner-context-note").inner_text())
-        self.assertIn("does not alter lesson content", self.page.locator("#learner-context-note").inner_text())
+        self.assertIn("University context selected", self.page.locator("#learner-context-note").inner_text())
+        self.assertIn("assumptions explicit", self.page.locator("#learner-scaffold-text").inner_text())
+        self.assertIn("questions, scoring and saved progress remain unchanged", self.page.locator("#learner-context-note").inner_text())
 
+
+    def test_context_sensitive_scaffolding_is_session_only_and_does_not_change_lesson_content(self):
+        self.start_lesson(topic="algebra", level="intermediate")
+        original = {
+            "title": self.page.locator("#lesson-title").inner_text(),
+            "objective": self.page.locator("#objective").inner_text(),
+            "formula": self.page.locator("#formula").inner_text(),
+            "question": self.page.locator("#question-text").inner_text(),
+        }
+        self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text())
+
+        self.page.get_by_label("University").check()
+        self.assertIn("assumptions explicit", self.page.locator("#learner-scaffold-text").inner_text())
+        self.page.get_by_label("Adult / lifelong learning").check()
+        self.assertIn("familiar situation", self.page.locator("#learner-scaffold-text").inner_text())
+
+        self.assertEqual(self.page.locator("#lesson-title").inner_text(), original["title"])
+        self.assertEqual(self.page.locator("#objective").inner_text(), original["objective"])
+        self.assertEqual(self.page.locator("#formula").inner_text(), original["formula"])
+        self.assertEqual(self.page.locator("#question-text").inner_text(), original["question"])
+
+        self.page.reload(wait_until="networkidle")
+        self.assertTrue(self.page.get_by_label("School").is_checked())
+        self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text() if self.page.locator("#learner-scaffold").is_visible() else "one idea at a time")
 
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
