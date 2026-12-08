@@ -80,7 +80,20 @@ test("algebra derivation phase resumes at a bounded stage without retaining free
   assert.equal(validateLocalCheckpoint(checkpoint), true);
   assert.equal(checkpoint.phase, "derivation");
   assert.equal(checkpoint.derivationStage, 2);
+  assert.deepEqual(checkpoint.derivationCompletedStages, [false, false, false]);
   assert.equal("reflectionText" in checkpoint, false);
   assert.equal(validateLocalCheckpoint({ ...checkpoint, lessonId: "newton" }), false);
   assert.equal(validateLocalCheckpoint({ ...checkpoint, derivationStage: 3 }), false);
+});
+
+test("algebra checkpoint preserves bounded successful derivation stages", () => {
+  const algebraState = {
+    ...state, lessonId: "algebra", phase: "derivation", derivationStage: 1,
+    derivationCompletedStages: [true, false, false]
+  };
+  const checkpoint = buildLocalCheckpoint(algebraState);
+  assert.equal(validateLocalCheckpoint(checkpoint), true);
+  assert.deepEqual(checkpoint.derivationCompletedStages, [true, false, false]);
+  assert.equal(validateLocalCheckpoint({ ...checkpoint, derivationCompletedStages: [true, "yes", false] }), false);
+  assert.equal(validateLocalCheckpoint({ ...checkpoint, derivationCompletedStages: [true, false] }), false);
 });
