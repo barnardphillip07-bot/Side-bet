@@ -60,3 +60,11 @@
 .repro-workflow .review-events textarea{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}
 .verification-request{margin-top:22px}
 @media(max-width:560px){.repro-form .form-row{grid-template-columns:1fr;gap:0}.repro-form .form-actions{align-items:stretch}.repro-form .form-actions .primary-button{width:100%}}
+
+/* Reproducibility and independent verifier event forms */
+.qualification-workflow{border-top:1px solid #e5ecef;margin-top:22px;padding-top:18px}
+.qualification-workflow .section-heading h3{font-size:15px;margin:0}
+.qualification-workflow .review-form{margin-bottom:14px}
+.qualification-workflow .verification-heading{margin-top:24px}
+.qualification-workflow .review-events{margin-bottom:18px}
+@media(max-width:560px){.qualification-workflow .review-form .form-row{grid-template-columns:1fr;gap:0}}
