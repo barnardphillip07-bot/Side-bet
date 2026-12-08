@@ -91,11 +91,27 @@
       </div>
 
       <div class="content-grid lower-grid">
-        <section id="research" class="panel">
-          <div class="section-heading"><div><p class="eyebrow">SOURCE-FIRST DISCOVERY</p><h2>Research & evidence</h2></div><span class="status-chip neutral">3 DEMO RECORDS</span></div>
-          <article class="evidence-item"><span class="evidence-type">EXISTING PROJECT ASSET</span><h3>Study Buddy POC architecture</h3><p>CommonGround roles, learning journey, provenance, safeguarding and C4PO/C5PO boundaries.</p><small>PR #70 · Design baseline · Not deployed</small></article>
-          <article class="evidence-item"><span class="evidence-type">RESEARCH SCHEMA</span><h3>Google-first research environments</h3><p>Source classes, licence, publication date, review status and reproduction status.</p><small>PR #24 · Specification · No live ingestion</small></article>
-          <article class="evidence-item"><span class="evidence-type">GOVERNANCE / ANALYTICS</span><h3>Evidence-aware project metrics</h3><p>Delivery, evidence maturity and release decisions remain separate dimensions.</p><small>PR #21 · Contract and tests · No live dashboard</small></article>
+        <section id="research" class="panel research-panel">
+          <div class="section-heading"><div><p class="eyebrow">SOURCE-FIRST DISCOVERY</p><h2>Research evidence capture</h2></div><span class="status-chip neutral" id="evidence-count">0 SESSION RECORDS</span></div>
+          <p class="research-intro">Capture a source and the claims you intend to use. Each record follows the existing PR #24 DingoOS Research Resource schema. New records start <strong>UNREVIEWED</strong>.</p>
+          <form id="evidence-form" class="evidence-form">
+            <div class="form-row"><div><label for="ev-title">Source title *</label><input id="ev-title" required minlength="3" maxlength="240"></div><div><label for="ev-organisation">Organisation / publisher *</label><input id="ev-organisation" required minlength="2" maxlength="160"></div></div>
+            <div class="form-row"><div><label for="ev-type">Resource type *</label><select id="ev-type"><option>PAPER</option><option>DOCUMENTATION</option><option>OPEN_SOURCE</option><option>DATASET</option><option>STANDARD</option><option>CASE_STUDY</option><option>COURSE</option><option>PRODUCT_TECHNICAL_REFERENCE</option></select></div><div><label for="ev-class">Source class *</label><select id="ev-class"><option>UNVERIFIED</option><option>PRIMARY_OFFICIAL</option><option>PEER_REVIEWED</option><option>SECONDARY</option><option>COMMUNITY</option></select></div></div>
+            <label for="ev-url">Source URL *</label><input id="ev-url" type="url" inputmode="url" placeholder="https://…" required>
+            <div class="form-row"><div><label for="ev-publication">Publication date</label><input id="ev-publication" type="date"></div><div><label for="ev-revision">Revision / hash</label><input id="ev-revision" maxlength="180" placeholder="Version, DOI, commit or hash"></div></div>
+            <label for="ev-rights">Licence or rights</label><input id="ev-rights" maxlength="240" placeholder="e.g. CC BY 4.0, terms of use, unknown">
+            <label for="ev-claim">Claim summary</label><textarea id="ev-claim" rows="2" maxlength="1200"></textarea>
+            <label for="ev-method">Method summary</label><textarea id="ev-method" rows="2" maxlength="1200"></textarea>
+            <label for="ev-limitations">Limitations (one per line)</label><textarea id="ev-limitations" rows="2" maxlength="1200"></textarea>
+            <div class="form-row"><div><label for="ev-data-code">Data / code availability</label><select id="ev-data-code"><option>UNKNOWN</option><option>BOTH</option><option>DATA_ONLY</option><option>CODE_ONLY</option><option>NEITHER</option></select></div><div><label for="ev-reproduction">Reproduction status</label><select id="ev-reproduction"><option>NOT_ATTEMPTED</option><option>IN_PROGRESS</option><option>REPRODUCED</option><option>PARTIALLY_REPRODUCED</option><option>FAILED</option><option>NOT_REPRODUCIBLE</option></select></div></div>
+            <label for="ev-mapping">DingoOS mapping * (one or more; separate with commas)</label><input id="ev-mapping" required placeholder="e.g. DPR-001, Study Buddy, AC-KERNEL-003">
+            <label for="ev-related">Related work IDs (comma separated)</label><input id="ev-related" placeholder="e.g. DPR-001, SW-ZPE-01">
+            <label for="ev-notes">Notes (one per line)</label><textarea id="ev-notes" rows="2" maxlength="1200"></textarea>
+            <div class="form-actions"><p>* Required by the source resource contract.</p><button class="primary-button" type="submit">Capture evidence record</button></div>
+            <p id="evidence-status" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="evidence-records"><div class="records-heading"><h3>Captured this session</h3><button id="export-evidence" class="secondary-button" type="button" disabled>Show JSON export</button></div><div id="evidence-list" aria-live="polite"><p class="empty-evidence">No evidence captured yet.</p></div><label for="evidence-json">Schema-shaped JSON export</label><textarea id="evidence-json" rows="8" readonly placeholder="Capture a record to prepare a JSON export."></textarea><small class="muted-note">Export is generated locally. Copy the JSON manually if you want to retain it. Nothing is uploaded or saved.</small></div>
+          <p class="schema-note">Contract source: Side-bet PR #24 · <code>research-resource.schema.json</code>. Review states are not interchangeable: capture sets UNREVIEWED; this prototype does not claim technical or independent review.</p>
         </section>
 
         <section id="analytics" class="panel analytics-panel">
