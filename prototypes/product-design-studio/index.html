@@ -155,7 +155,7 @@
               <label for="reproduction-review">Related source review event *</label><select id="reproduction-review" required disabled><option value="">Record a source review first</option></select>
               <div class="form-row"><div><label for="experimenter-id">Experimenter identifier *</label><input id="experimenter-id" required maxlength="120" placeholder="Self-attested person / team"></div><div><label for="protocol-version">Protocol / procedure version *</label><input id="protocol-version" required maxlength="160" placeholder="Protocol ID, revision or commit"></div></div>
               <label for="run-environment">Execution environment *</label><textarea id="run-environment" rows="2" required maxlength="1200" placeholder="OS, runtime, hardware, dependency versions and configuration"></textarea>
-              <label for="run-command">Command / procedure actually executed *</label><textarea id="run-command" rows="2" required maxlength="1800 placeholder="Exact command, steps or laboratory procedure"></textarea>
+              <label for="run-command">Command / procedure actually executed *</label><textarea id="run-command" rows="2" required maxlength="1800" placeholder="Exact command, steps or laboratory procedure"></textarea>
               <div class="form-row"><div><label for="input-hashes">Input / dataset hashes *</label><textarea id="input-hashes" rows="2" required maxlength="1200" placeholder="Algorithm and digest, one per line"></textarea></div><div><label for="output-hashes">Output / result hashes *</label><textarea id="output-hashes" rows="2" required maxlength="1200" placeholder="Algorithm and digest, one per line"></textarea></div></div>
               <label for="expected-result">Expected result and acceptance criterion *</label><textarea id="expected-result" rows="2" required maxlength="1200"></textarea>
               <label for="observed-result">Observed result and comparison *</label><textarea id="observed-result" rows="2" required maxlength="1200"></textarea>
@@ -183,66 +183,6 @@
           </section>
           <div class="independent-gate" role="note"><strong>Release authority: NOT GRANTED</strong><p>Customer approval and governed release controls remain separate and are not implemented in this prototype.</p></div>
           </section>
-            <section class="repro-workflow" aria-labelledby="repro-heading">
-              <div class="section-heading"><div><p class="eyebrow">REPRODUCIBILITY PACKAGE</p><h3 id="repro-heading">Record a reproducible run</h3></div><span class="status-chip neutral">SELF-REPORTED RUN</span></div>
-              <p class="review-explainer">Record the exact inputs, code revision, environment and command needed for another person to repeat a result. This form records a run report; it does not execute code or independently reproduce results.</p>
-              <form id="repro-form" class="repro-form">
-                <label for="repro-resource">Research resource *</label>
-                <select id="repro-resource" required disabled><option value="">Capture a source first</option></select>
-                <label for="repro-review">Related source review event</label>
-                <select id="repro-review"><option value="">No review event selected</option></select>
-                <label for="repro-artifact">Code / artifact location *</label>
-                <input id="repro-artifact" type="url" required placeholder="https://… repository, archive or DOI">
-                <div class="form-row"><div><label for="repro-revision">Exact revision / commit / digest *</label><input id="repro-revision" required maxlength="240" placeholder="Commit SHA, release, or SHA-256"></div><div><label for="repro-outcome">Reported run outcome *</label><select id="repro-outcome"><option value="NOT_RUN">Not run</option><option value="EXECUTED_MATCH">Executed; reported match</option><option value="EXECUTED_DEVIATION">Executed; deviation observed</option><option value="BLOCKED">Blocked</option><option value="FAILED">Failed</option></select></div></div>
-                <label for="repro-environment">Execution environment and dependency versions *</label>
-                <textarea id="repro-environment" rows="2" required maxlength="1800" placeholder="OS, architecture, runtime, packages, versions, hardware and relevant configuration"></textarea>
-                <label for="repro-command">Exact command / procedure *</label>
-                <textarea id="repro-command" rows="2" required maxlength="1800" placeholder="Copy the exact command or ordered procedure, including flags and working directory"></textarea>
-                <div class="form-row"><div><label for="repro-input-hash">Input data / artifact hashes</label><input id="repro-input-hash" maxlength="600" placeholder="SHA-256 values; identify each file"></div><div><label for="repro-seed">Random seed / nondeterminism</label><input id="repro-seed" maxlength="240" placeholder="Seed, or explain why not applicable"></div></div>
-                <label for="repro-expected">Expected result and acceptance tolerance *</label>
-                <textarea id="repro-expected" rows="2" required maxlength="1200"></textarea>
-                <label for="repro-actual">Observed result / deviations *</label>
-                <textarea id="repro-actual" rows="2" required maxlength="1200"></textarea>
-                <div class="form-row"><div><label for="repro-output-hash">Output hash / result identifier</label><input id="repro-output-hash" maxlength="600"></div><div><label for="repro-log">Log / retained-output location</label><input id="repro-log" maxlength="600" placeholder="URL, archive path or unavailable"></div></div>
-                <label for="repro-limitations">Limitations, missing inputs or warnings</label>
-                <textarea id="repro-limitations" rows="2" maxlength="1200"></textarea>
-                <div class="form-actions"><p>All execution details are self-reported in this local prototype.</p><button class="primary-button" type="submit">Record run report</button></div>
-                <p id="repro-status" class="form-status" role="status" aria-live="polite"></p>
-              </form>
-              <div class="review-events">
-                <div class="records-heading"><h4>Reproducibility run history</h4><button id="export-repro" class="secondary-button" type="button" disabled>Show run JSON</button></div>
-                <div id="repro-list" aria-live="polite"><p class="empty-evidence">No run reports recorded.</p></div>
-                <label for="repro-json">Proposed run-record JSON (not part of PR #24 schema)</label>
-                <textarea id="repro-json" rows="8" readonly placeholder="Run reports will appear here."></textarea>
-              </div>
-              <div class="independent-gate" role="note"><strong>C5PO independent verification: NOT PERFORMED</strong><p>A reproducibility record is preparation evidence only. It does not prove an independent rerun. The next gate requires a separately authorised reviewer, access to the exact package and environment, a witnessed or independently retained rerun, output comparison, and an auditable decision.</p></div>
-            </section>
-            <section class="repro-workflow verification-request" aria-labelledby="verification-heading">
-              <div class="section-heading"><div><p class="eyebrow">SEPARATE INDEPENDENT GATE</p><h3 id="verification-heading">Prepare an independent verification request</h3></div><span class="status-chip neutral">REQUEST ONLY</span></div>
-              <p class="review-explainer">Prepare a hand-off packet for an independent verifier. Creating this request does not perform verification, authenticate the recipient, or change any research-resource status.</p>
-              <form id="verification-form" class="repro-form">
-                <label for="verification-run">Reproducibility run report *</label>
-                <select id="verification-run" required disabled><option value="">Record a run report first</option></select>
-                <label for="verification-reviewer">Requested independent reviewer / team *</label>
-                <input id="verification-reviewer" required maxlength="180" placeholder="Named person, lab or organisation">
-                <label for="verification-scope">Verification scope and claims to challenge *</label>
-                <textarea id="verification-scope" rows="2" required maxlength="1400"></textarea>
-                <label for="verification-criteria">Predefined pass/fail criteria and tolerances *</label>
-                <textarea id="verification-criteria" rows="2" required maxlength="1400"></textarea>
-                <label for="verification-access">Package, data and environment access instructions *</label>
-                <textarea id="verification-access" rows="2" required maxlength="1400"></textarea>
-                <label for="verification-conflicts">Conflict-of-interest / independence requirements *</label>
-                <textarea id="verification-conflicts" rows="2" required maxlength="1000" placeholder="State required separation from authors, implementers and prior reviewers."></textarea>
-                <div class="form-actions"><p>Request status is always REQUESTED_NOT_PERFORMED.</p><button class="primary-button" type="submit">Prepare verification request</button></div>
-                <p id="verification-status" class="form-status" role="status" aria-live="polite"></p>
-              </form>
-              <div class="review-events">
-                <div class="records-heading"><h4>Verification request packets</h4><button id="export-verification" class="secondary-button" type="button" disabled>Show request JSON</button></div>
-                <div id="verification-list" aria-live="polite"><p class="empty-evidence">No verification requests prepared.</p></div>
-                <label for="verification-json">Independent verification request JSON</label>
-                <textarea id="verification-json" rows="8" readonly placeholder="Request packets will appear here."></textarea>
-              </div>
-            </section>
           <p class="schema-note">Contract source: Side-bet PR #24 · <code>research-resource.schema.json</code>. Review states are not interchangeable: capture sets UNREVIEWED; this prototype does not claim technical or independent review.</p>
         </section>
 
