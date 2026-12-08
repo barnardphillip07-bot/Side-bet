@@ -3,7 +3,6 @@ on:
   pull_request:
     paths:
       - "packages/pds-engine/**"
-      - ".github/workflows/pds-contract-engine.yml"
   push:
     branches:
       - "dingoos/pds-contract-engine-001"
