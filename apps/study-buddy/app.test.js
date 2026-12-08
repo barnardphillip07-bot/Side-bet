@@ -108,3 +108,10 @@ test("algebra derivation and optional reflection are part of the lesson sequence
   assert.match(html, /not scored, saved in local recovery, included in exports or sent to CommonGround/);
   assert.match(html, /id="derivation-panel" hidden/);
 });
+
+test("UI labels the current experience as a guided POC, not a live C4PO mentor", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(html, /GUIDED LEARNING · POC/);
+  assert.doesNotMatch(html, /C4PO · STUDY MENTOR ROLE/);
+  assert.match(html, /No canonical C4PO runtime/);
+});
