@@ -70,3 +70,17 @@ test("resonance teaching checkpoint validates and resumes its guided phase", () 
   assert.equal(checkpoint.teachingStep, 2);
   assert.equal(validateLocalCheckpoint({...checkpoint, teachingStep: 9}), false);
 });
+
+test("algebra derivation phase resumes at a bounded stage without retaining free text", () => {
+  const algebraState = {
+    ...state, lessonId: "algebra", phase: "derivation", derivationStage: 2,
+    reflectionText: "Do not persist this."
+  };
+  const checkpoint = buildLocalCheckpoint(algebraState);
+  assert.equal(validateLocalCheckpoint(checkpoint), true);
+  assert.equal(checkpoint.phase, "derivation");
+  assert.equal(checkpoint.derivationStage, 2);
+  assert.equal("reflectionText" in checkpoint, false);
+  assert.equal(validateLocalCheckpoint({ ...checkpoint, lessonId: "newton" }), false);
+  assert.equal(validateLocalCheckpoint({ ...checkpoint, derivationStage: 3 }), false);
+});
