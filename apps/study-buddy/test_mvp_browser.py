@@ -160,5 +160,39 @@ class StudyBuddyStandaloneMVPTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#reflection-input").input_value(), "")
         self.assertFalse(self.page.locator("#derivation-panel").is_visible())
 
+    def test_algebra_derivation_progress_recovers_after_interruption(self):
+        self.page.goto(self.main_url, wait_until="networkidle")
+        self.page.get_by_label("Enable local session recovery").check()
+        self.page.get_by_label("Topic").select_option("algebra")
+        self.page.get_by_role("button", name="Start learning session").click()
+        self.page.locator("#answer").fill("5")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.page.get_by_role("button", name="Continue to practice").click()
+        self.page.locator("#answer").fill("5")
+        self.page.get_by_role("button", name="Check my answer").click()
+        self.page.get_by_role("button", name="Continue to derivation practice").click()
+
+        self.page.locator("#derivation-op-1").select_option("SUBTRACT_BOTH_SIDES")
+        self.page.locator("#derivation-operand-1").fill("5")
+        self.page.locator("#derivation-equation-1").fill("3x = 15")
+        self.page.locator("#derivation-op-2").select_option("DIVIDE_BOTH_SIDES")
+        self.page.locator("#derivation-operand-2").fill("3")
+        self.page.locator("#derivation-equation-2").fill("x = 5")
+        self.page.get_by_role("button", name="Check my derivation").click()
+        self.assertIn("preserve equality", self.page.locator("#derivation-feedback").inner_text())
+
+        self.page.reload(wait_until="networkidle")
+        self.page.get_by_role("button", name="Resume saved lesson").click()
+        self.assertTrue(self.page.locator("#derivation-panel").is_visible())
+        self.assertIn("previously verified", self.page.locator("#derivation-stage-label").inner_text())
+
+        checkpoint = self.page.evaluate("JSON.parse(localStorage.getItem('dingoos.study-buddy.checkpoint.v1'))")
+        self.assertEqual(checkpoint["derivationCompletedStages"], [True, False, False])
+        self.assertNotIn("reflectionText", checkpoint)
+        self.assertNotIn("derivation-equation-1", str(checkpoint))
+
+        self.page.get_by_role("button", name="Continue to next equation").click()
+        self.assertIn("2 of 3", self.page.locator("#derivation-stage-label").inner_text())
+
 if __name__ == "__main__":
     unittest.main()
