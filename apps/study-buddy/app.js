@@ -202,6 +202,7 @@ function resumeLocalCheckpoint() {
   $("lesson-subject").textContent = lesson.subject;
   $("objective").textContent = lesson.objective;
   $("lesson-intro").textContent = lesson.intro[state.level];
+  updateLearnerScaffold();
   $("formula").textContent = lesson.formula;
   $("worked-example").textContent = lesson.example;
   $("lesson-panel").hidden = false;
@@ -263,6 +264,19 @@ function showQuestion() {
   $("continue-button").hidden = true;
   $("solution-button").hidden = true;
   $("answer").focus();
+}
+
+function selectedLearnerContext() {
+  return document.querySelector('input[name="learner-context"]:checked')?.value || "school";
+}
+
+function updateLearnerScaffold() {
+  const guidance = {
+    school: "Work through one idea at a time. Explain what each quantity means, show the steps, then check your reasoning against the worked example.",
+    university: "Make assumptions explicit, connect the model to its notation, and identify where the explanation's scope or evidence ends.",
+    adult: "Connect the concept to a goal or familiar situation. Identify what you already know, then practise the next useful step."
+  };
+  $("learner-scaffold-text").textContent = guidance[selectedLearnerContext()];
 }
 
 function renderLesson() {
@@ -687,7 +701,8 @@ function init() {
   document.querySelectorAll('input[name="learner-context"]').forEach(input => {
     input.addEventListener("change", () => {
       const labels = { school: "School", university: "University", adult: "Adult / lifelong learning" };
-      $("learner-context-note").textContent = labels[input.value] + " pathway selected. This changes the selected context only; it does not alter lesson content, collect age or create a learner profile.";
+      $("learner-context-note").textContent = labels[input.value] + " context selected. This changes instructional prompts only; lesson facts, questions, scoring and saved progress remain unchanged. The choice is session-only and does not verify age or identity.";
+      updateLearnerScaffold();
     });
   });
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
