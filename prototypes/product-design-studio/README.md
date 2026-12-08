@@ -37,3 +37,15 @@ Open `index.html` in a modern browser. No build tools, package installation, ser
 6. Confirm there are no external requests or analytics beacons in the source.
 
 Automated and human accessibility/browser acceptance has **not yet been executed**. This document defines checks; it is not evidence they passed.
+
+## Research evidence capture POC (incremental)
+
+The Research & Evidence panel captures structured source records in the browser session using the existing PR #24 contract at `docs/dingoos/research-environments/schemas/research-resource.schema.json`. It collects the schema's required fields and supported metadata, validates absolute HTTP(S) URLs, generates a session-scoped resource ID and timestamp, and sets every new record to `UNREVIEWED`.
+
+- Records are held in page memory only and disappear on reload.
+- The JSON export is displayed locally for manual copying; no network upload or file persistence occurs.
+- The prototype does not fetch source pages, verify claims/licences, reproduce results, or promote review status.
+- `UNREVIEWED` is a capture state, not an assessment. Technical and independent review remain outside this POC.
+- The resource ID sequence is session-scoped and is not a globally unique identifier service.
+- Browser, keyboard, screen-reader, responsive and schema-validator tests remain **NOT_RUN** until executed in a real test environment.
+
