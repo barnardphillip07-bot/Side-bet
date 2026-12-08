@@ -68,7 +68,7 @@ test("progress export requires explicit approval, complete valid results and a k
   assert.match(record.persistence, /NOT CONNECTED TO KNOWLEDGE SNOWFLAKE/);
 });
 
-test("browser Study Buddy exposes and wires the restricted derivation evaluator",()=>{const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");const app=readFileSync(new URL("./app.js",import.meta.url),"utf8");assert.match(html,/id="derivation-check-button"/);assert.match(app,/import \{ evaluateLinearDerivation \}/);assert.match(app,/addEventListener\("click", checkDerivation\)/);assert.match(app,/Mastery is NOT ASSESSED/);});
+test("browser Study Buddy exposes and wires the restricted derivation evaluator",()=>{const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");const app=readFileSync(new URL("./app.js",import.meta.url),"utf8");assert.match(html,/id="derivation-check-button"/);assert.match(app,/import \{ evaluateLinearDerivation, explainDerivationFailure \}/);assert.match(app,/addEventListener\("click", checkDerivation\)/);assert.match(app,/Mastery is NOT ASSESSED/);});
 
 test("SW-ZPE-01 resonance lesson preserves provisional status and checks both calculations", () => {
   const lesson = LESSONS.resonance;

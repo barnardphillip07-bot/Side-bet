@@ -121,6 +121,17 @@ export function evaluateLinearDerivation(input) {
   if (solution === null) {
     return { valid: false, firstFailedStep: input.steps.length + 1, reason: "The final equation does not isolate a unique value for x.", checkedSteps: input.steps.length, solution: null, mastery: "NOT_ASSESSED" };
   }
+  const xIsolatedOnLeft =
+    close(current.left.coefficient, 1) && close(current.left.constant, 0) && close(current.right.coefficient, 0);
+  const xIsolatedOnRight =
+    close(current.right.coefficient, 1) && close(current.right.constant, 0) && close(current.left.coefficient, 0);
+  if (!xIsolatedOnLeft && !xIsolatedOnRight) {
+    return {
+      valid: false, firstFailedStep: input.steps.length + 1,
+      reason: "The final equation is equivalent but does not isolate x as a standalone variable.",
+      checkedSteps: input.steps.length, solution, mastery: "NOT_ASSESSED"
+    };
+  }
   if (Number.isFinite(input.expectedValue) && !close(solution, input.expectedValue)) {
     return { valid: false, firstFailedStep: input.steps.length + 1, reason: "The derivation is internally consistent but its solution does not match the expected value.", checkedSteps: input.steps.length, solution, mastery: "NOT_ASSESSED" };
   }
@@ -151,8 +162,8 @@ export function explainDerivationFailure(result) {
   if (/unsupported operation/i.test(reason)) {
     return "Choose one of the supported operations: add, subtract, multiply or divide both sides by the same finite number.";
   }
-  if (/does not isolate a unique value/i.test(reason)) {
-    return "The equation is still equivalent, but x is not isolated. Continue undoing the non-zero coefficient until the equation gives one value for x.";
+  if (/does not isolate a unique value|does not isolate x as a standalone variable/i.test(reason)) {
+    return "The equation remains equivalent, but x has not been left by itself. Continue with the inverse operation on both sides until the final line is x = a value.";
   }
   if (/does not match the expected value/i.test(reason)) {
     return "The transformations preserve equality, but the final value differs from the target. Recheck the arithmetic in each step and the expected value.";
