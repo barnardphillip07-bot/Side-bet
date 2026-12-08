@@ -1,4 +1,4 @@
-import { evaluateLinearDerivation } from "./derivation.js";
+import { evaluateLinearDerivation, explainDerivationFailure } from "./derivation.js";
 import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
@@ -143,10 +143,19 @@ const state = {
   firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false
 };
 
+const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false;
+const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save is not configured: the connected Supabase project does not yet contain cg_study_buddy_sessions. No cloud write will be attempted. Use the approved JSON export or optional device-only recovery.";
+
 let resumeOptIn = false;
+let derivationTransferUsed = false;
 function localStorageOrNull() {
   try { return globalThis.localStorage; } catch { return null; }
 }
+function setCloudSaveUnavailable() {
+  $("cloud-save-button").disabled = true;
+  $("cloud-save-status").textContent = CLOUD_SAVE_UNAVAILABLE_MESSAGE;
+}
+
 function updateResumeControls() {
   const checkpoint = loadLocalCheckpoint(localStorageOrNull());
   $("resume-button").hidden = !checkpoint;
@@ -198,7 +207,7 @@ function resumeLocalCheckpoint() {
   $("export-button").disabled = true;
   $("cloud-save-button").disabled = true;
   $("export-status").textContent = "Approval is reset after recovery. Review the session and approve any new save explicitly.";
-  $("cloud-save-status").textContent = "A recovered session must be explicitly approved before cloud saving.";
+  setCloudSaveUnavailable();
   updateProgress();
   if (state.completed || state.phase === "result") {
     finishSession();
@@ -269,8 +278,7 @@ function renderLesson() {
   $("approve-export").checked = false;
   $("export-button").disabled = true;
   $("export-status").textContent = "Export or private save is optional and requires your approval.";
-  $("cloud-save-status").textContent = "Private CommonGround saving requires an active invited account.";
-  $("cloud-save-button").disabled = true;
+  setCloudSaveUnavailable();
   $("final-feedback").textContent = "";
   updateProgress();
   if (lesson.teachingSteps) renderTeachingStep();
@@ -407,6 +415,10 @@ function downloadProgress() {
 }
 
 async function saveProgressToCommonGround() {
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) {
+    setCloudSaveUnavailable();
+    return;
+  }
   if (!state.completed || !$("approve-export").checked) {
     $("cloud-save-status").textContent = "Complete the lesson and approve saving before continuing.";
     return;
@@ -542,24 +554,68 @@ async function solveMathQuestion(event) {
   }
 }
 
+function readDerivationNumber(id) {
+  const raw = $(id).value.trim();
+  if (!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
 function checkDerivation() {
+  const expectedValue = readDerivationNumber("derivation-expected");
+  const operand1 = readDerivationNumber("derivation-operand-1");
+  const operand2 = readDerivationNumber("derivation-operand-2");
+  if (expectedValue === null || operand1 === null || operand2 === null) {
+    $("derivation-feedback").className = "feedback";
+    $("derivation-feedback").textContent = "Enter a finite expected solution and a finite operand for each step. No derivation was evaluated. Mastery is NOT ASSESSED.";
+    $("derivation-transfer-button").hidden = true;
+    return;
+  }
   const result = evaluateLinearDerivation({
     initialEquation: $("derivation-initial").value,
-    expectedValue: Number($("derivation-expected").value),
+    expectedValue,
     steps: [
-      { operation: $("derivation-op-1").value, operand: Number($("derivation-operand-1").value), equation: $("derivation-equation-1").value, source: "LEARNER" },
-      { operation: $("derivation-op-2").value, operand: Number($("derivation-operand-2").value), equation: $("derivation-equation-2").value, source: "LEARNER" }
+      { operation: $("derivation-op-1").value, operand: operand1, equation: $("derivation-equation-1").value, source: "LEARNER" },
+      { operation: $("derivation-op-2").value, operand: operand2, equation: $("derivation-equation-2").value, source: "LEARNER" }
     ]
   });
-  $("derivation-feedback").textContent = result.valid
-    ? "Both transformations are valid for this restricted exercise; solution x = " + result.solution + ". Mastery is NOT ASSESSED."
-    : "Derivation not accepted at step " + result.firstFailedStep + ": " + result.reason + " Mastery is NOT ASSESSED.";
+  const feedback = $("derivation-feedback");
+  if (result.valid) {
+    feedback.className = "feedback success";
+    feedback.textContent = "The submitted transformations preserve equality and give x = " + result.solution + ". " +
+      (derivationTransferUsed
+        ? "You have also completed one changed, related equation. This is evidence on one near-transfer item only, not a mastery judgement. Explain why the same operation must be applied to both sides."
+        : "Next, try the changed equation 2x - 4 = 10 using fresh steps. Explain why each operation preserves equality. Mastery is NOT ASSESSED.");
+    $("derivation-transfer-button").hidden = derivationTransferUsed;
+  } else {
+    feedback.className = "feedback";
+    feedback.textContent = "First issue at step " + result.firstFailedStep + ": " + result.reason + " " +
+      explainDerivationFailure(result) + " Mastery is NOT ASSESSED.";
+    $("derivation-transfer-button").hidden = true;
+  }
+}
+
+function loadDerivationTransfer() {
+  derivationTransferUsed = true;
+  $("derivation-initial").value = "2x - 4 = 10";
+  $("derivation-expected").value = "7";
+  $("derivation-op-1").value = "";
+  $("derivation-operand-1").value = "";
+  $("derivation-equation-1").value = "";
+  $("derivation-op-2").value = "";
+  $("derivation-operand-2").value = "";
+  $("derivation-equation-2").value = "";
+  $("derivation-feedback").className = "feedback";
+  $("derivation-feedback").textContent = "A changed equation is loaded. Choose both operations, enter both operands and show each resulting equation. This near-transfer check is separate from the scored lesson session.";
+  $("derivation-transfer-button").hidden = true;
+  $("derivation-initial").focus();
 }
 
 function init() {
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
+  $("derivation-transfer-button").addEventListener("click", loadDerivationTransfer);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
     state.level = $("level").value;
@@ -600,12 +656,15 @@ function init() {
   $("cloud-save-button").addEventListener("click", saveProgressToCommonGround);
   $("approve-export").addEventListener("change", () => {
     $("export-button").disabled = !$("approve-export").checked;
-    $("cloud-save-button").disabled = !$("approve-export").checked || !state.completed;
+    setCloudSaveUnavailable();
   });
   $("answer").addEventListener("keydown", event => {
     if (event.key === "Enter" && !$("check-button").hidden) submitAnswer();
   });
   $("export-button").disabled = true;
+  setCloudSaveUnavailable();
+  $("derivation-transfer-button").hidden = true;
+  derivationTransferUsed = false;
   updateResumeControls();
 }
 

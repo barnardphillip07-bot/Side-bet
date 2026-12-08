@@ -105,6 +105,8 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertTrue(export_button.is_disabled())
         self.page.get_by_label("I approve saving or exporting this session's learning results.").check()
         self.assertFalse(export_button.is_disabled())
+        self.assertTrue(self.page.locator("#cloud-save-button").is_disabled())
+        self.assertIn("not available", self.page.locator("#cloud-save-status").inner_text().lower())
         with self.page.expect_download() as download_info:
             export_button.click()
         download = download_info.value
@@ -141,6 +143,35 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         feedback = self.page.locator("#derivation-feedback").inner_text()
         self.assertIn("step 1", feedback)
         self.assertIn("Mastery is NOT ASSESSED", feedback)
+
+    def test_derivation_feedback_and_changed_equation_transfer(self):
+        self.page.get_by_role("button", name="Check my derivation").click()
+        self.assertIn("give x = 5", self.page.locator("#derivation-feedback").inner_text())
+
+        self.page.get_by_role("button", name="Try a changed equation").click()
+        self.assertIn("2x - 4 = 10", self.page.locator("#derivation-initial").input_value())
+        self.assertEqual(self.page.locator("#derivation-operand-1").input_value(), "")
+        self.page.get_by_role("button", name="Check my derivation").click()
+        self.assertIn("Enter a finite expected solution", self.page.locator("#derivation-feedback").inner_text())
+
+        self.page.locator("#derivation-op-1").select_option("SUBTRACT_BOTH_SIDES")
+        self.page.locator("#derivation-operand-1").fill("4")
+        self.page.locator("#derivation-equation-1").fill("2x = 14")
+        self.page.locator("#derivation-op-2").select_option("DIVIDE_BOTH_SIDES")
+        self.page.locator("#derivation-operand-2").fill("2")
+        self.page.locator("#derivation-equation-2").fill("x = 7")
+        self.page.get_by_role("button", name="Check my derivation").click()
+        feedback = self.page.locator("#derivation-feedback").inner_text()
+        self.assertIn("First issue at step 1", feedback)
+        self.assertIn("apply the same operation to the left and right sides", feedback)
+
+        self.page.locator("#derivation-op-1").select_option("ADD_BOTH_SIDES")
+        self.page.locator("#derivation-equation-1").fill("2x = 14")
+        self.page.get_by_role("button", name="Check my derivation").click()
+        feedback = self.page.locator("#derivation-feedback").inner_text()
+        self.assertIn("give x = 7", feedback)
+        self.assertIn("one near-transfer item only", feedback)
+        self.assertFalse(self.page.locator("#derivation-transfer-button").is_visible())
 
     def test_exact_rational_equation_solver_shows_steps_and_substitution(self):
         self.page.locator("#math-equation").fill("3x + 5 = 20")

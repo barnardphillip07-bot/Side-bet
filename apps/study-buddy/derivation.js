@@ -130,3 +130,41 @@ export function evaluateLinearDerivation(input) {
     limitation: "A valid derivation is evidence about this restricted exercise only; learner comprehension and transfer remain unassessed."
   };
 }
+
+
+/**
+ * Turns a restricted checker failure into a practical next action.
+ * It does not infer learner intent or assess mastery.
+ */
+export function explainDerivationFailure(result) {
+  if (!result || result.valid) return "";
+  const reason = String(result.reason ?? "");
+  if (result.firstFailedStep === 0) {
+    return "Check the starting equation first. This checker supports one variable (x), finite decimal constants, + or - terms, and exactly one equals sign; unsupported notation is not guessed.";
+  }
+  if (/does not match the declared operation/i.test(reason)) {
+    return "For this step, apply the same operation to the left and right sides, then calculate both new sides before writing the next equation.";
+  }
+  if (/division by zero/i.test(reason)) {
+    return "Division by zero is not a valid reversible step. Check that the coefficient you are dividing by is non-zero.";
+  }
+  if (/unsupported operation/i.test(reason)) {
+    return "Choose one of the supported operations: add, subtract, multiply or divide both sides by the same finite number.";
+  }
+  if (/does not isolate a unique value/i.test(reason)) {
+    return "The equation is still equivalent, but x is not isolated. Continue undoing the non-zero coefficient until the equation gives one value for x.";
+  }
+  if (/does not match the expected value/i.test(reason)) {
+    return "The transformations preserve equality, but the final value differs from the target. Recheck the arithmetic in each step and the expected value.";
+  }
+  if (/source label/i.test(reason)) {
+    return "Each transformation needs a source label. In this learner exercise, label the operation you chose as your own step.";
+  }
+  if (/at least one explicit derivation step/i.test(reason)) {
+    return "Show at least one transformation instead of jumping straight to the answer. State the operation and the resulting equation.";
+  }
+  if (/unsupported term|unsupported expression syntax|exactly one equals sign/i.test(reason)) {
+    return "Rewrite the equation using the supported form: one variable (x), finite decimal constants, + or - terms, and exactly one equals sign.";
+  }
+  return "Compare the operation you selected with the equation you entered. Make one correction, then check the derivation again.";
+}
