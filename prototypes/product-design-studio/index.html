@@ -111,6 +111,32 @@
             <p id="evidence-status" class="form-status" role="status" aria-live="polite"></p>
           </form>
           <div class="evidence-records"><div class="records-heading"><h3>Captured this session</h3><button id="export-evidence" class="secondary-button" type="button" disabled>Show JSON export</button></div><div id="evidence-list" aria-live="polite"><p class="empty-evidence">No evidence captured yet.</p></div><label for="evidence-json">Schema-shaped JSON export</label><textarea id="evidence-json" rows="8" readonly placeholder="Capture a record to prepare a JSON export."></textarea><small class="muted-note">Export is generated locally. Copy the JSON manually if you want to retain it. Nothing is uploaded or saved.</small></div>
+          <section class="review-workflow" aria-labelledby="review-heading">
+            <div class="section-heading"><div><p class="eyebrow">SEPARATE ASSESSMENT RECORD</p><h3 id="review-heading">Source review</h3></div><span class="status-chip neutral">LOCAL REVIEW EVENT</span></div>
+            <p class="review-explainer">Review an already captured source without editing its PR #24 resource record. This prototype records a self-attested review event only; it does not authenticate reviewers or certify findings.</p>
+            <form id="review-form" class="review-form">
+              <label for="review-resource">Captured source *</label>
+              <select id="review-resource" required disabled><option value="">Capture a source first</option></select>
+              <div class="form-row"><div><label for="reviewer-id">Reviewer identifier *</label><input id="reviewer-id" required maxlength="120" placeholder="Your name or reviewer ID"></div><div><label for="reviewer-role">Reviewer role *</label><select id="reviewer-role"><option value="SELF_ATTESTED_RESEARCHER">Self-attested researcher</option><option value="DOMAIN_REVIEWER">Domain reviewer (self-attested)</option><option value="CUSTOMER_REVIEWER">Customer reviewer (self-attested)</option></select></div></div>
+              <label for="review-outcome">Assessment outcome *</label>
+              <select id="review-outcome"><option value="SUPPORTS_CLAIM">Evidence appears to support the stated claim</option><option value="MIXED_OR_INSUFFICIENT">Mixed or insufficient evidence</option><option value="DOES_NOT_SUPPORT">Evidence does not support the stated claim</option><option value="SOURCE_UNAVAILABLE">Source could not be accessed</option></select>
+              <label for="review-claim-link">Claim / evidence relationship *</label>
+              <textarea id="review-claim-link" rows="2" required maxlength="1200" placeholder="Which specific claim was checked, and what passage, dataset, result or section supports your assessment?"></textarea>
+              <label for="review-rationale">Review rationale *</label>
+              <textarea id="review-rationale" rows="3" required maxlength="1800" placeholder="Explain what you checked, how you checked it, and why this outcome follows."></textarea>
+              <label for="review-issues">Open issues / limitations (one per line)</label>
+              <textarea id="review-issues" rows="2" maxlength="1200"></textarea>
+              <div class="form-actions"><p>Review events are separate from PR #24 resources.</p><button class="primary-button" type="submit" disabled id="save-review">Record review event</button></div>
+              <p id="review-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="review-events">
+              <div class="records-heading"><h4>Review event history</h4><button id="export-reviews" class="secondary-button" type="button" disabled>Show review JSON</button></div>
+              <div id="review-list" aria-live="polite"><p class="empty-evidence">No review events recorded.</p></div>
+              <label for="review-json">Proposed review-event JSON (not part of PR #24 schema)</label>
+              <textarea id="review-json" rows="8" readonly placeholder="Review events will appear here."></textarea>
+            </div>
+            <div class="independent-gate" role="note"><strong>C5PO independent verification: NOT PERFORMED</strong><p>This local self-review is not independent verification. A separate authorised reviewer, reproducible evidence and governed approval are still required. No review event can approve a product or release.</p></div>
+          </section>
           <p class="schema-note">Contract source: Side-bet PR #24 · <code>research-resource.schema.json</code>. Review states are not interchangeable: capture sets UNREVIEWED; this prototype does not claim technical or independent review.</p>
         </section>
 
