@@ -91,25 +91,6 @@ The claim/evidence event structure remains a proposed local prototype format, no
 - Browser interaction, functional end-to-end, keyboard-only, screen-reader, responsive visual, security, and formal schema validation: **NOT_RUN**.
 - The proposed review-event and claim-assessment structures remain non-canonical and session-only.
 
-## Reproducibility run record and independent-verification hand-off (incremental)
-
-The Studio now provides two separate local-only records:
-
-1. **Reproducibility run report:** links a run to a captured research resource and optional source-review event; records the artifact URL, exact revision/digest, operating environment and dependency versions, command/procedure, input hashes, random seed or nondeterminism, expected result and tolerance, observed result, output identifier/hash, retained log location, limitations, and a self-reported execution outcome.
-2. **Independent-verification request:** links to a run report and records the requested independent reviewer/team, scope and claims to challenge, predefined acceptance criteria, package/environment access instructions, and conflict-of-interest requirements. Its status is always `REQUESTED_NOT_PERFORMED`; C5PO remains `NOT_PERFORMED`.
-
-**Critical boundaries:** the Studio does not execute the command, fetch the package, inspect the environment, calculate hashes, compare outputs, authenticate the author or verifier, or independently reproduce results. Execution outcomes are self-reported. A verification request is a hand-off packet only; it is not a verification event, reviewer approval, C5PO sign-off, resource-status promotion, or release approval. All records are page-session-only, proposed non-canonical JSON structures and are lost on reload.
-
-The record design follows reproducibility guidance to retain code/data identity, methods/commands, environment and dependency versions, inputs, outputs, logs, tolerances and provenance. GitHub artifact attestations can provide cryptographic build provenance for eligible repository artifacts, but they do not by themselves prove scientific correctness or independent reproduction. See [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations) and [Nature Communications computational reproducibility guidance](https://www.nature.com/documents/Computational_tools_reporting_guidelines.pdf).
-
-## Verification update — reproducibility and verification-request increment
-
-- Source changes are fetched back from the same PR branch after commit.
-- JavaScript syntax parse is checked with V8 only; no browser DOM execution is implied.
-- Browser interaction, independent execution, artifact-hash comparison, keyboard/screen-reader, responsive visual, security and formal JSON Schema checks remain **NOT_RUN** until performed in an appropriate environment.
-- PR #24 Research Resource schema remains unchanged. Reproducibility and verification-request objects are separate proposed prototype event models.
-
-
 ## Reproducibility and independent-verification workflow (incremental)
 
 The prototype adds two separate session-only event types:
