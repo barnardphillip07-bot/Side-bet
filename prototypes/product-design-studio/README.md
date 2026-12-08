@@ -82,4 +82,11 @@ Items can be staged, reviewed in the form, removed before submission, and then i
 
 **Evidence boundary:** locators and excerpts are entered manually by the reviewer. The POC does not open or fetch the source, authenticate the quotation, validate data, execute code, reproduce results, infer whether a claim is true, or assess statistical validity. The relationship field records a human-entered assessment, not a verified finding. No automated scoring or C5PO sign-off is represented.
 
-The claim/evidence event structure remains a proposed local prototype format, not an approved canonical schema. It is session-only, non-persistent and not an audit-grade record.
+The claim/evidence event structure remains a proposed local prototype format, not an approved canonical schema. It is session-only, non-persistent and not an audit-grade record. Reviewers can stage multiple claim/evidence items, remove an item before submission, and include the resulting list in the review-event export.
+
+## Verification update — claim/evidence increment
+
+- GitHub source fetch-back: completed for all four PR files.
+- JavaScript syntax parse: passed using the V8 `Function` constructor against the fetched source text. This is a parse-only check; it does **not** execute the DOM workflow or prove browser runtime correctness.
+- Browser interaction, functional end-to-end, keyboard-only, screen-reader, responsive visual, security, and formal schema validation: **NOT_RUN**.
+- The proposed review-event and claim-assessment structures remain non-canonical and session-only.
