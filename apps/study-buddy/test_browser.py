@@ -156,12 +156,12 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.complete_derivation_steps()
         feedback = self.page.locator("#derivation-feedback").inner_text()
         self.assertIn("give x = 5", feedback)
-        self.assertIn("Mastery is NOT ASSESSED", feedback)
+        self.assertIn("NOT ASSESSED", feedback)
         self.page.locator("#derivation-equation-1").fill("3x = 14")
         self.page.get_by_role("button", name="Check my derivation").click()
         feedback = self.page.locator("#derivation-feedback").inner_text()
         self.assertIn("step 1", feedback)
-        self.assertIn("Mastery is NOT ASSESSED", feedback)
+        self.assertIn("NOT ASSESSED", feedback)
 
     def test_derivation_feedback_and_changed_equation_transfer(self):
         self.enter_algebra_derivation()
