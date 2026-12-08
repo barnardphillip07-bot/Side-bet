@@ -602,9 +602,13 @@ function renderDerivationStage() {
   for (const id of ["derivation-op-1", "derivation-operand-1", "derivation-equation-1",
     "derivation-op-2", "derivation-operand-2", "derivation-equation-2"]) $(id).value = "";
   $("derivation-feedback").className = "feedback";
-  $("derivation-feedback").textContent = "Show both operations and the resulting equations. This checker evaluates the declared steps only; it does not assess understanding or mastery.";
-  $("derivation-transfer-button").hidden = true;
-  $("reflection-panel").hidden = true;
+  $("derivation-feedback").textContent = previouslyVerified
+    ? "This derivation stage was previously checked on this device. You may review it or continue; this does not assess understanding or mastery."
+    : "Show both operations and the resulting equations. This checker evaluates the declared steps only; it does not assess understanding or mastery.";
+  const canContinue = previouslyVerified && state.derivationStage < ALGEBRA_DERIVATION_STAGES.length - 1;
+  $("derivation-transfer-button").hidden = !canContinue;
+  if (canContinue) $("derivation-transfer-button").textContent = "Continue to next equation";
+  $("reflection-panel").hidden = false;
 }
 
 function startAlgebraDerivationJourney() {
