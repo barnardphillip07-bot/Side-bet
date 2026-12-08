@@ -556,7 +556,7 @@ async function solveMathQuestion(event) {
 
 function readDerivationNumber(id) {
   const raw = $(id).value.trim();
-  if (!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(raw)) return null;
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }
