@@ -67,7 +67,7 @@ The following inventory was checked against Side-bet PR #89 source and the conne
 |---|---|---|
 | Learner context selector | School / University / Adult-lifelong; page-session JavaScript state | Not age verification; no profile or identity field is created by this selector |
 | Four authored lessons | Deterministic lesson content and answer checking | No live AI tutor or open chat is claimed |
-| Published-knowledge search | Requires active CommonGround session and active participant profile with recorded consent version; calls `cg_encyclopaedia_search_snowflake` RPC | Search text is transmitted to the Supabase service. Retention/logging and child-specific notice have not been independently assessed |
+| Published-knowledge search | Requires active CommonGround session and active participant profile with recorded consent version; calls `cg_encyclopaedia_search_snowflake` RPC. The UI now warns learners to use topic words only and not enter personal/private information | Search text is transmitted to the Supabase service. Retention/logging and child-specific notice have not been independently assessed |
 | Local checkpoint | Optional, off by default; browser localStorage | Stores bounded lesson/session metadata and outcome flags, not typed free text or entered answer text. Data remains accessible to anyone with access to that browser profile until cleared; no expiry/TTL is established |
 | Local recovery consent | Separate localStorage preference key | Disabling removes the local checkpoint and preference |
 | Optional reflection | Text stays in the current page; is cleared at finish; excluded from local checkpoint/export and not sent to CommonGround | Browser/session memory only; do not enter sensitive personal disclosures |
@@ -105,6 +105,27 @@ This is a point-in-time configuration inventory, not a full security assessment 
 | CS-10 | Analytics or advertising profiling is introduced without child-centred necessity/permission | GA4 connector not authenticated; no analytics query in this pass | Keep analytics disabled until a purpose-specific approval, PIA, minimisation and child-law assessment; no behavioural advertising or profiling by default |
 | CS-11 | Safeguarding controls are inaccessible | Accessibility assurance is incomplete | Complete WCAG 2.2 AA assessment with keyboard, screen-reader, zoom, switch and mobile AT testing |
 | CS-12 | Safety features exist in database but are not operationally staffed | CommonGround safety tables exist with RLS; current rows are zero; Study Buddy report/escalation workflow not verified | Verify end-to-end intake, triage, trained staffing, response time, appeal, incident handling and child-sensitive outcomes before relying on them |
+
+## 4A. Youth Protection Layer — ecosystem design requirements
+
+The Youth Protection Layer is an ecosystem-level requirement for any future Study Buddy, CommonGround or DingoOS feature that accepts learner-generated text, uploads, comments, shared resources, conversation or contact. It is not represented as implemented by this POC.
+
+### Preventive content and conduct controls
+
+- Assess user-generated material before publication and assess retrieved/generated material before it is displayed where the feature and risk justify it.
+- Identify and route credible threats, targeted harassment, bullying, discriminatory abuse, hate speech, doxxing, impersonation, grooming indicators, exploitation, self-harm content and other unlawful or harmful material/activity for proportionate action.
+- Apply contextual rules, not word-list censorship alone. Distinguish targeted abuse and incitement from lawful education, historical analysis, news reporting, counterspeech, quotations, debate and discussion of protected characteristics.
+- Define policy categories and thresholds with Australian legal and child-safeguarding specialists. Do not treat every uncomfortable, controversial or merely offensive statement as unlawful.
+- Use risk-tiered handling: prevent delivery/publication for clearly high-confidence severe violations; hold ambiguous/high-impact cases for trained human review; allow low-risk educational content where lawful and safe. Preserve reversibility and appeal.
+- Provide accessible report, block and complaint controls wherever interpersonal or user-generated features exist. A report control must route to a staffed and accountable service; do not create a cosmetic or unmonitored reporting button.
+- Test coordinated harassment, pile-ons, repeated abuse, evasion, code-switching, dialect variation, misspellings, quotations and false-positive scenarios with synthetic fixtures.
+- Keep an auditable record of policy version, action, reason, reviewer, appeal and outcome while minimising retained content and personal data.
+- Never let an AI model be the sole legal adjudicator or final decision-maker for consequential child-safety action. Define human review and emergency escalation ownership.
+- Measure false positives, false negatives, time-to-triage, appeal reversals and user safety outcomes. Do not claim proactive prevention is effective without measured evidence.
+
+### Current POC boundary
+
+The inspected Study Buddy POC has no learner-to-learner messaging, public profile, community posting or open AI chat. The published-knowledge search consumes an RLS-filtered published projection; the Study Buddy UI does not currently provide a user report or appeal control for a search result. The CommonGround safety-report/moderation/appeal database tables are not evidence that the Study Buddy learner journey has an operational, staffed workflow. Do not add public UGC, messaging or generative chat until the controls above are implemented and independently verified.
 
 ## 5. Current safe product boundary
 
