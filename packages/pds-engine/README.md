@@ -16,7 +16,7 @@ Versioned contracts and a deterministic, side-effect-free state-transition engin
 - Human approval
 - Workflow transition event
 
-All schemas use JSON Schema Draft 2020-12 and reject undeclared fields. These POC contracts do not replace or modify PR #24's Research Resource schema.
+All schemas use JSON Schema Draft 2020-12. Top-level contract objects reject undeclared properties; nested maps are constrained where defined. The workflow-event evidence object remains open in this first POC and must receive a stricter versioned schema before durable persistence. These POC contracts do not replace or modify PR #24's Research Resource schema.
 
 ## Engine behaviour
 - Fixed, append-only stage transitions in canonical order.
