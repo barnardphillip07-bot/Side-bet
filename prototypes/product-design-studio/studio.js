@@ -295,6 +295,7 @@
       reviewForm.reset();
       refreshReviewSources();
       reviewSelect.value = keepSource;
+      refreshQualificationSources();
     });
 
     exportReviews.addEventListener("click", () => {
