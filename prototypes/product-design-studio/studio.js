@@ -37,7 +37,7 @@
     const evidence = [];
     const get = (id) => document.getElementById(id).value.trim();
     const splitLines = (value) => value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
-    const splitList = (value) => value.split(",").map((item) => item.trim()).filter(Boolean);
+    const splitList = (value) => [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
     const list = document.getElementById("evidence-list");
     const output = document.getElementById("evidence-json");
     const count = document.getElementById("evidence-count");
