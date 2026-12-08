@@ -94,7 +94,8 @@ test("derivation practice offers a fresh near-transfer item without claiming mas
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(html, /id="derivation-transfer-button"/);
   assert.match(app, /function loadDerivationTransfer/);
-  assert.match(app, /one near-transfer item only, not a mastery judgement/);
+  assert.match(app, /Transfer 2/);
+  assert.match(app, /learner understanding and mastery remain NOT ASSESSED/);
 });
 
 test("algebra derivation and optional reflection are part of the lesson sequence", () => {
