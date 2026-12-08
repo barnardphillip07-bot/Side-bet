@@ -288,5 +288,27 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertFalse(self.page.get_by_role("button", name="Resume saved lesson").is_visible())
 
 
+    def test_multi_subject_home_hub_and_local_learner_context(self):
+        self.assertTrue(self.page.get_by_role("heading", name="Choose what you want to learn").is_visible())
+        language = self.page.locator(".subject-card").filter(has=self.page.get_by_role("heading", name="English & LOTE"))
+        self.assertIn("PLANNED PATHWAY", language.inner_text())
+        self.assertTrue(language.get_by_role("button", name="Pathway in design").is_disabled())
+        self.assertIn("Not yet implemented", language.inner_text())
+        for label, topic, expected in [
+            ("Open linear equations", "algebra", "Solving linear equations"),
+            ("Open density lesson", "density", "Density"),
+            ("Newton's second law", "newton", "Newton's second law"),
+            ("Cantilever resonance", "resonance", "cantilever resonance"),
+        ]:
+            self.page.get_by_role("button", name=label).click()
+            self.assertEqual(self.page.locator("#topic").input_value(), topic)
+            self.assertTrue(self.page.locator("#lesson-panel").is_visible())
+            self.assertIn(expected.lower(), self.page.locator("#lesson-title").inner_text().lower())
+            self.page.reload(wait_until="networkidle")
+        self.page.get_by_label("University").check()
+        self.assertIn("University pathway selected", self.page.locator("#learner-context-note").inner_text())
+        self.assertIn("does not alter lesson content", self.page.locator("#learner-context-note").inner_text())
+
+
 if __name__ == "__main__":
     unittest.main()
