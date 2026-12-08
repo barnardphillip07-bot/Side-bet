@@ -245,7 +245,7 @@
         method_summary: get("ev-method") || null,
         limitations: splitLines(get("ev-limitations")),
         data_code_availability: get("ev-data-code"),
-        reproduction_status: get("ev-reproduction"),
+        reproduction_status: "NOT_ATTEMPTED",
         review_status: "UNREVIEWED",
         dingoos_mapping: mapping,
         related_work_ids: splitList(get("ev-related")),
