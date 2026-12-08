@@ -29,7 +29,7 @@ All schemas use JSON Schema Draft 2020-12. Top-level contract objects reject und
 - Release approval records authority only; it does not deploy, publish, contact customers, write to Supabase or alter live data.
 
 ## Limits
-- Runtime does not yet execute full JSON Schema validation; schemas are machine-readable contract drafts and the engine enforces bounded transition preconditions.
+- Runtime includes a fail-closed validator for the explicit JSON Schema subset used by these eight POC contracts (types, required, const/enum, object properties/additionalProperties, arrays/items, string/numeric bounds, patterns and date/date-time formats). Unsupported schema keywords are rejected. This is not a claim of complete JSON Schema Draft 2020-12 conformance; use a conformant validator in a production host.
 - Actor authentication/roles, durable event storage, tenant isolation, consent revocation, privacy retention and verifier qualification require a trusted host.
 - This POC does not certify legal compliance, child safety, accessibility, scientific validity or independent verifier competence.
 - No connection to PR #24, Knowledge Snowflake, CommonGround, Supabase, GitHub runtime, GA4 or Supermetrics.
