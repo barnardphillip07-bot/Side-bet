@@ -49,3 +49,21 @@ The Research & Evidence panel captures structured source records in the browser 
 - The resource ID sequence is session-scoped and is not a globally unique identifier service.
 - Browser, keyboard, screen-reader, responsive and schema-validator tests remain **NOT_RUN** until executed in a real test environment.
 
+
+## Separate source-review workflow (incremental)
+
+A second step records a review event against a captured resource without modifying the PR #24 Research Resource object.
+
+- Select a source captured in the current page session.
+- Record a reviewer identifier and role. These are **self-attested labels only**; there is no authentication or identity assurance.
+- Record an assessment outcome, the specific claim/evidence relationship, rationale, and open issues.
+- Review events receive session-scoped IDs and timestamps and can be previewed/copied as a separate JSON export.
+- The review-event structure is a **proposed local prototype model**, not part of the PR #24 schema and not yet a canonical governed contract.
+- Recording an event does not promote the resource's `review_status`; the resource remains `UNREVIEWED`.
+- Review events are held in page memory only and disappear on reload. There is no audit-grade persistence, immutable log, reviewer authentication, source-page retrieval, or transmission.
+- C5PO independent verification is explicitly **NOT PERFORMED**. A self-attested local review cannot satisfy independent verification or customer release approval.
+- Outcomes are reviewer assessments, not automated truth determinations or verified findings.
+
+## Verification status for the review increment
+
+Source files were committed and fetched back from the prototype branch. This confirms the source is present in GitHub, not that it executes correctly. Browser interaction, JavaScript runtime/syntax, keyboard-only, screen-reader, responsive visual, schema-validator, security, and independent-review tests remain **NOT_RUN**. The review-event model has not been approved as a canonical schema.
