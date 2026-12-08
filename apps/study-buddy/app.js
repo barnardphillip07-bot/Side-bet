@@ -286,6 +286,7 @@ function renderLesson() {
   $("lesson-subject").textContent = lesson.subject;
   $("objective").textContent = lesson.objective;
   $("lesson-intro").textContent = lesson.intro[state.level];
+  updateLearnerScaffold();
   $("formula").textContent = lesson.formula;
   $("worked-example").textContent = lesson.example;
   $("lesson-panel").hidden = false;
