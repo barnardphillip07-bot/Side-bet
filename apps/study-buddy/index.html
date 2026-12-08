@@ -105,9 +105,10 @@
         </div>
         <div id="result-panel" hidden><span class="tag">SESSION COMPLETE</span><h2 style="margin-top:12px">What you learned</h2><div id="final-score" class="result-score">0 / 2 first-try checks</div><p id="final-feedback"></p><p id="final-next" class="muted"></p><button id="restart-button" class="secondary">Try this lesson again</button></div>
         
-      <div class="panel" id="derivation-panel">
-        <span class="tag">RESTRICTED DERIVATION CHECK</span><h2>Show your algebra steps</h2>
-        <p class="muted">Checks only the declared one-variable linear operations below. A valid derivation is not a mastery or comprehension rating. This practice area is separate from the lesson score; typed derivation entries are not exported or sent to a server.</p>
+      <div class="panel" id="derivation-panel" hidden>
+        <span class="tag">ALGEBRA LEARNING JOURNEY</span><h2>Show your algebra steps</h2>
+        <p id="derivation-stage-label" class="muted">Guided reasoning · lesson equation</p>
+        <p class="muted">This follows your two algebra answer checks. The restricted checker evaluates each declared operation and resulting equation separately from the scored answers. Typed working is not stored or sent to a server.</p>
         <label for="derivation-initial">Starting equation</label><input id="derivation-initial" value="3x + 5 = 20">
         <div class="answer-row"><div><label for="derivation-op-1">Step 1 operation</label><select id="derivation-op-1"><option value="">Choose an operation…</option><option value="SUBTRACT_BOTH_SIDES" selected>Subtract from both sides</option><option value="ADD_BOTH_SIDES">Add to both sides</option><option value="MULTIPLY_BOTH_SIDES">Multiply both sides</option><option value="DIVIDE_BOTH_SIDES">Divide both sides</option></select></div><div><label for="derivation-operand-1">Operand</label><input id="derivation-operand-1" type="number" value="5"></div></div>
         <label for="derivation-equation-1">Equation after step 1</label><input id="derivation-equation-1" value="3x = 15">
@@ -118,6 +119,15 @@
         <button id="derivation-transfer-button" class="secondary" type="button" hidden>Try a changed equation</button>
         <p id="derivation-feedback" class="feedback" role="status" aria-live="polite">No derivation checked. Mastery is not assessed.</p>
       </div>
+      <section id="reflection-panel" class="epistemic" aria-label="Optional learner reflection" hidden>
+        <span class="tag">OPTIONAL REFLECTION</span>
+        <h3>Explain the reasoning in your own words</h3>
+        <p class="muted">Why must the same operation be applied to both sides of an equation? This is a reflection prompt, not an automated comprehension test.</p>
+        <label for="reflection-input">Your explanation (optional)</label>
+        <textarea id="reflection-input" rows="4" maxlength="800" aria-describedby="reflection-privacy-note" placeholder="Write your explanation here, or continue without answering."></textarea>
+        <p id="reflection-privacy-note" class="note">Your text remains in this page only. It is not scored, saved in local recovery, included in exports or sent to CommonGround.</p>
+        <button id="reflection-finish-button" type="button">Finish algebra learning journey</button>
+      </section>
 
         <div id="export-panel" hidden><div class="approval"><input id="approve-export" type="checkbox"><label for="approve-export"><strong>I approve saving or exporting this session's learning results.</strong><br><span class="muted">The private CommonGround record contains the lesson identifier, selected difficulty and bounded answer outcomes. It excludes learner names, email, free text and entered answers.</span></label></div><button id="cloud-save-button" class="full" disabled aria-describedby="cloud-save-status">Cloud save not configured</button><p id="cloud-save-status" class="note" aria-live="polite">Cloud saving is not available in this POC because the required Study Buddy session table is not installed. Use the approved JSON export or optional device-only recovery. No cloud write will be attempted.</p><button id="export-button" class="full" disabled>Export approved progress (.json)</button><p id="export-status" class="note" aria-live="polite">Export is optional and requires your approval.</p><p class="note"><strong>Continuity boundary:</strong> this downloads a file to your device. Canonical Knowledge Snowflake integration is not connected or claimed.</p></div>
       </section>
