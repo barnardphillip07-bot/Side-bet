@@ -11,7 +11,7 @@ Open `index.html` in a modern browser. No build tools, package installation, ser
 ## Included
 
 - Responsive workspace shell and navigation.
-- Eight-stage product lifecycle view.
+- Canonical fourteen-stage lifecycle illustration aligned with DINGOOS-PDS-001; no workflow stage is executed or persisted.
 - Synthetic Study Buddy English/LOTE request.
 - Accessible request form with client-side product-brief preview.
 - Seeded evidence cards referencing existing Side-bet assets.
@@ -95,7 +95,7 @@ The claim/evidence event structure remains a proposed local prototype format, no
 
 The prototype adds two separate session-only event types:
 
-- Reproduction attempt, linked to one captured resource and its source-review event. It records the self-attested experimenter, protocol revision, execution environment, exact procedure/command, input and output hashes, expected criterion, observed result, PR #24 reproduction-status enum, raw artifact references, uncertainty, deviations and limitations.
+- Reproduction attempt, linked to one captured resource and its source-review event. It records the self-attested experimenter, protocol revision, execution environment, exact procedure/command, input and output hashes, expected criterion, observed result, unverified submitter-reported outcome (does not update the PR #24 resource status), raw artifact references, uncertainty, deviations and limitations.
 - Independent verifier assessment, linked to the same resource, review and reproduction attempt. It requires a verifier identifier different from the self-attested source reviewer and experimenter, and records verifier role, challenge method, assessment, rationale and unresolved issues.
 
 Identifier comparison is only a local consistency check. It does not authenticate identities, prove organisational independence, detect conflicts of interest or establish reviewer competence. Hashes and artifact references are manually entered and are not computed, fetched or checked. The prototype does not execute code or laboratory procedures, preserve raw artifacts, compare numerical outputs, validate uncertainty budgets or establish reproducibility.
@@ -107,3 +107,18 @@ Both event types use separate proposed JSON structures. They do not change the P
 - Exact PR #24 head-branch schema retrieved and its enums and required fields inspected; no schema changes made.
 - Existing Studio HTML, CSS and JavaScript fetched from the PR #86 branch before editing.
 - Browser execution, DOM interaction, runtime, keyboard/screen-reader, responsive visual, security, event-model validation and independent review remain NOT_RUN.
+
+
+## Canonical workflow and Youth Protection Layer alignment
+
+The lifecycle strip now illustrates all fourteen canonical stages from DINGOOS-PDS-001: recover, intake/authority, classify risk, research/evidence, optional analytics, requirements, alternatives, governance/safety, prototype, reproducibility, independent verification, customer acceptance, pilot/release and improvement. This is a static map only; it is not an executable state machine and no stage completion or approval is asserted.
+
+The DingoOS role note is corrected: C2PO is the authority/orchestration boundary, C3PO coordinates knowledge synthesis, C4PO is a conditional specialist reasoning role, and C5PO is the independent-verification role. C5PO cannot approve release.
+
+A Youth Protection Layer panel now shows the shared prevent/detect/intervene/support/escalate-and-appeal controls and an Australian legal review gate. The panel is explanatory only; it does not moderate content, verify a service's legal scope or provide human safeguarding operations.
+
+Reproduction records now capture a **submitter-reported outcome** rather than reusing PR #24's resource-level reproduction status enum. The event explicitly says the tool did not execute the experiment and did not verify the result. Manually entered hashes and artifact references remain unvalidated. The independent-verification form remains self-attested and cannot satisfy C5PO.
+
+## Update verification
+
+The HTML, CSS, JavaScript and README have been edited in the existing draft UI branch. These are source changes only. Browser execution, keyboard/screen-reader checks, responsive visual inspection, automated accessibility testing, schema validation, independent replay and security testing are still **NOT_RUN**. The POC remains local-only, session-only and not production-ready.
