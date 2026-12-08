@@ -121,6 +121,17 @@ export function evaluateLinearDerivation(input) {
   if (solution === null) {
     return { valid: false, firstFailedStep: input.steps.length + 1, reason: "The final equation does not isolate a unique value for x.", checkedSteps: input.steps.length, solution: null, mastery: "NOT_ASSESSED" };
   }
+  const xIsolatedOnLeft =
+    close(current.left.coefficient, 1) && close(current.left.constant, 0) && close(current.right.coefficient, 0);
+  const xIsolatedOnRight =
+    close(current.right.coefficient, 1) && close(current.right.constant, 0) && close(current.left.coefficient, 0);
+  if (!xIsolatedOnLeft && !xIsolatedOnRight) {
+    return {
+      valid: false, firstFailedStep: input.steps.length + 1,
+      reason: "The final equation is equivalent but does not isolate x as a standalone variable.",
+      checkedSteps: input.steps.length, solution, mastery: "NOT_ASSESSED"
+    };
+  }
   if (Number.isFinite(input.expectedValue) && !close(solution, input.expectedValue)) {
     return { valid: false, firstFailedStep: input.steps.length + 1, reason: "The derivation is internally consistent but its solution does not match the expected value.", checkedSteps: input.steps.length, solution, mastery: "NOT_ASSESSED" };
   }
@@ -129,4 +140,42 @@ export function evaluateLinearDerivation(input) {
     checkedSteps: input.steps.length, solution, mastery: "NOT_ASSESSED",
     limitation: "A valid derivation is evidence about this restricted exercise only; learner comprehension and transfer remain unassessed."
   };
+}
+
+
+/**
+ * Turns a restricted checker failure into a practical next action.
+ * It does not infer learner intent or assess mastery.
+ */
+export function explainDerivationFailure(result) {
+  if (!result || result.valid) return "";
+  const reason = String(result.reason ?? "");
+  if (result.firstFailedStep === 0) {
+    return "Check the starting equation first. This checker supports one variable (x), finite decimal constants, + or - terms, and exactly one equals sign; unsupported notation is not guessed.";
+  }
+  if (/does not match the declared operation/i.test(reason)) {
+    return "For this step, apply the same operation to the left and right sides, then calculate both new sides before writing the next equation.";
+  }
+  if (/division by zero/i.test(reason)) {
+    return "Division by zero is not a valid reversible step. Check that the coefficient you are dividing by is non-zero.";
+  }
+  if (/unsupported operation/i.test(reason)) {
+    return "Choose one of the supported operations: add, subtract, multiply or divide both sides by the same finite number.";
+  }
+  if (/does not isolate a unique value|does not isolate x as a standalone variable/i.test(reason)) {
+    return "The equation remains equivalent, but x has not been left by itself. Continue with the inverse operation on both sides until the final line is x = a value.";
+  }
+  if (/does not match the expected value/i.test(reason)) {
+    return "The transformations preserve equality, but the final value differs from the target. Recheck the arithmetic in each step and the expected value.";
+  }
+  if (/source label/i.test(reason)) {
+    return "Each transformation needs a source label. In this learner exercise, label the operation you chose as your own step.";
+  }
+  if (/at least one explicit derivation step/i.test(reason)) {
+    return "Show at least one transformation instead of jumping straight to the answer. State the operation and the resulting equation.";
+  }
+  if (/unsupported term|unsupported expression syntax|exactly one equals sign/i.test(reason)) {
+    return "Rewrite the equation using the supported form: one variable (x), finite decimal constants, + or - terms, and exactly one equals sign.";
+  }
+  return "Compare the operation you selected with the equation you entered. Make one correction, then check the derivation again.";
 }

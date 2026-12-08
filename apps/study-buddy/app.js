@@ -1,8 +1,9 @@
-import { evaluateLinearDerivation } from "./derivation.js";
+import { evaluateLinearDerivation, explainDerivationFailure } from "./derivation.js";
 import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
 import { solveLinearEquation } from "./solver.js";
+import { clearLocalCheckpoint, loadLocalCheckpoint, localResumeEnabled, saveLocalCheckpoint, setLocalResumeEnabled } from "./local-resume.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -48,6 +49,27 @@ export const LESSONS = {
       { kind: "diagnostic", prompt: "A sample has a mass of 200 g and a volume of 50 cm³. What is its density?", hint: "Divide mass by volume. Keep g/cm³ as the unit.", answer: 4, unit: "g/cm³", aliases: ["g/cm3", "g/cm^3"], explanation: "ρ = 200 g ÷ 50 cm³ = 4 g/cm³." },
       { kind: "practice", prompt: "A sample has a mass of 360 g and a volume of 90 cm³. What is its density?", hint: "Use density = mass ÷ volume.", answer: 4, unit: "g/cm³", aliases: ["g/cm3", "g/cm^3"], explanation: "ρ = 360 g ÷ 90 cm³ = 4 g/cm³." }
     ]
+  },
+  resonance: {
+    title: "SW-ZPE-01 cantilever resonance", subject: "Physics · Project model",
+    objective: "Calculate the undamped single-mode natural frequency from effective stiffness and effective mass, with dimensional checks.",
+    intro: {
+      beginner: "A cantilever can vibrate near a natural frequency. In a simplified single-mode model, stiffness resists displacement and effective mass resists acceleration.",
+      intermediate: "For a linear single-degree-of-freedom model, angular natural frequency is the square root of effective stiffness divided by effective mass. Divide by 2π to express frequency in hertz.",
+      advanced: "For the undamped linear single-mode approximation, ω₀ = √(k_eff/m_eff) and f₀ = ω₀/(2π). This is a model calculation, not a measurement or evidence of energy extraction."
+    },
+    formula: "f₀ = (1 / 2π) × √(k_eff / m_eff)",
+    example: "Using the displayed project inputs k_eff = 1190.210 N/m and m_eff = 0.001648643 kg gives approximately 135.229 Hz. A recorded FEM value of 135.243 Hz is retained separately pending input-precision and revision reconciliation.",
+    teachingSteps: [
+      { title: "Identify the model", body: "For a linear single-degree-of-freedom oscillator, the undamped natural angular frequency is ω₀ = √(k/m). Frequency in hertz is f₀ = ω₀/(2π).", formula: "f₀ = (1 / 2π)√(k_eff / m_eff)" },
+      { title: "Check dimensions", body: "Stiffness has units N/m = kg/s². Dividing by mass (kg) gives s⁻². The square root has units s⁻¹; dividing by 2π gives hertz (Hz).", formula: "(N/m) / kg = s⁻²" },
+      { title: "Use the project inputs", body: "The project baseline lists k_eff = 1190.210 N/m and m_eff = 1.648643 g = 0.001648643 kg. These are supplied model values, not independently re-measured by this lesson.", formula: "k_eff = 1190.210 N/m\nm_eff = 0.001648643 kg", evidence: "Project-supplied baseline inputs · provisional pending source-model and measurement-record reconciliation." },
+      { title: "Calculate and interpret", body: "Using the displayed rounded inputs gives approximately 135.229 Hz. The separately recorded FEM result is 135.243 Hz. The small difference is disclosed, not silently rounded away; retained input precision and model revision must be checked.", formula: "f₀ ≈ 135.229 Hz" }
+    ],
+    questions: [
+      { kind: "diagnostic", prompt: "Using k_eff = 1190.210 N/m and m_eff = 0.001648643 kg, calculate f₀ to the nearest 0.1 Hz.", hint: "Use f₀ = (1 / 2π)√(k_eff/m_eff). Keep mass in kilograms.", answer: 135.2, unit: "Hz", aliases: [], explanation: "f₀ = (1/2π)√(1190.210/0.001648643) ≈ 135.229 Hz, which rounds to 135.2 Hz." },
+      { kind: "practice", prompt: "If effective mass doubles while stiffness remains unchanged, what is the frequency factor relative to the original frequency?", hint: "Frequency is proportional to 1/√m. Evaluate 1/√2.", answer: Math.sqrt(0.5), tolerance: 0.002, unit: "×", aliases: [], explanation: "Since f is proportional to 1/√m, doubling mass multiplies frequency by 1/√2 ≈ 0.707." }
+    ]
   }
 };
 
@@ -63,7 +85,8 @@ export function evaluateAnswer(question, rawValue, rawUnit = "") {
   }
   const value = Number(valueText);
   if (!Number.isFinite(value)) return { correct: false, invalid: true, feedback: "Please enter a valid finite number." };
-  const numericCorrect = Math.abs(value - question.answer) <= 1e-6;
+  const numericTolerance = Number.isFinite(question.tolerance) ? question.tolerance : 1e-6;
+  const numericCorrect = Math.abs(value - question.answer) <= numericTolerance;
   const expectedUnits = [question.unit, ...(question.aliases ?? [])].map(normaliseUnit).filter(Boolean);
   const actualUnit = normaliseUnit(rawUnit);
   const unitCorrect = expectedUnits.length === 0 ? actualUnit === "" : expectedUnits.includes(actualUnit);
@@ -117,8 +140,89 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
-  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false
+  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false
 };
+
+const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false;
+const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save is not configured: the connected Supabase project does not yet contain cg_study_buddy_sessions. No cloud write will be attempted. Use the approved JSON export or optional device-only recovery.";
+
+let resumeOptIn = false;
+let derivationTransferUsed = false;
+function localStorageOrNull() {
+  try { return globalThis.localStorage; } catch { return null; }
+}
+function setCloudSaveUnavailable() {
+  $("cloud-save-button").disabled = true;
+  $("cloud-save-status").textContent = CLOUD_SAVE_UNAVAILABLE_MESSAGE;
+}
+
+function updateResumeControls() {
+  const checkpoint = loadLocalCheckpoint(localStorageOrNull());
+  $("resume-button").hidden = !checkpoint;
+  $("clear-local-checkpoint-button").hidden = !checkpoint;
+  $("local-resume-status").textContent = checkpoint
+    ? "A saved " + LESSONS[checkpoint.lessonId].title + " session is available on this device."
+    : (resumeOptIn ? "Device-only resume is enabled. Your next lesson progress will be saved here." : "Local resume is off. No lesson progress is stored on this device.");
+}
+function persistLocalCheckpoint() {
+  if (!resumeOptIn || !state.started) return;
+  try {
+    saveLocalCheckpoint(localStorageOrNull(), state);
+    updateResumeControls();
+  } catch (error) {
+    $("local-resume-status").textContent = "Local checkpoint unavailable: " + String(error?.message || "storage error");
+  }
+}
+function resumeLocalCheckpoint() {
+  const checkpoint = loadLocalCheckpoint(localStorageOrNull());
+  if (!checkpoint) {
+    $("local-resume-status").textContent = "No valid saved session is available.";
+    updateResumeControls();
+    return;
+  }
+  state.lessonId = checkpoint.lessonId;
+  state.level = checkpoint.level;
+  state.current = checkpoint.current;
+  state.completed = checkpoint.completed;
+  state.attempts = [...checkpoint.attempts];
+  state.firstAttemptCorrect = [...checkpoint.firstAttemptCorrect];
+  state.hintsUsed = [...checkpoint.hintsUsed];
+  state.answers = checkpoint.answers.map(item => item ? { ...item } : null);
+  state.phase = checkpoint.phase;
+  state.teachingStep = checkpoint.teachingStep;
+  state.progressSaved = false;
+  state.started = true;
+  $("topic").value = state.lessonId;
+  $("level").value = state.level;
+  const lesson = LESSONS[state.lessonId];
+  $("welcome").hidden = true;
+  $("lesson-title").textContent = lesson.title;
+  $("lesson-subject").textContent = lesson.subject;
+  $("objective").textContent = lesson.objective;
+  $("lesson-intro").textContent = lesson.intro[state.level];
+  $("formula").textContent = lesson.formula;
+  $("worked-example").textContent = lesson.example;
+  $("lesson-panel").hidden = false;
+  $("approve-export").checked = false;
+  $("export-button").disabled = true;
+  $("cloud-save-button").disabled = true;
+  $("export-status").textContent = "Approval is reset after recovery. Review the session and approve any new save explicitly.";
+  setCloudSaveUnavailable();
+  updateProgress();
+  if (state.completed || state.phase === "result") {
+    finishSession();
+  } else if (state.phase === "teaching" && lesson.teachingSteps) {
+    renderTeachingStep();
+  } else {
+    $("guided-model-panel").hidden = true;
+    $("question-panel").hidden = false;
+    $("result-panel").hidden = true;
+    $("export-panel").hidden = true;
+    showQuestion();
+  }
+  $("local-resume-status").textContent = "Session recovered on this device. Cloud saving still requires separate approval.";
+  updateResumeControls();
+}
 
 function updateProgress() {
   const resolved = state.answers.filter(Boolean).length;
@@ -128,6 +232,9 @@ function updateProgress() {
 }
 
 function showQuestion() {
+  state.phase = "practice";
+  $("guided-model-panel").hidden = true;
+  $("question-panel").hidden = false;
   const question = LESSONS[state.lessonId].questions[state.current];
   $("step-label").textContent = "Step " + (state.current + 1) + " of 2 · " + (question.kind === "diagnostic" ? "Diagnostic" : "Guided practice");
   $("question-kind").textContent = question.kind.toUpperCase();
@@ -164,14 +271,57 @@ function renderLesson() {
   state.current = 0;
   state.completed = false;
   state.progressSaved = false;
+  state.started = true;
+  state.teachingStep = 0;
+  state.phase = lesson.teachingSteps ? "teaching" : "practice";
+  $("guided-model-panel").hidden = !lesson.teachingSteps;
   $("approve-export").checked = false;
   $("export-button").disabled = true;
   $("export-status").textContent = "Export or private save is optional and requires your approval.";
-  $("cloud-save-status").textContent = "Private CommonGround saving requires an active invited account.";
-  $("cloud-save-button").disabled = true;
+  setCloudSaveUnavailable();
   $("final-feedback").textContent = "";
   updateProgress();
-  showQuestion();
+  if (lesson.teachingSteps) renderTeachingStep();
+  else showQuestion();
+  persistLocalCheckpoint();
+}
+
+function renderTeachingStep() {
+  const lesson = LESSONS[state.lessonId];
+  const step = lesson?.teachingSteps?.[state.teachingStep];
+  if (!step) return;
+  $("guided-model-panel").hidden = false;
+  $("question-panel").hidden = true;
+  $("result-panel").hidden = true;
+  $("guided-step-count").textContent = "Teaching · " + (state.teachingStep + 1) + " of " + lesson.teachingSteps.length;
+  $("guided-step-title").textContent = step.title;
+  $("guided-step-body").textContent = step.body;
+  $("guided-step-formula").textContent = step.formula;
+  $("guided-step-evidence").hidden = !step.evidence;
+  $("guided-step-evidence").textContent = step.evidence || "";
+  $("guided-back-button").disabled = state.teachingStep === 0;
+  $("guided-next-button").textContent = state.teachingStep === lesson.teachingSteps.length - 1 ? "Start practice" : "Continue";
+  persistLocalCheckpoint();
+}
+
+function advanceTeachingStep() {
+  const lesson = LESSONS[state.lessonId];
+  if (state.teachingStep < lesson.teachingSteps.length - 1) {
+    state.teachingStep += 1;
+    renderTeachingStep();
+  } else {
+    state.phase = "practice";
+    $("guided-model-panel").hidden = true;
+    showQuestion();
+    persistLocalCheckpoint();
+  }
+}
+
+function goBackTeachingStep() {
+  if (state.teachingStep > 0) {
+    state.teachingStep -= 1;
+    renderTeachingStep();
+  }
 }
 
 function submitAnswer() {
@@ -186,6 +336,7 @@ function submitAnswer() {
   if (!result.correct) {
     $("check-button").textContent = "Try again";
     $("solution-button").hidden = false;
+    persistLocalCheckpoint();
     return;
   }
 
@@ -199,6 +350,7 @@ function submitAnswer() {
   $("solution-button").hidden = true;
   $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
   $("continue-button").hidden = false;
+  persistLocalCheckpoint();
 }
 
 function revealSolution() {
@@ -215,10 +367,13 @@ function revealSolution() {
   $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
   $("continue-button").hidden = false;
   updateProgress();
+  persistLocalCheckpoint();
 }
 
 function finishSession() {
   state.completed = true;
+  state.phase = "result";
+  $("guided-model-panel").hidden = true;
   $("question-panel").hidden = true;
   $("result-panel").hidden = false;
   $("export-panel").hidden = false;
@@ -228,12 +383,14 @@ function finishSession() {
   $("final-score").textContent = firstTry + " / 2 first-try checks";
   $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. This is a practice summary, not a mastery rating.";
   $("final-next").textContent = "Next step: explain the method in your own words, then revisit a varied problem after a delay. This prototype does not schedule or track a later review.";
+  persistLocalCheckpoint();
 }
 
 function advanceQuestion() {
   if (state.current === 0) {
     state.current = 1;
     showQuestion();
+    persistLocalCheckpoint();
   } else {
     finishSession();
   }
@@ -258,6 +415,10 @@ function downloadProgress() {
 }
 
 async function saveProgressToCommonGround() {
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) {
+    setCloudSaveUnavailable();
+    return;
+  }
   if (!state.completed || !$("approve-export").checked) {
     $("cloud-save-status").textContent = "Complete the lesson and approve saving before continuing.";
     return;
@@ -393,47 +554,118 @@ async function solveMathQuestion(event) {
   }
 }
 
+function readDerivationNumber(id) {
+  const raw = $(id).value.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
 function checkDerivation() {
+  const expectedValue = readDerivationNumber("derivation-expected");
+  const operand1 = readDerivationNumber("derivation-operand-1");
+  const operand2 = readDerivationNumber("derivation-operand-2");
+  if (expectedValue === null || operand1 === null || operand2 === null) {
+    $("derivation-feedback").className = "feedback";
+    $("derivation-feedback").textContent = "Enter a finite expected solution and a finite operand for each step. No derivation was evaluated. Mastery is NOT ASSESSED.";
+    $("derivation-transfer-button").hidden = true;
+    return;
+  }
   const result = evaluateLinearDerivation({
     initialEquation: $("derivation-initial").value,
-    expectedValue: Number($("derivation-expected").value),
+    expectedValue,
     steps: [
-      { operation: $("derivation-op-1").value, operand: Number($("derivation-operand-1").value), equation: $("derivation-equation-1").value, source: "LEARNER" },
-      { operation: $("derivation-op-2").value, operand: Number($("derivation-operand-2").value), equation: $("derivation-equation-2").value, source: "LEARNER" }
+      { operation: $("derivation-op-1").value, operand: operand1, equation: $("derivation-equation-1").value, source: "LEARNER" },
+      { operation: $("derivation-op-2").value, operand: operand2, equation: $("derivation-equation-2").value, source: "LEARNER" }
     ]
   });
-  $("derivation-feedback").textContent = result.valid
-    ? "Both transformations are valid for this restricted exercise; solution x = " + result.solution + ". Mastery is NOT ASSESSED."
-    : "Derivation not accepted at step " + result.firstFailedStep + ": " + result.reason + " Mastery is NOT ASSESSED.";
+  const feedback = $("derivation-feedback");
+  if (result.valid) {
+    feedback.className = "feedback success";
+    feedback.textContent = "The submitted transformations preserve equality and give x = " + result.solution + ". " +
+      (derivationTransferUsed
+        ? "You have also completed one changed, related equation. This is evidence on one near-transfer item only, not a mastery judgement. Explain why the same operation must be applied to both sides."
+        : "Next, try the changed equation 2x - 4 = 10 using fresh steps. Explain why each operation preserves equality. Mastery is NOT ASSESSED.");
+    $("derivation-transfer-button").hidden = derivationTransferUsed;
+  } else {
+    feedback.className = "feedback";
+    feedback.textContent = "First issue at step " + result.firstFailedStep + ": " + result.reason + " " +
+      explainDerivationFailure(result) + " Mastery is NOT ASSESSED.";
+    $("derivation-transfer-button").hidden = true;
+  }
+}
+
+function loadDerivationTransfer() {
+  derivationTransferUsed = true;
+  $("derivation-initial").value = "2x - 4 = 10";
+  $("derivation-expected").value = "7";
+  $("derivation-op-1").value = "";
+  $("derivation-operand-1").value = "";
+  $("derivation-equation-1").value = "";
+  $("derivation-op-2").value = "";
+  $("derivation-operand-2").value = "";
+  $("derivation-equation-2").value = "";
+  $("derivation-feedback").className = "feedback";
+  $("derivation-feedback").textContent = "A changed equation is loaded. Choose both operations, enter both operands and show each resulting equation. This near-transfer check is separate from the scored lesson session.";
+  $("derivation-transfer-button").hidden = true;
+  $("derivation-initial").focus();
 }
 
 function init() {
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
+  $("derivation-transfer-button").addEventListener("click", loadDerivationTransfer);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
     state.level = $("level").value;
     renderLesson();
   });
+  $("guided-next-button").addEventListener("click", advanceTeachingStep);
+  $("guided-back-button").addEventListener("click", goBackTeachingStep);
   $("check-button").addEventListener("click", submitAnswer);
   $("continue-button").addEventListener("click", advanceQuestion);
   $("solution-button").addEventListener("click", revealSolution);
   $("hint-button").addEventListener("click", () => {
     state.hintsUsed[state.current] = true;
     $("hint").textContent = LESSONS[state.lessonId].questions[state.current].hint;
+    persistLocalCheckpoint();
   });
   $("restart-button").addEventListener("click", renderLesson);
+  resumeOptIn = localResumeEnabled(localStorageOrNull());
+  $("enable-local-resume").checked = resumeOptIn;
+  $("enable-local-resume").addEventListener("change", () => {
+    resumeOptIn = $("enable-local-resume").checked;
+    try {
+      setLocalResumeEnabled(localStorageOrNull(), resumeOptIn);
+      if (resumeOptIn) persistLocalCheckpoint();
+      else $("local-resume-status").textContent = "Local resume disabled and this device's saved checkpoint cleared.";
+    } catch (error) {
+      resumeOptIn = false; $("enable-local-resume").checked = false;
+      $("local-resume-status").textContent = String(error?.message || "Local storage unavailable.");
+    }
+    updateResumeControls();
+  });
+  $("resume-button").addEventListener("click", resumeLocalCheckpoint);
+  $("clear-local-checkpoint-button").addEventListener("click", () => {
+    clearLocalCheckpoint(localStorageOrNull());
+    $("local-resume-status").textContent = "Saved checkpoint cleared from this device.";
+    updateResumeControls();
+  });
   $("export-button").addEventListener("click", downloadProgress);
   $("cloud-save-button").addEventListener("click", saveProgressToCommonGround);
   $("approve-export").addEventListener("change", () => {
     $("export-button").disabled = !$("approve-export").checked;
-    $("cloud-save-button").disabled = !$("approve-export").checked || !state.completed;
+    setCloudSaveUnavailable();
   });
   $("answer").addEventListener("keydown", event => {
     if (event.key === "Enter" && !$("check-button").hidden) submitAnswer();
   });
   $("export-button").disabled = true;
+  setCloudSaveUnavailable();
+  $("derivation-transfer-button").hidden = true;
+  derivationTransferUsed = false;
+  updateResumeControls();
 }
 
 if (typeof document !== "undefined") init();

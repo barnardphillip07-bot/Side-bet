@@ -33,5 +33,5 @@ jobs:
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Verify source checksums
         run: |
-          sha256sum apps/index.html apps/commonground/index.html apps/commonground/app.js apps/commonground/app.test.js apps/study-buddy/index.html apps/study-buddy/app.js > commonground-mvp-sha256sums.txt
+          sha256sum apps/index.html apps/commonground/index.html apps/commonground/app.js apps/commonground/app.test.js apps/study-buddy/index.html apps/study-buddy/app.js apps/study-buddy/local-resume.js > commonground-mvp-sha256sums.txt
           sha256sum --check commonground-mvp-sha256sums.txt

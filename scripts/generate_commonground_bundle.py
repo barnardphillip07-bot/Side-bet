@@ -20,6 +20,7 @@ ROUTES = {
     "/study-buddy/session.js": ("apps/study-buddy/session.js", "text/javascript; charset=utf-8"),
     "/study-buddy/knowledge.js": ("apps/study-buddy/knowledge.js", "text/javascript; charset=utf-8"),
     "/study-buddy/solver.js": ("apps/study-buddy/solver.js", "text/javascript; charset=utf-8"),
+    "/study-buddy/local-resume.js": ("apps/study-buddy/local-resume.js", "text/javascript; charset=utf-8"),
     "/encyclopaedia/": ("apps/encyclopaedia/index.html", "text/html; charset=utf-8"),
     "/encyclopaedia/index.html": ("apps/encyclopaedia/index.html", "text/html; charset=utf-8"),
     "/encyclopaedia/app.js": ("apps/encyclopaedia/app.js", "text/javascript; charset=utf-8"),

@@ -68,4 +68,31 @@ test("progress export requires explicit approval, complete valid results and a k
   assert.match(record.persistence, /NOT CONNECTED TO KNOWLEDGE SNOWFLAKE/);
 });
 
-test("browser Study Buddy exposes and wires the restricted derivation evaluator",()=>{const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");const app=readFileSync(new URL("./app.js",import.meta.url),"utf8");assert.match(html,/id="derivation-check-button"/);assert.match(app,/import \{ evaluateLinearDerivation \}/);assert.match(app,/addEventListener\("click", checkDerivation\)/);assert.match(app,/Mastery is NOT ASSESSED/);});
+test("browser Study Buddy exposes and wires the restricted derivation evaluator",()=>{const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");const app=readFileSync(new URL("./app.js",import.meta.url),"utf8");assert.match(html,/id="derivation-check-button"/);assert.match(app,/import \{ evaluateLinearDerivation, explainDerivationFailure \}/);assert.match(app,/addEventListener\("click", checkDerivation\)/);assert.match(app,/Mastery is NOT ASSESSED/);});
+
+test("SW-ZPE-01 resonance lesson preserves provisional status and checks both calculations", () => {
+  const lesson = LESSONS.resonance;
+  assert.equal(lesson.teachingSteps.length, 4);
+  assert.match(lesson.teachingSteps[2].evidence, /provisional/i);
+  assert.match(lesson.example, /135\.229 Hz/);
+  assert.equal(evaluateAnswer(lesson.questions[0], "135.2", "Hz").correct, true);
+  assert.equal(evaluateAnswer(lesson.questions[1], "0.707", "×").correct, true);
+});
+
+
+test("cloud persistence is clearly disabled until its Supabase table and RLS path are accepted", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(app, /STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false/);
+  assert.match(app, /function setCloudSaveUnavailable/);
+  assert.match(html, /Cloud save not configured/);
+  assert.match(html, /device-only recovery/);
+});
+
+test("derivation practice offers a fresh near-transfer item without claiming mastery", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(html, /id="derivation-transfer-button"/);
+  assert.match(app, /function loadDerivationTransfer/);
+  assert.match(app, /one near-transfer item only, not a mastery judgement/);
+});

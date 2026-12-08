@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateLinearDerivation } from "./derivation.js";
+import { evaluateLinearDerivation, explainDerivationFailure } from "./derivation.js";
 
 const correct = {
   initialEquation: "3x + 5 = 20",
@@ -83,4 +83,37 @@ test("requires at least one explicit step", () => {
   const result = evaluateLinearDerivation({ initialEquation: "x = 5", steps: [] });
   assert.equal(result.valid, false);
   assert.equal(result.firstFailedStep, 1);
+});
+
+
+test("provides a targeted next action for an incorrect equivalence transformation", () => {
+  const result = evaluateLinearDerivation({
+    initialEquation: "3x + 5 = 20",
+    expectedValue: 5,
+    steps: [
+      { operation: "SUBTRACT_BOTH_SIDES", operand: 5, equation: "3x = 20", source: "LEARNER" },
+      { operation: "DIVIDE_BOTH_SIDES", operand: 3, equation: "x = 5", source: "LEARNER" }
+    ]
+  });
+  assert.equal(result.firstFailedStep, 1);
+  assert.match(explainDerivationFailure(result), /same operation to the left and right sides/i);
+  assert.match(explainDerivationFailure(result), /calculate both new sides/i);
+});
+
+test("explains that an equivalent but unfinished equation still needs x isolated", () => {
+  const result = evaluateLinearDerivation({
+    initialEquation: "3x + 5 = 20",
+    steps: [{ operation: "SUBTRACT_BOTH_SIDES", operand: 5, equation: "3x = 15", source: "LEARNER" }]
+  });
+  assert.equal(result.firstFailedStep, 2);
+  assert.match(explainDerivationFailure(result), /x has not been left by itself/i);
+});
+
+test("unsupported starting notation receives bounded-scope feedback", () => {
+  const result = evaluateLinearDerivation({
+    initialEquation: "x + (2 * 3) = 8",
+    steps: [{ operation: "SUBTRACT_BOTH_SIDES", operand: 6, equation: "x = 2", source: "LEARNER" }]
+  });
+  assert.equal(result.firstFailedStep, 0);
+  assert.match(explainDerivationFailure(result), /not guessed/i);
 });
