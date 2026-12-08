@@ -141,7 +141,7 @@ const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
   firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false,
-  derivationStage: 0
+  derivationStage: 0, derivationCompletedStages: [false, false, false]
 };
 
 const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false;
@@ -191,6 +191,7 @@ function resumeLocalCheckpoint() {
   state.phase = checkpoint.phase;
   state.teachingStep = checkpoint.teachingStep;
   state.derivationStage = checkpoint.derivationStage ?? 0;
+  state.derivationCompletedStages = Array.isArray(checkpoint.derivationCompletedStages) ? [...checkpoint.derivationCompletedStages] : [false, false, false];
   state.progressSaved = false;
   state.started = true;
   $("topic").value = state.lessonId;
@@ -290,6 +291,7 @@ function renderLesson() {
   state.started = true;
   state.teachingStep = 0;
   state.derivationStage = 0;
+  state.derivationCompletedStages = [false, false, false];
   state.phase = lesson.teachingSteps ? "teaching" : "practice";
   $("guided-model-panel").hidden = !lesson.teachingSteps;
   $("approve-export").checked = false;
@@ -400,8 +402,9 @@ function finishSession() {
   const firstTry = state.answers.filter(a => a?.firstAttemptCorrect).length;
   const solved = state.answers.filter(a => a?.solved).length;
   const solvedAfterFeedback = state.answers.filter(a => a?.solved && !a.firstAttemptCorrect).length;
+  const derivationsVerified = state.derivationCompletedStages.filter(Boolean).length;
   $("final-score").textContent = firstTry + " / 2 first-try checks";
-  $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. This is a practice summary, not a mastery rating.";
+  $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. " + (state.lessonId === "algebra" ? derivationsVerified + " of 3 algebra derivation stages were checked successfully. " : "") + "This is a practice summary, not a mastery rating.";
   $("final-next").textContent = "Next step: explain the method in your own words, then revisit a varied problem after a delay. This prototype does not schedule or track a later review.";
   persistLocalCheckpoint();
 }
@@ -638,6 +641,8 @@ function checkDerivation() {
   });
   const feedback = $("derivation-feedback");
   if (result.valid) {
+    state.derivationCompletedStages[state.derivationStage] = true;
+    persistLocalCheckpoint();
     feedback.className = "feedback success";
     feedback.textContent = "The submitted transformations preserve equality and give x = " + result.solution +
       ". This is evidence about the declared steps only; learner understanding and mastery remain NOT ASSESSED.";
