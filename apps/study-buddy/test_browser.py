@@ -359,6 +359,13 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.evaluate("document.activeElement.id"), "main-content")
         self.assertTrue(self.page.locator("main").evaluate("el => el.matches(':focus')"))
 
+    def test_knowledge_search_explains_query_transmission_and_personal_data_boundary(self):
+        note = self.page.locator("#study-knowledge-privacy-note")
+        self.assertTrue(note.is_visible())
+        self.assertIn("sent to CommonGround", note.inner_text())
+        self.assertIn("Do not enter your name", note.inner_text())
+        self.assertIn("study-knowledge-privacy-note", self.page.locator("#study-knowledge-query").get_attribute("aria-describedby"))
+
     def test_visible_interactive_controls_have_accessible_names(self):
         unnamed = self.page.evaluate("""() => {
           const visible = el => !!(el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden';
