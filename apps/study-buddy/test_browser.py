@@ -106,7 +106,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_label("I approve saving or exporting this session's learning results.").check()
         self.assertFalse(export_button.is_disabled())
         self.assertTrue(self.page.locator("#cloud-save-button").is_disabled())
-        self.assertIn("not available", self.page.locator("#cloud-save-status").inner_text().lower())
+        self.assertIn("not configured", self.page.locator("#cloud-save-status").inner_text().lower())
         with self.page.expect_download() as download_info:
             export_button.click()
         download = download_info.value
@@ -136,7 +136,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
     def test_restricted_derivation_checker_runs_in_browser_without_mastery_claim(self):
         self.page.get_by_role("button", name="Check my derivation").click()
         feedback = self.page.locator("#derivation-feedback").inner_text()
-        self.assertIn("solution x = 5", feedback)
+        self.assertIn("give x = 5", feedback)
         self.assertIn("Mastery is NOT ASSESSED", feedback)
         self.page.locator("#derivation-equation-1").fill("3x = 14")
         self.page.get_by_role("button", name="Check my derivation").click()
