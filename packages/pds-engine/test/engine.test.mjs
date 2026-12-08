@@ -32,7 +32,7 @@ test("reproduction, independent replay and customer acceptance bind to one full 
   [8,{prototype_approval:true,approval_scope:"PROTOTYPE",external_side_effects:false}]
  ];
  for(const [i,e] of stages){const r=step(s,i,e);assert.equal(r.ok,true,JSON.stringify(r.errors));s=r.state;}
- const abbreviated=step(s,9,{test_status:"PASSED",source_revision:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",environment_recorded:true,raw_outputs_retained:true});
+ const abbreviated=step(s,9,{test_status:"PASSED",source_revision:"abcdef0123",environment_recorded:true,raw_outputs_retained:true});
  assert.equal(abbreviated.ok,false);
  assert.equal(abbreviated.errors[0].code,"REPRODUCTION_EVIDENCE_INCOMPLETE");
  const tested=step(s,9,{test_status:"PASSED",source_revision:candidateSha,environment_recorded:true,raw_outputs_retained:true});
