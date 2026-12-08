@@ -333,7 +333,8 @@ class StudyBuddyBrowserTests(unittest.TestCase):
 
         self.page.reload(wait_until="networkidle")
         self.assertTrue(self.page.get_by_label("School").is_checked())
-        self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text() if self.page.locator("#learner-scaffold").is_visible() else "one idea at a time")
+        self.start_lesson(topic="algebra", level="intermediate")
+        self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text())
 
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
