@@ -20,6 +20,7 @@
         <a class="nav-link" href="#research"><span aria-hidden="true">⌕</span> Research & evidence</a>
         <a class="nav-link" href="#analytics"><span aria-hidden="true">▥</span> Analytics</a>
         <a class="nav-link" href="#delivery"><span aria-hidden="true">◇</span> Product delivery</a>
+        <a class="nav-link" href="#safety"><span aria-hidden="true">◎</span> Youth protection</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="workspace-tag"><span class="status-dot"></span><span><strong>Prototype workspace</strong><small>Local demonstration data</small></span></div>
@@ -40,24 +41,30 @@
 
       <section class="metrics" aria-label="Workspace summary">
         <article class="metric-card"><span>Active product</span><strong>01</strong><small>Study Buddy · demonstration</small></article>
-        <article class="metric-card"><span>Lifecycle stage</span><strong>02 <em>/ 08</em></strong><small>Research and discovery</small></article>
+        <article class="metric-card"><span>Workflow stages</span><strong>14</strong><small>Canonical stages · illustrative only</small></article>
         <article class="metric-card"><span>Evidence items</span><strong>03</strong><small>Seeded reference records</small></article>
         <article class="metric-card"><span>Live analytics</span><strong class="metric-muted">Not connected</strong><small>Customer authorisation required</small></article>
       </section>
 
       <section id="delivery" class="panel lifecycle-panel">
-        <div class="section-heading"><div><p class="eyebrow">GOVERNED WORKFLOW</p><h2>Product lifecycle</h2></div><span class="status-chip">IN PROGRESS · DEMO</span></div>
-        <ol class="lifecycle" aria-label="Product lifecycle stages">
-          <li class="complete"><span class="step-icon">✓</span><strong>Request</strong><small>Captured</small></li>
-          <li class="current"><span class="step-icon">02</span><strong>Research</strong><small>In discovery</small></li>
-          <li><span class="step-icon">03</span><strong>Define</strong><small>Product brief</small></li>
-          <li><span class="step-icon">04</span><strong>Design</strong><small>UX / UI</small></li>
-          <li><span class="step-icon">05</span><strong>Build</strong><small>Prototype</small></li>
-          <li><span class="step-icon">06</span><strong>Test</strong><small>Qualification</small></li>
-          <li><span class="step-icon">07</span><strong>Verify</strong><small>Independent</small></li>
-          <li><span class="step-icon">08</span><strong>Approve</strong><small>Customer gate</small></li>
+        <div class="section-heading"><div><p class="eyebrow">CANONICAL GOVERNED WORKFLOW</p><h2>Product lifecycle</h2></div><span class="status-chip neutral">ILLUSTRATIVE · NOT EXECUTING</span></div>
+        <ol class="lifecycle" aria-label="Canonical fourteen-stage product lifecycle">
+          <li><span class="step-icon">00</span><strong>Recover</strong><small>Existing work</small></li>
+          <li><span class="step-icon">01</span><strong>Intake</strong><small>Authority & consent</small></li>
+          <li><span class="step-icon">02</span><strong>Classify</strong><small>Product & risk</small></li>
+          <li><span class="step-icon">03</span><strong>Research</strong><small>Evidence & claims</small></li>
+          <li><span class="step-icon">04</span><strong>Analytics</strong><small>Optional / consented</small></li>
+          <li><span class="step-icon">05</span><strong>Requirements</strong><small>Needs & measures</small></li>
+          <li><span class="step-icon">06</span><strong>Alternatives</strong><small>Options & trade-offs</small></li>
+          <li><span class="step-icon">07</span><strong>Governance</strong><small>Safety & privacy</small></li>
+          <li><span class="step-icon">08</span><strong>Prototype</strong><small>Approved scope</small></li>
+          <li><span class="step-icon">09</span><strong>Reproduce</strong><small>Controlled test</small></li>
+          <li><span class="step-icon">10</span><strong>Verify</strong><small>Independent replay</small></li>
+          <li><span class="step-icon">11</span><strong>Accept</strong><small>Customer approval</small></li>
+          <li><span class="step-icon">12</span><strong>Release</strong><small>Pilot & monitoring</small></li>
+          <li><span class="step-icon">13</span><strong>Improve</strong><small>Change control</small></li>
         </ol>
-        <p class="workflow-note">DingoOS roles: <b>α Generation</b> · <b>β Assessment</b> · <b>γ Governance</b> · <b>Σ Synthesis</b>. C4PO coordinates; C5PO independently verifies. Neither can approve release.</p>
+        <p class="workflow-note"><b>Static workflow illustration:</b> this prototype does not advance stages or record approvals. Each future transition must be backed by versioned evidence and a scoped authorisation. <b>DingoOS roles:</b> α Generation · β Assessment · γ Governance · Σ Synthesis. <b>C2PO</b> owns authority/orchestration boundaries; <b>C3PO</b> coordinates knowledge synthesis; <b>C4PO</b> is an optional specialist reasoning role only when verified; <b>C5PO</b> is independent verification and cannot approve release.
       </section>
 
       <div class="content-grid">
@@ -159,7 +166,7 @@
               <div class="form-row"><div><label for="input-hashes">Input / dataset hashes *</label><textarea id="input-hashes" rows="2" required maxlength="1200" placeholder="Algorithm and digest, one per line"></textarea></div><div><label for="output-hashes">Output / result hashes *</label><textarea id="output-hashes" rows="2" required maxlength="1200" placeholder="Algorithm and digest, one per line"></textarea></div></div>
               <label for="expected-result">Expected result and acceptance criterion *</label><textarea id="expected-result" rows="2" required maxlength="1200"></textarea>
               <label for="observed-result">Observed result and comparison *</label><textarea id="observed-result" rows="2" required maxlength="1200"></textarea>
-              <div class="form-row"><div><label for="run-status">Reproduction outcome *</label><select id="run-status"><option value="IN_PROGRESS">IN_PROGRESS</option><option value="REPRODUCED">REPRODUCED</option><option value="PARTIALLY_REPRODUCED">PARTIALLY_REPRODUCED</option><option value="FAILED">FAILED</option><option value="NOT_REPRODUCIBLE">NOT_REPRODUCIBLE</option></select></div><div><label for="run-artifacts">Raw artifact references *</label><input id="run-artifacts" required maxlength="1200" placeholder="Repository paths, immutable URLs or lab record IDs"></div></div>
+              <div class="form-row"><div><label for="run-status">Submitter-reported outcome (unverified) *</label><select id="run-status"><option value="NO_RESULT_REPORTED">No result reported</option><option value="SELF_REPORTED_SUCCESS">Submitter reports success</option><option value="SELF_REPORTED_PARTIAL">Submitter reports partial result</option><option value="SELF_REPORTED_FAILURE">Submitter reports failure</option><option value="SELF_REPORTED_INCONCLUSIVE">Submitter reports inconclusive result</option></select></div><div><label for="run-artifacts">Raw artifact references *</label><input id="run-artifacts" required maxlength="1200" placeholder="Repository paths, immutable URLs or lab record IDs"></div></div>
               <label for="run-limitations">Uncertainty, deviations and limitations *</label><textarea id="run-limitations" rows="2" required maxlength="1600"></textarea>
               <div class="form-actions"><p>Manual evidence record only; no execution or artifact verification.</p><button class="primary-button" id="save-reproduction" type="submit" disabled>Record reproduction attempt</button></div>
               <p id="reproduction-status" class="form-status" role="status" aria-live="polite"></p>
@@ -196,6 +203,19 @@
           <small class="muted-note">No Google account, property, credential or analytics data is connected in this prototype.</small>
         </section>
       </div>
+
+      <section id="safety" class="panel safety-panel">
+        <div class="section-heading"><div><p class="eyebrow">CROSS-CUTTING CONTROL PLANE</p><h2>Youth Protection Layer</h2></div><span class="status-chip neutral">DESIGN REVIEW REQUIRED</span></div>
+        <p class="safety-intro">The YPL applies across intake, research, design, build, testing and release. It combines safe defaults, contextual detection, proportionate intervention, support, human safeguarding, appeal and continuous review. This local prototype does not moderate content or provide safeguarding operations.</p>
+        <div class="safety-controls">
+          <article><strong>Prevent</strong><p>Age-appropriate defaults, privacy minimisation, safer interaction design and abuse-resistant onboarding.</p></article>
+          <article><strong>Detect</strong><p>Context-aware checks for harassment, hate, threats, exploitation indicators and other defined harms.</p></article>
+          <article><strong>Intervene</strong><p>Proportionate restrictions for clear harms; human review for ambiguous, contextual or high-impact cases.</p></article>
+          <article><strong>Support</strong><p>Accessible explanations, reporting, user controls, trusted-adult or educator support where appropriate.</p></article>
+          <article><strong>Escalate & appeal</strong><p>Accountable human safeguarding response, documented incident paths and meaningful appeals.</p></article>
+        </div>
+        <p class="safety-note"><strong>Australian release gate:</strong> classify the actual service and user-to-user features; complete a documented risk assessment under the amended Online Safety Act; check the registered Children’s Online Privacy Code and applicable state/territory duties; obtain privacy, safeguarding and legal review. Education-related exclusions from the social media minimum-age scheme must not be treated as a general privacy or safety exemption.</p>
+      </section>
 
       <footer class="page-footer"><span>DingoOS Product Design & Research Studio · UI shell POC</span><span>Local-only demo · no persistence · no deployment</span></footer>
     </main>
