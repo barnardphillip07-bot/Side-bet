@@ -50,6 +50,9 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_label("Topic").select_option(topic)
         self.page.get_by_label("Explanation level").select_option(level)
         self.page.get_by_role("button", name="Start learning session").click()
+        # Complete the authored teaching sequence before testing practice controls.
+        while self.page.locator("#guided-model-panel").is_visible():
+            self.page.get_by_role("button", name="Continue").click() if self.page.get_by_role("button", name="Continue").is_visible() else self.page.get_by_role("button", name="Start practice").click()
 
     def answer(self, value, unit=""):
         self.page.get_by_label("Your answer").fill(value)
