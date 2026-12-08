@@ -106,7 +106,7 @@ test("explains that an equivalent but unfinished equation still needs x isolated
     steps: [{ operation: "SUBTRACT_BOTH_SIDES", operand: 5, equation: "3x = 15", source: "LEARNER" }]
   });
   assert.equal(result.firstFailedStep, 2);
-  assert.match(explainDerivationFailure(result), /x is not isolated/i);
+  assert.match(explainDerivationFailure(result), /x has not been left by itself/i);
 });
 
 test("unsupported starting notation receives bounded-scope feedback", () => {
