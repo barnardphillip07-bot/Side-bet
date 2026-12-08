@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DingoOS Product Design and Research Studio — local prototype">
+  <title>DingoOS Product Design Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="DingoOS Studio home"><span class="brand-mark">D</span><span><strong>DingoOS</strong><small>PRODUCT STUDIO</small></span></a>
+      <p class="nav-label">WORKSPACE</p>
+      <nav>
+        <a class="nav-link active" href="#overview" aria-current="page"><span aria-hidden="true">▦</span> Overview</a>
+        <a class="nav-link" href="#intake"><span aria-hidden="true">＋</span> Customer requests</a>
+        <a class="nav-link" href="#research"><span aria-hidden="true">⌕</span> Research & evidence</a>
+        <a class="nav-link" href="#analytics"><span aria-hidden="true">▥</span> Analytics</a>
+        <a class="nav-link" href="#delivery"><span aria-hidden="true">◇</span> Product delivery</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="workspace-tag"><span class="status-dot"></span><span><strong>Prototype workspace</strong><small>Local demonstration data</small></span></div>
+        <p class="sidebar-foot">DingoOS · governed product lifecycle</p>
+      </div>
+    </aside>
+
+    <main id="main" class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">PRODUCT DEVELOPMENT / WORKSPACE</p><h1>Product Design Studio</h1></div>
+        <div class="top-actions"><span class="read-only-pill">DEMO · NO LIVE CONNECTIONS</span><button class="avatar" type="button" aria-label="Demo user profile">P</button></div>
+      </header>
+
+      <section id="overview" class="welcome">
+        <div><p class="eyebrow">YOUR PRODUCT PIPELINE</p><h2>Turn a good idea into a verified product.</h2><p>Research, define, design and test customer-requested products through one evidence-aware workflow.</p></div>
+        <a class="primary-button" href="#intake">＋ New product request</a>
+      </section>
+
+      <section class="metrics" aria-label="Workspace summary">
+        <article class="metric-card"><span>Active product</span><strong>01</strong><small>Study Buddy · demonstration</small></article>
+        <article class="metric-card"><span>Lifecycle stage</span><strong>02 <em>/ 08</em></strong><small>Research and discovery</small></article>
+        <article class="metric-card"><span>Evidence items</span><strong>03</strong><small>Seeded reference records</small></article>
+        <article class="metric-card"><span>Live analytics</span><strong class="metric-muted">Not connected</strong><small>Customer authorisation required</small></article>
+      </section>
+
+      <section id="delivery" class="panel lifecycle-panel">
+        <div class="section-heading"><div><p class="eyebrow">GOVERNED WORKFLOW</p><h2>Product lifecycle</h2></div><span class="status-chip">IN PROGRESS · DEMO</span></div>
+        <ol class="lifecycle" aria-label="Product lifecycle stages">
+          <li class="complete"><span class="step-icon">✓</span><strong>Request</strong><small>Captured</small></li>
+          <li class="current"><span class="step-icon">02</span><strong>Research</strong><small>In discovery</small></li>
+          <li><span class="step-icon">03</span><strong>Define</strong><small>Product brief</small></li>
+          <li><span class="step-icon">04</span><strong>Design</strong><small>UX / UI</small></li>
+          <li><span class="step-icon">05</span><strong>Build</strong><small>Prototype</small></li>
+          <li><span class="step-icon">06</span><strong>Test</strong><small>Qualification</small></li>
+          <li><span class="step-icon">07</span><strong>Verify</strong><small>Independent</small></li>
+          <li><span class="step-icon">08</span><strong>Approve</strong><small>Customer gate</small></li>
+        </ol>
+        <p class="workflow-note">DingoOS roles: <b>α Generation</b> · <b>β Assessment</b> · <b>γ Governance</b> · <b>Σ Synthesis</b>. C4PO coordinates; C5PO independently verifies. Neither can approve release.</p>
+      </section>
+
+      <div class="content-grid">
+        <section id="intake" class="panel intake-panel">
+          <div class="section-heading"><div><p class="eyebrow">START WITH THE CUSTOMER</p><h2>Product request</h2></div><span class="demo-label">SYNTHETIC EXAMPLE</span></div>
+          <form id="request-form">
+            <label for="product-name">Product or project name</label>
+            <input id="product-name" name="productName" value="Study Buddy English / LOTE" required maxlength="100">
+            <label for="problem">What problem should this product solve?</label>
+            <textarea id="problem" name="problem" rows="3" required maxlength="1200">Help language learners build durable recall, construct accurate sentences and understand register in real contexts.</textarea>
+            <div class="form-row">
+              <div><label for="audience">Primary audience</label><input id="audience" name="audience" value="English and LOTE learners" maxlength="120"></div>
+              <div><label for="product-type">Product type</label><select id="product-type" name="productType"><option>Education / software</option><option>Software / AI</option><option>Physical product</option><option>Electronics</option><option>Service</option><option>Other</option></select></div>
+            </div>
+            <label for="constraints">Important constraints</label>
+            <textarea id="constraints" name="constraints" rows="2" maxlength="800">Local-first retrieval scheduling; preserve learner attempts; language variety aware; Auslan treated as a signed language; privacy and safeguarding by design.</textarea>
+            <div class="form-actions"><p>Demo only. This form does not transmit or save customer data.</p><button class="primary-button" type="submit">Update product brief</button></div>
+            <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="panel brief-panel">
+          <div class="section-heading"><div><p class="eyebrow">LIVE LOCAL PREVIEW</p><h2>Product brief</h2></div><span class="status-chip neutral">DRAFT</span></div>
+          <div class="brief-content" aria-live="polite">
+            <h3 id="brief-title">Study Buddy English / LOTE</h3>
+            <p id="brief-problem">Help language learners build durable recall, construct accurate sentences and understand register in real contexts.</p>
+            <dl><div><dt>Audience</dt><dd id="brief-audience">English and LOTE learners</dd></div><div><dt>Type</dt><dd id="brief-type">Education / software</dd></div><div><dt>Constraints</dt><dd id="brief-constraints">Local-first retrieval scheduling; preserve learner attempts; language variety aware; Auslan treated as a signed language; privacy and safeguarding by design.</dd></div></dl>
+          </div>
+          <div class="brief-footer"><span class="status-dot"></span>Unsaved local preview · no backend</div>
+        </section>
+      </div>
+
+      <div class="content-grid lower-grid">
+        <section id="research" class="panel">
+          <div class="section-heading"><div><p class="eyebrow">SOURCE-FIRST DISCOVERY</p><h2>Research & evidence</h2></div><span class="status-chip neutral">3 DEMO RECORDS</span></div>
+          <article class="evidence-item"><span class="evidence-type">EXISTING PROJECT ASSET</span><h3>Study Buddy POC architecture</h3><p>CommonGround roles, learning journey, provenance, safeguarding and C4PO/C5PO boundaries.</p><small>PR #70 · Design baseline · Not deployed</small></article>
+          <article class="evidence-item"><span class="evidence-type">RESEARCH SCHEMA</span><h3>Google-first research environments</h3><p>Source classes, licence, publication date, review status and reproduction status.</p><small>PR #24 · Specification · No live ingestion</small></article>
+          <article class="evidence-item"><span class="evidence-type">GOVERNANCE / ANALYTICS</span><h3>Evidence-aware project metrics</h3><p>Delivery, evidence maturity and release decisions remain separate dimensions.</p><small>PR #21 · Contract and tests · No live dashboard</small></article>
+        </section>
+
+        <section id="analytics" class="panel analytics-panel">
+          <div class="section-heading"><div><p class="eyebrow">OPTIONAL CUSTOMER DATA</p><h2>Analytics connection</h2></div><span class="status-chip neutral">DISCONNECTED</span></div>
+          <div class="connection-icon" aria-hidden="true">GA</div>
+          <h3>Google Analytics 4</h3>
+          <p>Use customer-authorised, read-only analytics to understand product journeys and identify improvement opportunities.</p>
+          <ul><li>Customer selects the GA4 property.</li><li>Explicit permission and reporting window.</li><li>Metric definitions and source timestamps retained.</li><li>Revocation stops future access.</li></ul>
+          <button class="secondary-button" type="button" disabled aria-disabled="true">Connection not configured</button>
+          <small class="muted-note">No Google account, property, credential or analytics data is connected in this prototype.</small>
+        </section>
+      </div>
+
+      <footer class="page-footer"><span>DingoOS Product Design & Research Studio · UI shell POC</span><span>Local-only demo · no persistence · no deployment</span></footer>
+    </main>
+  </div>
+</body>
+</html>
