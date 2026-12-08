@@ -336,6 +336,20 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.start_lesson(topic="algebra", level="intermediate")
         self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text())
 
+    def test_subject_hub_keyboard_context_selection_and_lesson_activation(self):
+        school = self.page.get_by_label("School")
+        school.focus()
+        self.page.keyboard.press("ArrowRight")
+        self.assertTrue(self.page.get_by_label("University").is_checked())
+        self.page.keyboard.press("ArrowRight")
+        self.assertTrue(self.page.get_by_label("Adult / lifelong learning").is_checked())
+        self.page.keyboard.press("Tab")
+        focused = self.page.locator(":focus")
+        self.assertEqual(focused.get_attribute("data-start-lesson"), "algebra")
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.page.locator("#topic").input_value(), "algebra")
+        self.assertTrue(self.page.locator("#lesson-panel").is_visible())
+
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
         self.assertEqual(self.page.locator("header").count(), 1)
@@ -343,7 +357,9 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertTrue(self.page.get_by_role("heading", name="Choose what you want to learn").is_visible())
         self.page.keyboard.press("Tab")
         self.assertTrue(self.page.locator(":focus").count() == 1)
-        for width in (320, 375, 390):
+        # 640 CSS px is a narrow-layout proxy for a 1280 px viewport at 200% zoom;
+        # it is not a substitute for testing actual browser zoom or assistive technology.
+        for width in (320, 375, 390, 640):
             self.page.set_viewport_size({"width": width, "height": 844})
             self.assertLessEqual(self.page.locator("body").evaluate("el => el.scrollWidth"), width)
             self.assertTrue(self.page.get_by_role("heading", name="English & LOTE").is_visible())
