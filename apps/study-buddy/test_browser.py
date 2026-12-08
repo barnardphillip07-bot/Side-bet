@@ -310,5 +310,18 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("does not alter lesson content", self.page.locator("#learner-context-note").inner_text())
 
 
+    def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
+        self.assertEqual(self.page.locator("main").count(), 1)
+        self.assertEqual(self.page.locator("header").count(), 1)
+        self.assertEqual(self.page.get_by_role("group", name="Learning context").count(), 1)
+        self.assertTrue(self.page.get_by_role("heading", name="Choose what you want to learn").is_visible())
+        self.page.keyboard.press("Tab")
+        self.assertTrue(self.page.locator(":focus").count() == 1)
+        for width in (320, 375, 390):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            self.assertLessEqual(self.page.locator("body").evaluate("el => el.scrollWidth"), width)
+            self.assertTrue(self.page.get_by_role("heading", name="English & LOTE").is_visible())
+
+
 if __name__ == "__main__":
     unittest.main()
