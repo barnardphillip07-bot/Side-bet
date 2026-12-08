@@ -2,6 +2,13 @@
 
 **Status:** harness implementation; DUT qualification blocked pending approved revision-specific decks and limits.
 
+## Authority and board links
+
+- Programme authority: [ZPE programme board #5](https://github.com/barnardphillip07-bot/Side-bet/issues/5).
+- Source-recovery execution item: [#79 SW-ZPE-01-SPICE-SOURCE-RECOVERY-001](https://github.com/barnardphillip07-bot/Side-bet/issues/79).
+- Harness implementation/review: [draft PR #78](https://github.com/barnardphillip07-bot/Side-bet/pull/78).
+- Portfolio coordination: [#41](https://github.com/barnardphillip07-bot/Side-bet/issues/41). Native GitHub Projects configuration remains separately gated by [#22](https://github.com/barnardphillip07-bot/Side-bet/issues/22); issue links do not imply that Projects views or fields have been configured.
+
 ## Revision separation
 
 - `rev0.7/manifest.json` is the T2.4 analytical/switching-audit track.
@@ -24,13 +31,14 @@ Requires ngspice on PATH. The GitHub Actions workflow installs ngspice and execu
 
 ## Run a revision DUT deck
 
-First, place the approved, revision-controlled ngspice deck in that revision's directory and update that revision's manifest with:
-- exact deck path and SHA-256;
-- source/revision document identifiers and approval;
-- required named measurements and numerical acceptance limits (units and tolerances);
-- required raw output filename.
+Do not enable a revision until its independent source-recovery work package [#79](https://github.com/barnardphillip07-bot/Side-bet/issues/79) is complete. For each revision, recover and authenticate:
+- exact original deck, referenced models/subcircuits and dependency files;
+- governing source record, revision identity, approval authority and approval record;
+- SHA-256 for every source input;
+- required named measurements, units, operating conditions, expected values and tolerances;
+- required raw output filename and measurement protocol.
 
-Then run:
+Then place the approved deck in that revision's directory and update only that revision's manifest. Do not infer topology from analytical resonance values or transfer limits between revisions.
 
 ```sh
 python3 engineering/sw-zpe-01/spice/run_ngspice.py --revision rev0.7
@@ -47,10 +55,10 @@ Each run is stored under `artifacts/<revision>/<UTC timestamp>_<run-id>/` with:
 - complete simulator log;
 - simulator-generated raw data;
 - parsed measurements;
-- JSON report and PASS/FAIL/BLOCKED disposition.
+- JSON run report and PASS/FAIL disposition.
 
-A PASS means only that the declared circuit deck ran in ngspice and its declared numerical acceptance checks passed. It does **not** establish physical hardware performance, model-to-hardware correlation, energy gain, or zero-point-energy extraction.
+A blocked manifest exits before simulation; it is NOT_RUN, not PASS or FAIL. A PASS means only that the declared circuit deck ran in ngspice and its declared numerical acceptance checks passed. It does **not** establish physical hardware performance, model-to-hardware correlation, energy gain, or zero-point-energy extraction.
 
 ## Current blockers (intentional)
 
-The repository baseline inspected for this harness did not contain approved Rev 0.7 or Rev 1.2 native DUT decks, switching topology source files, or revision-specific acceptance-limit manifests. Known project-context values (including the analytical/FEM resonance figures) are not sufficient to reconstruct the switching circuit. Those source records must be supplied and authenticated before DUT qualification can be enabled.
+The repository baseline inspected for this harness did not contain authenticated Rev 0.7 or Rev 1.2 native DUT decks, switching topology source files, approval records or revision-specific acceptance-limit manifests. Known project-context values (including analytical/FEM resonance figures and synthetic regression counts) are not substitutes for those sources or acceptance criteria. Recover the independent source bundles through [#79](https://github.com/barnardphillip07-bot/Side-bet/issues/79) before enabling either run.
