@@ -53,7 +53,29 @@ Official sources:
 - eSafety Basic Online Safety Expectations: https://www.esafety.gov.au/industry/basic-online-safety-expectations
 - eSafety Regulatory Guidance, February 2026: https://www.esafety.gov.au/sites/default/files/2026-02/Basic-Online-Safety-Expectations-regulatory-guidance-February-2026.pdf
 
-### 2.3 Accessibility and human rights
+### 2.3 Online Safety Amendment (Digital Duty of Care) Act 2026
+
+The `Online Safety Amendment (Digital Duty of Care) Act 2026` (No. 117, 2026) received Royal Assent on 2 December 2026. Its commencement table provides:
+- Schedule 1 commenced on 3 December 2026.
+- Schedules 2 and 3, including the new Digital Duty of Care framework in Schedule 2, commence on 2 December 2027.
+
+Accordingly, as at 8 December 2026, the Act is enacted, but the new Schedule 2 Digital Duty of Care provisions are not yet in force. Build the controls and evidence process ahead of commencement; do not misstate them as already operative.
+
+The enacted Schedule 2 is directly relevant to the Study Buddy design:
+- Section 25C describes a safe online environment as protecting people in Australia from seriously harmful material/conduct and children from material/conduct harmful to children and harms associated with design features.
+- Section 25D includes categories such as child sexual exploitation/abuse, grooming, sexual violence, non-consensual fake nudes/intimate images, extreme violence, explicit threats of physical violence, gender-based violence, menacing/harassing conduct likely to cause serious harm, encouragement of suicide/self-harm, terrorism-related material and violent extremism.
+- Section 25E identifies child-harm categories including pornography, disordered eating encouragement, hostility towards women/gender equality, glorification of crime or dangerous stunts, abuse/harassment/bullying, and simulated emotional intimacy that fosters a child's dependence in place of human relationships.
+- Section 25F excludes specified material, including material for educational, scientific, medical, academic or historical research, literary/artistic/educational purposes (subject to the statutory conditions), public health/safety, harm reduction and public interest. Moderation must respect these exclusions and must not collapse legitimate educational, historical, journalistic or critical discussion into harmful endorsement.
+- Section 26 requires appropriate and effective measures to mitigate risks identified in assessments, taking account of risk, privacy and proportionality.
+- Section 27 requires written service risk assessments identifying foreseeable risks, material/conduct, design features (including those that could result in addictive behaviour), affected persons, likelihood/severity, mitigations, expected effectiveness and review. The enacted text requires review at least annually and before significant changes, and retention for at least six years, once the provisions commence.
+- Sections 27A–27BA provide for user empowerment tools if prescribed; any required tools must be accessible, easy to use, prominent, functional and ongoing.
+- Section 27D provides age-assurance/access-control requirements where there is a reasonably foreseeable risk that a child could access or be exposed to pornographic material, subject to its statutory conditions and exceptions. Do not introduce age assurance without first establishing whether this trigger applies and assessing privacy impacts.
+
+Official primary source:
+- Federal Register of Legislation, Act No. 117, 2026: https://www.legislation.gov.au/C2026A00117/asmade
+- Commencement table and operative provisions: https://www.legislation.gov.au/C2026A00117/asmade/2026-12-02/text/original/epub/OEBPS/document_1/document_1.html
+
+### 2.4 Accessibility and human rights
 
 The Australian Human Rights Commission recommends WCAG 2.2 Level AA as a minimum accessibility target. Child safety and accessibility must be assessed together; safety controls must not block assistive technology or exclude learners with disability.
 
@@ -119,6 +141,7 @@ The Youth Protection Layer is an ecosystem-level requirement for any future Stud
 - Use risk-tiered handling: prevent delivery/publication for clearly high-confidence severe violations; hold ambiguous/high-impact cases for trained human review; allow low-risk educational content where lawful and safe. Preserve reversibility and appeal.
 - Provide accessible report, block and complaint controls wherever interpersonal or user-generated features exist. A report control must route to a staffed and accountable service; do not create a cosmetic or unmonitored reporting button.
 - Test coordinated harassment, pile-ons, repeated abuse, evasion, code-switching, dialect variation, misspellings, quotations and false-positive scenarios with synthetic fixtures.
+- Do not introduce streaks, coercive reminders, infinite-scroll feeds, emotional-exclusivity language or simulated intimacy that encourages children to substitute the AI for human relationships. Review all design features for addictive or dependency-inducing effects.
 - Keep an auditable record of policy version, action, reason, reviewer, appeal and outcome while minimising retained content and personal data.
 - Never let an AI model be the sole legal adjudicator or final decision-maker for consequential child-safety action. Define human review and emergency escalation ownership.
 - Measure false positives, false negatives, time-to-triage, appeal reversals and user safety outcomes. Do not claim proactive prevention is effective without measured evidence.
@@ -171,6 +194,7 @@ Until all gates below pass:
 ## 7. Acceptance gates — mandatory before pilot/release
 
 - [ ] Final Privacy (Children’s Online Privacy) Code 2026 instrument and commencement verified from the Federal Register after registration.
+- [ ] Digital Duty of Care Act Schedule 2 commencement and any subsequent eSafety instruments/guidelines checked; written risk-assessment process, annual/significant-change review and six-year retention controls prepared for 2 December 2027 if applicable.
 - [ ] Legal applicability assessment signed by competent Australian privacy/online-safety counsel.
 - [ ] Data-flow map and Privacy Impact Assessment independently reviewed.
 - [ ] Best-interests and child-rights impact assessment completed with child-welfare expertise.
