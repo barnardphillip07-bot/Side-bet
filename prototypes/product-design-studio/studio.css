@@ -17,3 +17,23 @@
 .evidence-records textarea{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}
 .schema-note{font-size:10px;color:#7c8b94;margin:15px 0 0}
 @media(max-width:560px){.evidence-form .form-row{grid-template-columns:1fr;gap:0}.captured-evidence{padding-right:0;padding-bottom:34px}.review-state{top:auto;bottom:8px;left:0;right:auto}}
+
+/* Separate local source-review event workflow */
+.review-workflow{border-top:1px solid #e5ecef;margin-top:22px;padding-top:18px}
+.review-workflow .section-heading h3{font-size:15px;margin:0}
+.review-explainer{font-size:11px;color:#637582;margin:-7px 0 13px}
+.review-form{border:1px solid #e5ecef;border-radius:9px;padding:15px;background:#fbfcfd}
+.review-form label,.review-events>label{display:block;font-size:11px;font-weight:750;color:#344b59;margin:0 0 5px}
+.review-form input,.review-form textarea,.review-form select,.review-events textarea{width:100%;border:1px solid #d7e1e6;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:12px;padding:10px;margin:0 0 12px}
+.review-form input:focus,.review-form textarea:focus,.review-form select:focus,.review-events textarea:focus{outline:3px solid #bce7e2;border-color:var(--teal)}
+.review-form .form-actions{margin-top:2px}
+.review-events{margin-top:17px}
+.review-events h4{font-size:13px;margin:0}
+.review-event{border-top:1px solid #e8eef1;padding:11px 0}
+.review-event h5{font-size:11px;margin:0 0 4px;text-transform:capitalize}
+.review-event p{font-size:10px;color:#667985;margin:3px 0;overflow-wrap:anywhere}
+.review-events textarea{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}
+.independent-gate{border-left:3px solid #b77822;background:#fff9ed;padding:11px 13px;margin-top:14px}
+.independent-gate strong{font-size:10px;color:#805819}
+.independent-gate p{font-size:10px;color:#6d6250;margin:4px 0 0}
+@media(max-width:560px){.review-form .form-row{grid-template-columns:1fr;gap:0}.review-form .form-actions{align-items:stretch}.review-form .form-actions .primary-button{width:100%}}
