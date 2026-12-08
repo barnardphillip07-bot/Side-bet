@@ -13,6 +13,12 @@ function schemaProblems(schema, path = "$schema") {
   for (const key of Object.keys(schema)) {
     if (!SUPPORTED.has(key)) problems.push({ path, keyword: key, message: "Unsupported schema keyword; refusing to ignore it." });
   }
+  if (schema.type !== undefined && !["object","array","string","integer","number","boolean","null"].includes(schema.type)) problems.push({ path, keyword: "type", message: "Unsupported or invalid schema type." });
+  if (schema.format !== undefined && !["date","date-time"].includes(schema.format)) problems.push({ path, keyword: "format", message: "Unsupported format; refusing to ignore it." });
+  if (schema.pattern !== undefined) { try { new RegExp(schema.pattern); } catch { problems.push({ path, keyword: "pattern", message: "Invalid regular expression in schema." }); } }
+  if (schema.required !== undefined && (!Array.isArray(schema.required) || !schema.required.every(x => typeof x === "string"))) problems.push({ path, keyword: "required", message: "required must be an array of strings." });
+  if (schema.enum !== undefined && !Array.isArray(schema.enum)) problems.push({ path, keyword: "enum", message: "enum must be an array." });
+  if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== "boolean" && !isObject(schema.additionalProperties)) problems.push({ path, keyword: "additionalProperties", message: "additionalProperties must be boolean or a schema." });
   if (schema.properties !== undefined) {
     if (!isObject(schema.properties)) problems.push({ path, keyword: "properties", message: "properties must be an object." });
     else for (const [key, child] of Object.entries(schema.properties)) problems.push(...schemaProblems(child, path + ".properties." + key));
@@ -23,14 +29,14 @@ function schemaProblems(schema, path = "$schema") {
 }
 
 function validDate(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(value + "T00:00:00Z");
   return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === value;
 }
 
 function validDateTime(value) {
   if (typeof value !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value)) return false;
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return false;
   return !Number.isNaN(Date.parse(value));
 }
 
