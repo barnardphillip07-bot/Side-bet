@@ -146,7 +146,7 @@ const state = {
 
 // Cloud persistence is opt-in per deployed environment. Default remains disabled.
 // An isolated acceptance build may set this global after injecting its own Supabase config.
-const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = globalThis.STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED === true || document.querySelector('meta[name="study-buddy-cloud-persistence"]')?.content === "enabled";
+const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = globalThis.STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED === true || (typeof document !== "undefined" && document.querySelector('meta[name="study-buddy-cloud-persistence"]')?.content === "enabled");
 const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save not configured for this build. Cloud saving remains disabled. Use the approved JSON export or optional device-only recovery.";
 
 let resumeOptIn = false;
