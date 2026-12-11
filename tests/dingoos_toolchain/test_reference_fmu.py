@@ -26,7 +26,7 @@ class ReferenceFMUIntegrationTests(unittest.TestCase):
         self.assertEqual(validate_fmu(str(self.path)), [])
         gate = to_verification_gate(inspection)
         self.assertEqual(gate["result"], "PASS")
-        self.assertIn(self.path.name, "BouncingBall.fmu")
+        self.assertEqual(self.path.name, "BouncingBall.fmu")
 
     def test_fmpy_runs_reference_cosimulation(self):
         import numpy as np
