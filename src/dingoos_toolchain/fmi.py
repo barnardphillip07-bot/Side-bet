@@ -105,9 +105,9 @@ def _schema_bundle(schema_path: str | Path | None = None) -> tuple[Path, str]:
     digest = hashlib.sha256()
     for item in sorted(schema_dir.glob("*.xsd"), key=lambda value: value.name):
         digest.update(item.name.encode("utf-8"))
-        digest.update(b"\\0")
+        digest.update(b"\x00")
         digest.update(item.read_bytes())
-        digest.update(b"\\0")
+        digest.update(b"\x00")
     return schema_file, digest.hexdigest()
 
 
@@ -229,6 +229,8 @@ def inspect_fmu(
         if model_xml is None:
             raise FMIInspectionError("modelDescription.xml could not be read")
 
+    if b"<!DOCTYPE" in model_xml.upper() or b"<!ENTITY" in model_xml.upper():
+        raise FMIInspectionError("DTD and entity declarations are forbidden in modelDescription.xml")
     try:
         model_xml.decode("utf-8")
         root = ET.fromstring(model_xml)
