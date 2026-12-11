@@ -368,26 +368,35 @@ def to_fmpy_simulation_gate(
         "series": series,
     }
     output_bytes = json.dumps(output_record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return {
-        "gate_id": gate_id,
-        "subject_id": inspection.package_sha256,
-        "domain": "engineering",
-        "method": "FMPy FMI 3.0 Co-Simulation; reference interoperability run",
-        "toolchain": {"name": "FMPy", "version": tool_version},
-        "input_hashes": [
-            inspection.package_sha256,
-            inspection.schema_bundle_sha256,
-            hashlib.sha256(config_bytes).hexdigest(),
-        ],
-        "output_hashes": [hashlib.sha256(output_bytes).hexdigest()],
-        "result": "PASS",
-        "limitations": [
-            "This gate records an FMI reference-fixture interoperability run only.",
-            "It does not validate any DingoOS model, original DingoOS equation, laboratory result, or physical system.",
-            "It does not establish model-form validity, calibration, uncertainty bounds, or engineering fitness for use.",
-            "The FMU is executed only in the separately controlled ephemeral CI runner; this helper does not execute FMUs.",
-        ],
-        "reviewer_type": "automated",
-        "reviewer_id": f"dingoos-fmi3-fmpy-adapter/{tool_version}",
-    }
+    with start_operation(
+        "dingoos.eis.fmpy_simulation_gate.build",
+        attributes={
+            "dingoos.tool.id": "fmpy-eis-gate-adapter",
+            "dingoos.tool.version": tool_version,
+            "dingoos.evidence.gate_id": gate_id,
+            "dingoos.result.status": "PASS",
+        },
+    ):
+        return attach_execution_context({
+            "gate_id": gate_id,
+            "subject_id": inspection.package_sha256,
+            "domain": "engineering",
+            "method": "FMPy FMI 3.0 Co-Simulation; reference interoperability run",
+            "toolchain": {"name": "FMPy", "version": tool_version},
+            "input_hashes": [
+                inspection.package_sha256,
+                inspection.schema_bundle_sha256,
+                hashlib.sha256(config_bytes).hexdigest(),
+            ],
+            "output_hashes": [hashlib.sha256(output_bytes).hexdigest()],
+            "result": "PASS",
+            "limitations": [
+                "This gate records an FMI reference-fixture interoperability run only.",
+                "It does not validate any DingoOS model, original DingoOS equation, laboratory result, or physical system.",
+                "It does not establish model-form validity, calibration, uncertainty bounds, or engineering fitness for use.",
+                "The FMU is executed only in the separately controlled ephemeral CI runner; this helper does not execute FMUs.",
+            ],
+            "reviewer_type": "automated",
+            "reviewer_id": f"dingoos-fmi3-fmpy-adapter/{tool_version}",
+        })
 
