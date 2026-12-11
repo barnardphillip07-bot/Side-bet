@@ -154,8 +154,34 @@ function localStorageOrNull() {
   try { return globalThis.localStorage; } catch { return null; }
 }
 function setCloudSaveUnavailable() {
-  $("cloud-save-button").disabled = true;
-  $("cloud-save-status").textContent = CLOUD_SAVE_UNAVAILABLE_MESSAGE;
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) {
+    $("cloud-save-button").disabled = true;
+    $("cloud-save-status").textContent = CLOUD_SAVE_UNAVAILABLE_MESSAGE;
+    $("commonground-signin-link").hidden = true;
+    return;
+  }
+  const approved = state.completed && $("approve-export").checked && !state.progressSaved;
+  $("cloud-save-button").disabled = !approved || !globalThis.__studyBuddyAuthenticated;
+  $("cloud-save-status").textContent = state.progressSaved
+    ? "Progress saved privately to your CommonGround account."
+    : globalThis.__studyBuddyAuthenticated
+      ? (approved ? "Ready to save your approved session privately to your CommonGround account." : "Complete the lesson and approve saving before using cloud save.")
+      : "Cloud saving is enabled for this isolated environment. Sign in to CommonGround first; no progress is saved until you approve it.";
+  $("commonground-signin-link").hidden = !!globalThis.__studyBuddyAuthenticated;
+}
+
+async function refreshCloudAuthStatus() {
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) return setCloudSaveUnavailable();
+  try {
+    const client = await getSupabase();
+    const { data, error } = await client.auth.getSession();
+    globalThis.__studyBuddyAuthenticated = !error && !!data?.session?.user?.id;
+    if (error) $("cloud-save-status").textContent = "Could not verify the CommonGround session. " + error.message;
+  } catch (error) {
+    globalThis.__studyBuddyAuthenticated = false;
+    $("cloud-save-status").textContent = "CommonGround authentication unavailable: " + String(error?.message || error);
+  }
+  setCloudSaveUnavailable();
 }
 
 function updateResumeControls() {
@@ -424,6 +450,7 @@ function finishSession() {
   $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. " + (state.lessonId === "algebra" ? derivationsVerified + " of 3 algebra derivation stages were checked successfully. " : "") + "This is a practice summary, not a mastery rating.";
   $("final-next").textContent = "Next step: explain the method in your own words, then revisit a varied problem after a delay. This prototype does not schedule or track a later review.";
   persistLocalCheckpoint();
+  setCloudSaveUnavailable();
 }
 
 function advanceQuestion() {
@@ -767,6 +794,7 @@ function init() {
   $("reflection-panel").hidden = true;
   $("derivation-transfer-button").hidden = true;
   updateResumeControls();
+  void refreshCloudAuthStatus();
 }
 
 if (typeof document !== "undefined") init();
