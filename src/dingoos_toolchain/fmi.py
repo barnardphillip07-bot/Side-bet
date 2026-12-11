@@ -18,7 +18,7 @@ import zipfile
 from xml.etree import ElementTree as ET
 
 INSPECTOR_VERSION = "0.1.0"
-FMI_VERSION_RE = re.compile(r"^3\\.0(?:\\.(?:0|1|2))?$")
+FMI_VERSION_RE = re.compile(r"^3\.0(?:\.(?:0|1|2))?$")
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 INTERFACE_ELEMENTS = ("ModelExchange", "CoSimulation", "ScheduledExecution")
 REQUIRED_XSD = {
@@ -68,7 +68,7 @@ class FMUInspection:
 
 
 def _normalise_archive_path(name: str) -> str:
-    if not name or "\\\\" in name or name.startswith("/"):
+    if not name or "\\" in name or name.startswith("/"):
         raise FMIInspectionError(f"unsafe or non-portable archive path: {name!r}")
     # Tolerate a leading ./ for import interoperability, but normalise it for
     # duplicate detection and record the normalised path in the manifest.
