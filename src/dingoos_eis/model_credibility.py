@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
 
 
 class ModelCredibilityError(ValueError):
@@ -36,12 +37,13 @@ def validate_model_credibility_record(
     try:
         import json
         schema = json.loads(schema_file.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
         structural = sorted(
             validator.iter_errors(record),
             key=lambda error: (list(map(str, error.absolute_path)), error.message),
         )
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, SchemaError) as exc:
         return (f"cannot load model credibility schema: {exc}",)
     errors = [
         f"{'/'.join(map(str, error.absolute_path)) or '$'}: {error.message}"
