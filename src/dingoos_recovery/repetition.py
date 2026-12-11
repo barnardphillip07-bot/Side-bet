@@ -98,6 +98,7 @@ def evaluate_response(
     task_state_mismatch: bool = False,
     explicit_repeat: bool = False,
     correction_intent: bool = False,
+    correction_ref: str | None = None,
     semantic_candidates: Sequence[Mapping[str, object]] = (),
     near_duplicate_threshold: float = 0.90,
     overlap_threshold: float = 0.65,
@@ -119,12 +120,21 @@ def evaluate_response(
     if near_duplicate_threshold < overlap_threshold:
         raise ValueError("near_duplicate_threshold must be greater than or equal to overlap_threshold")
 
+    if correction_intent and not (isinstance(correction_ref, str) and correction_ref.strip()):
+        raise ValueError("correction_intent requires a non-empty correction_ref")
+    if task_state_mismatch:
+        return RepetitionReport(
+            PROTOCOL_ID, PROTOCOL_VERSION, "R4", "CONTINUE",
+            "The proposed response conflicts with the authoritative current-task/scope state.",
+            (), explicit_repeat, True,
+            ("Reload authoritative task and scope state before responding.",),
+        )
     if explicit_repeat:
         return RepetitionReport(
             PROTOCOL_ID, PROTOCOL_VERSION, "R0", "ALLOW",
             "The user explicitly requested repetition or restatement.",
-            (), True, task_state_mismatch,
-            ("Explicit repeat requests override duplicate suppression.",),
+            (), True, False,
+            ("Explicit repeat requests override duplicate suppression when scope is valid.",),
         )
 
     normalized_candidate = normalize_text(candidate)
@@ -185,13 +195,10 @@ def evaluate_response(
         "Task-state and completion truth must come from authoritative task records.",
     ]
 
-    if task_state_mismatch:
-        level, decision = "R4", "CONTINUE"
-        reason = "The proposed response conflicts with the authoritative current-task/scope state."
-    elif correction_intent:
+    if correction_intent:
         level, decision = "R0", "ALLOW"
         reason = "The response is an intentional correction; prior material may be repeated where needed to correct it."
-        limitations.append("Correction intent is caller-declared and must be supported by the linked correction record.")
+        limitations.append(f"Correction intent source reference: {correction_ref}")
     elif repeated_completed_task:
         level, decision = "R3", "CONTINUE"
         reason = "The response repeats a deliverable already completed or accepted for this task."
