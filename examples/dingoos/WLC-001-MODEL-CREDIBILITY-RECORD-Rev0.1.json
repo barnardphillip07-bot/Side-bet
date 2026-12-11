@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.0",
+  "record_id": "DINGOOS-MCR-WLC-001-REV0.1",
+  "model_identity": {
+    "model_id": "WLC-001",
+    "revision": "Rev0.2",
+    "model_class": "Linear single-degree-of-freedom mass-spring-damper oscillator; source-faithful explicit-Euler numerical reconstruction",
+    "model_type": "HYBRID",
+    "author_id": "UNVERIFIED_SOURCE_AUTHORSHIP",
+    "owner_id": null
+  },
+  "source_lineage": {
+    "model_source_class": "DERIVED_RECONSTRUCTION",
+    "model_artifact_ref": "benchmarks/dingoos/wlc_001.py",
+    "model_artifact_git_blob_sha1": "c4f381fa8298d7d103b6236bb2d9b6a006628b4d",
+    "workload_spec_ref": "docs/dingoos/architecture-comparison/workloads/WLC-001-FROZEN-Rev0.2.json",
+    "workload_spec_git_blob_sha1": "9517151b6d34ffb6a7686634617ca5fd1592d202",
+    "historical_source_sha256": "548a7a5595bd5d81863fbc8815e45e0b0423c51712883b585135cfea3d369752",
+    "source_authentication_status": "RECOVERED_HASH_VERIFIED_NOT_AUTHENTICATED"
+  },
+  "intended_use": {
+    "description": "Fixed-input deterministic analytical/numerical comparison for software regression and DingoOS architecture-comparison workload testing.",
+    "decision_class": "SOFTWARE_TEST",
+    "operating_context": "WLC-001 Rev0.2 frozen workload only; exact deterministic inputs and derived Python harness."
+  },
+  "prohibited_uses": [
+    "Empirical, experimental or physical validation of a real mechanical system.",
+    "Hardware design, qualification, safety-critical or operational engineering decisions.",
+    "Evidence for zero-point-energy extraction, net energy generation or any physical energy-source claim.",
+    "Extrapolation beyond the exact frozen input point or use as a calibrated digital twin."
+  ],
+  "operating_domain": {
+    "domain_description": "Single fixed parameter point. This record does not establish a continuous validated operating envelope.",
+    "parameters": [
+      {"name": "mass", "unit": "kg", "lower_bound": 5.0, "upper_bound": 5.0, "nominal_value": 5.0},
+      {"name": "stiffness", "unit": "N/m", "lower_bound": 500.0, "upper_bound": 500.0, "nominal_value": 500.0},
+      {"name": "viscous_damping", "unit": "N*s/m", "lower_bound": 0.05, "upper_bound": 0.05, "nominal_value": 0.05},
+      {"name": "duration", "unit": "s", "lower_bound": 2.0, "upper_bound": 2.0, "nominal_value": 2.0},
+      {"name": "time_step", "unit": "s", "lower_bound": 0.001, "upper_bound": 0.001, "nominal_value": 0.001},
+      {"name": "initial_displacement", "unit": "m", "lower_bound": 1.0, "upper_bound": 1.0, "nominal_value": 1.0},
+      {"name": "initial_velocity", "unit": "m/s", "lower_bound": 0.0, "upper_bound": 0.0, "nominal_value": 0.0}
+    ],
+    "outputs": [
+      {"name": "damped_frequency", "unit": "Hz"},
+      {"name": "numerical_frequency_estimate", "unit": "Hz"}
+    ],
+    "extrapolation_permitted": false
+  },
+  "assumptions": [
+    {
+      "id": "WLC-A01",
+      "statement": "The reference model is a linear single-degree-of-freedom oscillator with constant mass, stiffness and viscous damping.",
+      "rationale": "This is the frozen mathematical workload definition, not a claim about a measured physical device.",
+      "status": "ACCEPTED_FOR_STATED_USE",
+      "evidence_ref": "docs/dingoos/architecture-comparison/workloads/WLC-001-FROZEN-Rev0.2.json"
+    },
+    {
+      "id": "WLC-A02",
+      "statement": "The damped-frequency analytical expression is used only in the underdamped domain.",
+      "rationale": "The implementation rejects non-underdamped inputs for this frequency estimator.",
+      "status": "ACCEPTED_FOR_STATED_USE",
+      "evidence_ref": "benchmarks/dingoos/wlc_001.py"
+    },
+    {
+      "id": "WLC-A03",
+      "statement": "The explicit-Euler update and zero-crossing estimator reproduce the specified historical algorithm fragment.",
+      "rationale": "The harness is a separate DERIVED_RECONSTRUCTION and is not the authenticated original implementation.",
+      "status": "PROVISIONAL",
+      "evidence_ref": "docs/dingoos/architecture-comparison/workloads/WLC-001-FROZEN-Rev0.2.json"
+    },
+    {
+      "id": "WLC-A04",
+      "statement": "Wall-clock identifiers, random sensor noise and external sensor/network behaviour are excluded from the deterministic numerical core.",
+      "rationale": "Those behaviours are not needed for the frozen numerical comparison and are not reproducibly specified in the recovered compilation.",
+      "status": "ACCEPTED_FOR_STATED_USE",
+      "evidence_ref": "docs/dingoos/architecture-comparison/workloads/WLC-001-FROZEN-Rev0.2.json"
+    }
+  ],
+  "verification": {
+    "status": "PASS",
+    "method": "Analytical damped-frequency reference, separately implemented characteristic-root cross-check, source-faithful explicit-Euler numerical reference, deterministic replay and boundary-input tests.",
+    "tests": [
+      {"test_id": "WLC-001-ANALYTICAL", "test_ref": "tests/dingoos/test_wlc_001.py::WLC001Tests.test_analytical_references", "result": "PASS", "evidence_ref": null},
+      {"test_id": "WLC-001-BETA-ROOTS", "test_ref": "tests/dingoos/test_wlc_001.py::WLC001Tests.test_beta_independent_characteristic_root_reference", "result": "PASS", "evidence_ref": null},
+      {"test_id": "WLC-001-EULER-REFERENCE", "test_ref": "tests/dingoos/test_wlc_001.py::WLC001Tests.test_source_faithful_numerical_reference", "result": "PASS", "evidence_ref": null},
+      {"test_id": "WLC-001-DETERMINISM", "test_ref": "tests/dingoos/test_wlc_001.py::WLC001Tests.test_run_is_deterministic", "result": "PASS", "evidence_ref": null},
+      {"test_id": "WLC-001-INPUT-BOUNDARIES", "test_ref": "tests/dingoos/test_wlc_001.py::WLC001Tests.test_rejects_non_integral_step_count", "result": "PASS", "evidence_ref": null},
+      {"test_id": "WLC-001-UNDERDAMPED-DOMAIN", "test_ref": "tests/dingoos/test_wlc_001.py::WLC001Tests.test_rejects_non_underdamped_frequency_reference", "result": "PASS", "evidence_ref": null}
+    ],
+    "toolchain": {"name": "Python standard library", "version": "3.12 CI runtime", "environment_ref": null},
+    "limitations": [
+      "The alpha and beta analytical calculations are separate formulations in one repository and are not an independently implemented external solver.",
+      "The numerical comparison is against an analytical model, not a physical referent.",
+      "The explicit-Euler error is reported for one fixed time step; no time-step convergence study is recorded."
+    ]
+  },
+  "calibration": {
+    "status": "NOT_APPLICABLE",
+    "rationale": "WLC-001 is a fixed deterministic software benchmark and has no measured physical referent or calibration dataset.",
+    "dataset_ref": null,
+    "method": null,
+    "parameter_set_ref": null
+  },
+  "validation": {
+    "status": "NOT_RUN",
+    "rationale": "No physical referent, instrument data, independent measurement dataset or experimental protocol is part of WLC-001 Rev0.2.",
+    "referent_evidence_class": "NOT_APPLICABLE",
+    "dataset_ref": null,
+    "validation_domain": "NONE — empirical/physical validation has not been performed.",
+    "metrics": []
+  },
+  "uncertainty": {
+    "status": "PARTIAL",
+    "propagation_method": null,
+    "coverage_level": null,
+    "components": [
+      {"type": "ALEATORY", "status": "NOT_APPLICABLE", "rationale": "The frozen numerical core is deterministic and contains no stochastic inputs; the unseeded historical sensor-noise path is excluded.", "method": null, "estimate": null, "unit": null, "evidence_ref": null},
+      {"type": "EPISTEMIC", "status": "NOT_QUANTIFIED", "rationale": "Uncertainty in the historical source compilation, assumptions and model form has not been quantified.", "method": null, "estimate": null, "unit": null, "evidence_ref": null},
+      {"type": "MEASUREMENT", "status": "NOT_APPLICABLE", "rationale": "No measured data or instrument observations are used by this fixed software workload.", "method": null, "estimate": null, "unit": null, "evidence_ref": null},
+      {"type": "NUMERICAL", "status": "NOT_QUANTIFIED", "rationale": "The explicit-Euler discretisation error is compared at one fixed time step; no refinement or convergence study has been completed.", "method": null, "estimate": null, "unit": null, "evidence_ref": null},
+      {"type": "MODEL_FORM", "status": "NOT_QUANTIFIED", "rationale": "The linear oscillator representation has not been compared with a physical system or alternative model forms.", "method": null, "estimate": null, "unit": null, "evidence_ref": null}
+    ]
+  },
+  "sensitivity": {
+    "status": "NOT_RUN",
+    "method": null,
+    "parameter_refs": [],
+    "evidence_refs": [],
+    "rationale": "No sensitivity study is included in the frozen WLC-001 workload."
+  },
+  "convergence": {
+    "status": "NOT_RUN",
+    "method": null,
+    "refinement_parameter": "time_step_s",
+    "levels": [],
+    "acceptance_criterion": null,
+    "rationale": "No multi-resolution time-step refinement study has been run."
+  },
+  "independent_review": {
+    "status": "NOT_RUN",
+    "reviewer_id": null,
+    "independent": false,
+    "conflict_check": "NOT_RUN",
+    "competence_check": "NOT_RUN",
+    "evidence_refs": [],
+    "rationale": "Independent model-credibility review has not been completed."
+  },
+  "disposition": {
+    "status": "VERIFICATION_ONLY",
+    "approved_use_scope": [
+      "Fixed-input WLC-001 software regression.",
+      "Deterministic analytical/numerical comparison within the exact frozen benchmark inputs.",
+      "Architecture-comparison workload execution where the WLC-001 epistemic limits are preserved."
+    ],
+    "prohibited_use_scope": [
+      "Physical system validation or calibration.",
+      "Hardware design or safety-critical engineering decisions.",
+      "Claims of zero-point-energy extraction or net energy generation.",
+      "Extrapolation beyond the frozen input point."
+    ],
+    "approval_ref": null,
+    "rationale": "The numerical/software checks are recorded as PASS, but calibration and empirical validation are not performed, uncertainty is only partially assessed, and independent review is outstanding."
+  },
+  "evidence_refs": [
+    {"ref": "benchmarks/dingoos/wlc_001.py", "role": "derived model implementation", "evidence_class": "DERIVED", "sha256": null, "git_blob_sha1": "c4f381fa8298d7d103b6236bb2d9b6a006628b4d"},
+    {"ref": "docs/dingoos/architecture-comparison/workloads/WLC-001-FROZEN-Rev0.2.json", "role": "frozen workload and input definition", "evidence_class": "DERIVED", "sha256": null, "git_blob_sha1": "9517151b6d34ffb6a7686634617ca5fd1592d202"},
+    {"ref": "tests/dingoos/test_wlc_001.py", "role": "verification test suite", "evidence_class": "DERIVED", "sha256": null, "git_blob_sha1": "dcaf7446b24cc5a81b89293337878529784c836c"},
+    {"ref": "Pasted text(7).txt", "role": "historical compilation source; hash-verified but not authenticated canonical source", "evidence_class": "HISTORICAL_COMPILATION", "sha256": "548a7a5595bd5d81863fbc8815e45e0b0423c51712883b585135cfea3d369752", "git_blob_sha1": null}
+  ],
+  "standards_crosswalk": [
+    {"reference": "NASA-STD-7009B (2024), Standard for Models and Simulations", "applicability": "General model-and-simulation lifecycle and credibility reference; tailored here to a low-consequence fixed software benchmark.", "mapped_fields": ["intended_use", "source_lineage", "verification", "calibration", "validation", "uncertainty", "operating_domain", "disposition"], "status": "REFERENCE_ONLY"},
+    {"reference": "NASA-HDBK-7009B (2026), implementation guide for NASA-STD-7009B", "applicability": "Implementation guidance for model pedigree, conceptual/computational models, verification, validation, uncertainty and use-domain communication.", "mapped_fields": ["source_lineage", "assumptions", "verification", "calibration", "validation", "uncertainty", "sensitivity", "convergence"], "status": "REFERENCE_ONLY"},
+    {"reference": "ASME VVUQ 1-2022, terminology for verification, validation and uncertainty quantification", "applicability": "Terminology reference; discipline-specific ASME methods require separate applicability review.", "mapped_fields": ["verification", "calibration", "validation", "uncertainty"], "status": "REFERENCE_ONLY"}
+  ]
+}
