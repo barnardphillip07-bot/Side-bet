@@ -10,7 +10,7 @@
 
 Add the first concrete, replaceable engineering-tool adapter to DingoOS. The adapter performs read-only inspection of FMI 3.0, 3.0.1 and 3.0.2 FMU packages, validates `modelDescription.xml` against the official Modelica Association FMI 3.0.2 XSD bundle, hashes every package member, and maps the bounded result into the existing EIS-002 verification-gate envelope.
 
-This is a format/interoperability and evidence-provenance pilot. It is not an FMI simulation runtime, solver, model validator or physical validation service.
+This is a format/interoperability and evidence-provenance pilot. The DingoOS package inspector is not itself an FMI simulation runtime or solver; a separate CI-only FMPy integration test validates and runs one checksum-pinned public reference FMU.
 
 ## 2. Existing DingoOS integration reused
 
@@ -33,11 +33,11 @@ The adapter:
 8. Hashes the complete local XSD bundle and records that digest with the inspection.
 9. Runs FMPy's additional variable-name/model-structure checks and a bounded Co-Simulation of the checksum-pinned public BouncingBall reference FMU in ephemeral CI. This validates tool interoperability, not the DingoOS physical model.\n10. Produces an EIS verification-gate record with package and schema hashes as inputs, a deterministic inspection-record output hash, automated reviewer identity and explicit limitations.
 
-No FMU content is extracted to disk or executed. No network access is required at inspection time; the XSD bundle is vendored and versioned in this repository.
+The package-inspection function never extracts or executes FMU content. The separate CI integration test downloads the public reference-FMUs release, verifies its full ZIP SHA-256 before extraction, and executes only the BouncingBall reference FMU in an ephemeral GitHub-hosted runner. No production credentials are available to that read-only workflow. No network access is required by the inspector at run time; the XSD bundle is vendored and versioned in this repository.
 
 ## 4. Evidence meaning and limitations
 
-A `PASS` means only: **the archive passed this adapter's bounded package checks and its modelDescription.xml validated against the pinned FMI 3.0.2 XSD bundle.**
+A package-preflight `PASS` means only: **the archive passed this adapter's bounded package checks and its modelDescription.xml validated against the pinned FMI 3.0.2 XSD bundle.** A separate FMPy simulation `PASS` means only that the pinned reference FMU completed the declared test run and produced finite, time-ordered outputs.
 
 It does not mean:
 - FMU binaries are safe, trustworthy, ABI-compatible or executable;
@@ -48,16 +48,16 @@ It does not mean:
 - the model is suitable for safety-critical use;
 - licence or third-party rights have been approved.
 
-The adapter does not execute binaries, compile source code, call an FMI runtime, run Model Exchange or Co-Simulation, validate solver tolerances, or qualify hardware.
+The package-inspection adapter does not execute binaries, compile source code, call an FMI runtime, or run Model Exchange/Co-Simulation. The CI FMPy test executes only the pinned reference FMU; it does not validate a DingoOS model, validate solver tolerances, or qualify hardware.
 
 ## 5. Security boundaries
 
 - Treat all FMU files and metadata as untrusted input.
-- Do not extract or execute archive content.
+- The DingoOS package inspector must not extract or execute arbitrary archive content.
 - Apply configurable archive-entry, uncompressed-size, XML-size and compression-ratio limits.
 - Reject traversal, encrypted content, symlinks and unsupported compression.
 - Preserve the original FMU bytes; inspection is read-only.
-- Use an external, separately approved sandbox for any future FMU execution. A Python subprocess timeout is not a sandbox.
+- The only current execution is the checksum-pinned public reference FMU in the ephemeral CI runner. Any future user-supplied FMU execution requires a separately approved, isolated sandbox; a Python subprocess timeout is not a sandbox.
 - Do not pass credentials or production data into model packages or their execution environments.
 
 ## 6. Acceptance
@@ -65,7 +65,7 @@ The adapter does not execute binaries, compile source code, call an FMI runtime,
 - Positive FMI 3.0 fixture passes official XSD validation.
 - Negative tests reject unsupported FMI version, absent interface, malformed package paths, duplicate paths, missing implementation, invalid identifier and XSD-invalid variables.
 - Package and member hashes are reproducible for identical bytes.
-- EIS gate mapping retains package and schema hashes plus limitations.
+- EIS gate mapping retains package and schema hashes plus limitations.\n- FMPy validates and simulates the checksum-pinned Reference-FMUs BouncingBall model; a separate EIS gate captures run configuration and output digest.
 - CI passes on the exact PR head.
 - Independent reviewer confirms that the PASS scope is not misrepresented as simulation or physical validation.
 
