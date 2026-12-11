@@ -53,6 +53,8 @@ class RepetitionReport:
     matches: tuple[Match, ...]
     explicit_repeat: bool
     task_state_mismatch: bool
+    coverage_complete: bool
+    coverage_receipt_ref: str | None
     limitations: tuple[str, ...]
 
     def to_dict(self) -> dict:
@@ -99,6 +101,8 @@ def evaluate_response(
     explicit_repeat: bool = False,
     correction_intent: bool = False,
     correction_ref: str | None = None,
+    coverage_complete: bool = False,
+    coverage_receipt_ref: str | None = None,
     semantic_candidates: Sequence[Mapping[str, object]] = (),
     near_duplicate_threshold: float = 0.90,
     overlap_threshold: float = 0.65,
@@ -122,18 +126,20 @@ def evaluate_response(
 
     if correction_intent and not (isinstance(correction_ref, str) and correction_ref.strip()):
         raise ValueError("correction_intent requires a non-empty correction_ref")
+    if coverage_complete and not (isinstance(coverage_receipt_ref, str) and coverage_receipt_ref.strip()):
+        raise ValueError("coverage_complete requires a non-empty coverage_receipt_ref")
     if task_state_mismatch:
         return RepetitionReport(
             PROTOCOL_ID, PROTOCOL_VERSION, "R4", "CONTINUE",
             "The proposed response conflicts with the authoritative current-task/scope state.",
-            (), explicit_repeat, True,
+            (), explicit_repeat, True, coverage_complete, coverage_receipt_ref,
             ("Reload authoritative task and scope state before responding.",),
         )
     if explicit_repeat:
         return RepetitionReport(
             PROTOCOL_ID, PROTOCOL_VERSION, "R0", "ALLOW",
             "The user explicitly requested repetition or restatement.",
-            (), True, False,
+            (), True, False, coverage_complete, coverage_receipt_ref,
             ("Explicit repeat requests override duplicate suppression when scope is valid.",),
         )
 
@@ -194,6 +200,10 @@ def evaluate_response(
         "The caller must supply a sufficiently complete, permission-checked exposure set.",
         "Task-state and completion truth must come from authoritative task records.",
     ]
+    if coverage_complete:
+        limitations.append(f"Exposure coverage receipt: {coverage_receipt_ref}")
+    else:
+        limitations.append("Exposure coverage is incomplete or unproven; absence of a match is not evidence of no repetition.")
 
     if correction_intent:
         level, decision = "R0", "ALLOW"
@@ -208,9 +218,12 @@ def evaluate_response(
     elif matches or semantic_flags:
         level, decision = "R1", "REVIEW"
         reason = "Potential repeated material was detected; retain only genuinely new information."
+    elif not coverage_complete:
+        level, decision = "R1", "REVIEW"
+        reason = "No match was found, but prior-exposure coverage is not proven complete."
     else:
         level, decision = "R0", "ALLOW"
-        reason = "No material repetition was detected in the supplied exposure set."
+        reason = "No material repetition was detected within the declared, receipt-backed exposure universe."
 
     if semantic_flags:
         limitations.append(
@@ -222,5 +235,5 @@ def evaluate_response(
     return RepetitionReport(
         PROTOCOL_ID, PROTOCOL_VERSION, level, decision, reason,
         tuple(sorted(matches, key=lambda item: (-item.similarity, item.exposure_id))),
-        False, task_state_mismatch, tuple(limitations),
+        False, task_state_mismatch, coverage_complete, coverage_receipt_ref, tuple(limitations),
     )
