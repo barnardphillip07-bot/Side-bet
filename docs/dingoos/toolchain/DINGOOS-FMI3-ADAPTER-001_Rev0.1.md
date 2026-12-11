@@ -68,7 +68,7 @@ The package-inspection adapter does not execute binaries, compile source code, c
 - Package and member hashes are reproducible for identical bytes.
 - EIS gate mapping retains package and schema hashes plus limitations.
 - FMPy validates and simulates the checksum-pinned Reference-FMUs BouncingBall model; a separate EIS gate captures run configuration and output digest.
-- CI passes on the exact PR head.
+- CI passes on the exact PR head.\n- CI uploads the package-preflight and reference Co-Simulation gate records plus bounded output series as a retrievable test artifact; Snowflake admission remains a separate governed action.
 - Independent reviewer confirms that the PASS scope is not misrepresented as simulation or physical validation.
 
 ## 7. Next adapters
