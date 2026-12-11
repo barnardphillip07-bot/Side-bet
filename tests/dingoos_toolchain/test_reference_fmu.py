@@ -43,7 +43,17 @@ class ReferenceFMUIntegrationTests(unittest.TestCase):
         self.assertTrue(np.isfinite(result["h"]).all())
         self.assertTrue(np.isfinite(result["v"]).all())
         self.assertAlmostEqual(float(result["h"][0]), 1.0, places=6)
-        self.assertGreater(float(result["time"][-1]), 0.99)\n        from fmpy import __version__ as fmpy_version\n        inspection = inspect_fmu(self.path)\n        gate = to_fmpy_simulation_gate(\n            inspection, result,\n            configuration={"fmi_type": "CoSimulation", "start_time": 0.0, "stop_time": 1.0, "output_variables": ["h", "v"]},\n            tool_version=fmpy_version,\n        )\n        self.assertEqual(gate["result"], "PASS")\n        self.assertEqual(gate["toolchain"]["name"], "FMPy")\n        self.assertEqual(len(gate["output_hashes"][0]), 64)
+        self.assertGreater(float(result["time"][-1]), 0.99)
+        from fmpy import __version__ as fmpy_version
+        inspection = inspect_fmu(self.path)
+        gate = to_fmpy_simulation_gate(
+            inspection, result,
+            configuration={"fmi_type": "CoSimulation", "start_time": 0.0, "stop_time": 1.0, "output_variables": ["h", "v"]},
+            tool_version=fmpy_version,
+        )
+        self.assertEqual(gate["result"], "PASS")
+        self.assertEqual(gate["toolchain"]["name"], "FMPy")
+        self.assertEqual(len(gate["output_hashes"][0]), 64)
 
 
 if __name__ == "__main__":
