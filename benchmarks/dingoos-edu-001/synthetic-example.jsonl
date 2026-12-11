@@ -1,0 +1,12 @@
+{"participant_code":"P-AAAAAA","arm":"study_buddy","timepoint":"pre","form":"A","item_id":"A1","score":40,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-AAAAAA","arm":"study_buddy","timepoint":"post","form":"A","item_id":"A1","score":70,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-AAAAAA","arm":"study_buddy","timepoint":"day7","form":"A","item_id":"A1","score":80,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-BBBBBB","arm":"study_buddy","timepoint":"pre","form":"A","item_id":"A1","score":50,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-BBBBBB","arm":"study_buddy","timepoint":"post","form":"A","item_id":"A1","score":80,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-BBBBBB","arm":"study_buddy","timepoint":"day7","form":"A","item_id":"A1","score":90,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-CCCCCC","arm":"active_control","timepoint":"pre","form":"A","item_id":"A1","score":40,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-CCCCCC","arm":"active_control","timepoint":"post","form":"A","item_id":"A1","score":60,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-CCCCCC","arm":"active_control","timepoint":"day7","form":"A","item_id":"A1","score":60,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-DDDDDD","arm":"active_control","timepoint":"pre","form":"A","item_id":"A1","score":50,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-DDDDDD","arm":"active_control","timepoint":"post","form":"A","item_id":"A1","score":70,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}
+{"participant_code":"P-DDDDDD","arm":"active_control","timepoint":"day7","form":"A","item_id":"A1","score":70,"max_score":100,"assessor_code":"SYNTHETIC","blinded_score":true,"synthetic":true}

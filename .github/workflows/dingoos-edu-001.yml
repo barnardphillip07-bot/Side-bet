@@ -1,0 +1,23 @@
+name: DingoOS independent learning evaluation checks
+on:
+  pull_request:
+    paths:
+      - "benchmarks/dingoos-edu-001/**"
+      - ".github/workflows/dingoos-edu-001.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-evaluation-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run independent assessment and analysis harness tests
+        run: node --test benchmarks/dingoos-edu-001/analyze.test.mjs
+      - name: Run synthetic fixture only
+        run: |
+          node benchmarks/dingoos-edu-001/analyze.mjs benchmarks/dingoos-edu-001/synthetic-example.jsonl > /tmp/edu-summary.json
+          node -e "const s=require('/tmp/edu-summary.json'); if(!s.synthetic_only || s.participants!==4 || s.outcomes.find(x=>x.endpoint==='day7').difference_in_change_percentage_points!==20) process.exit(1); console.log('Synthetic fixture validated; no real learner data.');"
