@@ -86,3 +86,59 @@ def test_report_is_machine_serializable_and_identifies_protocol():
     assert encoded["protocol_id"] == "PETE-REPEATS"
     assert encoded["protocol_version"] == "0.1.0"
     assert encoded["matches"][0]["exposure_id"] == "answer-1"
+
+
+
+def test_delivered_exposure_is_not_mistaken_for_completed_task():
+    report = evaluate_response(
+        PRIOR,
+        [Exposure("answer-1", PRIOR, task_id="task-7", status="DELIVERED")],
+        current_task_id="task-7",
+    )
+    assert (report.level, report.decision) == ("R2", "REVISE")
+
+
+def test_punctuation_only_candidate_is_rejected_after_normalization():
+    import pytest
+    with pytest.raises(ValueError, match="comparable text"):
+        evaluate_response("!!! — …", [])
+
+
+def test_correction_intent_allows_necessary_repetition_with_source_reference():
+    report = evaluate_response(
+        PRIOR,
+        [Exposure("wrong-answer", PRIOR, task_id="task-7", status="ACCEPTED")],
+        current_task_id="task-7",
+        correction_intent=True,
+        correction_ref="correction:issue-101#event-4",
+    )
+    assert (report.level, report.decision) == ("R0", "ALLOW")
+    assert any("correction:issue-101#event-4" in item for item in report.limitations)
+
+
+def test_correction_intent_requires_source_reference():
+    import pytest
+    with pytest.raises(ValueError, match="correction_ref"):
+        evaluate_response(PRIOR, [], correction_intent=True)
+
+
+def test_scope_mismatch_overrides_explicit_repeat_and_correction():
+    report = evaluate_response(
+        PRIOR,
+        [Exposure("answer-1", PRIOR)],
+        task_state_mismatch=True,
+        explicit_repeat=True,
+        correction_intent=True,
+        correction_ref="correction:issue-101#event-5",
+    )
+    assert (report.level, report.decision) == ("R4", "CONTINUE")
+
+
+def test_near_duplicate_threshold_cannot_be_looser_than_overlap_threshold():
+    import pytest
+    with pytest.raises(ValueError, match="greater than or equal"):
+        evaluate_response(
+            "candidate text", [],
+            near_duplicate_threshold=0.60,
+            overlap_threshold=0.70,
+        )
