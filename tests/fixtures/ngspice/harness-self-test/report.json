@@ -1,0 +1,33 @@
+{
+  "schema": "SW-ZPE-01-NGSPICE-RUN-REPORT-1",
+  "revision_id": "HARNESS-SELF-TEST-NOT-DUT",
+  "mode": "FIXTURE_ONLY",
+  "disposition": "PASS",
+  "timestamp_utc": "2026-12-08T02:59:41.163697+00:00",
+  "run_id": "1cbf38ef39124eec8addafa85785df97",
+  "simulator": "ngspice",
+  "simulator_version": "******\n** ngspice-45.2 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2025, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Sep 12 11:58:13 UTC 2025\n******",
+  "invocation": [
+    "ngspice",
+    "-b",
+    "-o",
+    "ngspice.log",
+    "ngspice_rc_smoke.cir"
+  ],
+  "deck": "ngspice_rc_smoke.cir",
+  "deck_sha256": "a1906c5843761c35bbb617090076b5000762dbb72064820b48a1da4963563468",
+  "log": "ngspice.log",
+  "log_sha256": "cc37ba30a0760b6e11321af1f494488d8bdc8ac4c75dca181f5086eda76016da",
+  "raw_output": "output.raw",
+  "raw_sha256": "aa0f7c735e9cf9bd4a8b155b5d3f68576d428bdfc2d34aee09e280a98072940c",
+  "measurements": {
+    "vout_final": {
+      "actual": 0.9999546,
+      "expected": 1.0,
+      "tolerance": 0.005,
+      "unit": "V",
+      "passed": true
+    }
+  },
+  "failures": []
+}
