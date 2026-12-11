@@ -97,6 +97,7 @@ def evaluate_response(
     current_task_id: str | None = None,
     task_state_mismatch: bool = False,
     explicit_repeat: bool = False,
+    correction_intent: bool = False,
     semantic_candidates: Sequence[Mapping[str, object]] = (),
     near_duplicate_threshold: float = 0.90,
     overlap_threshold: float = 0.65,
@@ -115,6 +116,8 @@ def evaluate_response(
     ):
         if not 0.0 <= threshold <= 1.0:
             raise ValueError(f"{name} must be between 0 and 1")
+    if near_duplicate_threshold < overlap_threshold:
+        raise ValueError("near_duplicate_threshold must be greater than or equal to overlap_threshold")
 
     if explicit_repeat:
         return RepetitionReport(
@@ -125,6 +128,8 @@ def evaluate_response(
         )
 
     normalized_candidate = normalize_text(candidate)
+    if not normalized_candidate:
+        raise ValueError("candidate response must contain comparable text")
     candidate_digest = _digest(normalized_candidate)
     matches: list[Match] = []
     highest = 0.0
@@ -157,7 +162,7 @@ def evaluate_response(
             if (
                 current_task_id is not None
                 and exposure.task_id == current_task_id
-                and exposure.status.upper() in {"COMPLETED", "DELIVERED", "ACCEPTED"}
+                and exposure.status.upper() in {"COMPLETED", "ACCEPTED"}
             ):
                 repeated_completed_task = True
 
@@ -183,6 +188,10 @@ def evaluate_response(
     if task_state_mismatch:
         level, decision = "R4", "CONTINUE"
         reason = "The proposed response conflicts with the authoritative current-task/scope state."
+    elif correction_intent:
+        level, decision = "R0", "ALLOW"
+        reason = "The response is an intentional correction; prior material may be repeated where needed to correct it."
+        limitations.append("Correction intent is caller-declared and must be supported by the linked correction record.")
     elif repeated_completed_task:
         level, decision = "R3", "CONTINUE"
         reason = "The response repeats a deliverable already completed or accepted for this task."
