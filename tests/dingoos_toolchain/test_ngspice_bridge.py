@@ -31,6 +31,10 @@ class NGSpiceEISBridgeTests(unittest.TestCase):
         self.assertEqual(gate["subject_id"], "1cbf38ef39124eec8addafa85785df97")
         self.assertEqual(gate["toolchain"], {"name": "ngspice", "version": "45.2"})
         self.assertEqual(gate["result"], "PASS")
+        self.assertEqual(
+            hashlib.sha256(self.report_bytes).hexdigest(),
+            "97a5fea53dc83d87097a17bea501950e9742b59dfbba4c33e760c9c077d7efdb",
+        )
         self.assertIn(hashlib.sha256(self.report_bytes).hexdigest(), gate["input_hashes"])
         self.assertIn("aa0f7c735e9cf9bd4a8b155b5d3f68576d428bdfc2d34aee09e280a98072940c", gate["output_hashes"])
         self.assertTrue(any("raw-output digest" in item for item in gate["limitations"]))
