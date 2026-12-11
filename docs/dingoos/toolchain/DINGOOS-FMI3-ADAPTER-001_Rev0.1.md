@@ -29,9 +29,9 @@ The adapter:
 4. Streams every file, thereby checking ZIP CRCs and recording per-member SHA-256, byte size and normalised path.
 5. Records the whole-package SHA-256.
 6. Checks FMI version, model name, instantiation token and supported interface identifiers.
-7. Validates the XML against the vendored official FMI 3.0.2 XSD bundle using pinned `xmlschema==4.3.2`.
+7. Validates the XML against the vendored official FMI 3.0.2 XSD bundle using pinned `xmlschema==4.3.2`. The integration test also uses pinned `FMPy==0.3.32` to validate and execute the Modelica Association's checksum-pinned FMI 3.0 BouncingBall reference FMU.
 8. Hashes the complete local XSD bundle and records that digest with the inspection.
-9. Produces an EIS verification-gate record with package and schema hashes as inputs, a deterministic inspection-record output hash, automated reviewer identity and explicit limitations.
+9. Runs FMPy's additional variable-name/model-structure checks and a bounded Co-Simulation of the checksum-pinned public BouncingBall reference FMU in ephemeral CI. This validates tool interoperability, not the DingoOS physical model.\n10. Produces an EIS verification-gate record with package and schema hashes as inputs, a deterministic inspection-record output hash, automated reviewer identity and explicit limitations.
 
 No FMU content is extracted to disk or executed. No network access is required at inspection time; the XSD bundle is vendored and versioned in this repository.
 
@@ -83,7 +83,7 @@ Each is a separate adapter with a declared support matrix and real format tests.
 ## 8. Upstream references
 
 - FMI 3.0.2 specification and official schemas: https://fmi-standard.org/docs/3.0.2/
-- FMI 3.0 implementers' guide: https://modelica.github.io/fmi-guides/main/fmi-guide/
+- Modelica Association Reference-FMUs v0.0.42 (BSD-2-Clause; SHA-256 pinned in CI): https://github.com/modelica/Reference-FMUs/releases/tag/v0.0.42\n- FMPy FMI 3.0 validation/simulation: https://pypi.org/project/FMPy/0.3.32/\n- FMI 3.0 implementers' guide: https://modelica.github.io/fmi-guides/main/fmi-guide/
 - Official schema source tag: https://github.com/modelica/fmi-standard/tree/v3.0.2/schema
 - `xmlschema` validator: https://pypi.org/project/xmlschema/4.3.2/
 
