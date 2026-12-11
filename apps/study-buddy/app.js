@@ -144,8 +144,10 @@ const state = {
   derivationStage: 0, derivationCompletedStages: [false, false, false]
 };
 
-const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false;
-const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save is not configured: the connected Supabase project does not yet contain cg_study_buddy_sessions. No cloud write will be attempted. Use the approved JSON export or optional device-only recovery.";
+// Cloud persistence is opt-in per deployed environment. Default remains disabled.
+// An isolated acceptance build may set this global after injecting its own Supabase config.
+const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = globalThis.STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED === true;
+const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save is disabled for this build. No cloud write will be attempted. Use the approved JSON export or optional device-only recovery.";
 
 let resumeOptIn = false;
 function localStorageOrNull() {
