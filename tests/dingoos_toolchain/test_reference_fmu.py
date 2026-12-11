@@ -21,7 +21,7 @@ def write_evidence(name: str, record: dict) -> None:
         return
     target = Path(EVIDENCE_DIR)
     target.mkdir(parents=True, exist_ok=True)
-    (target / name).write_text(json.dumps(record, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    (target / name).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 @unittest.skipUnless(REFERENCE_FMU, "CI downloads the checksum-pinned FMI Reference-FMUs release")
