@@ -158,7 +158,7 @@ def validate_model_credibility_record(
             errors.append("disposition: VALIDATED_WITHIN_DOMAIN requires convergence PASS or justified NOT_APPLICABLE")
         if review["status"] != "ACCEPTED":
             errors.append("disposition: VALIDATED_WITHIN_DOMAIN requires accepted independent review")
-        if model["risk_class"] in {"HIGH", "CRITICAL"} and (
+        if record["intended_use"]["risk_class"] in {"HIGH", "CRITICAL"} and (
             sensitivity["status"] != "PASS" or convergence["status"] != "PASS"
         ):
             errors.append("disposition: HIGH/CRITICAL risk requires completed sensitivity and convergence PASS")
