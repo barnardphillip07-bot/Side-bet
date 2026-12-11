@@ -6,7 +6,7 @@
   "timestamp_utc": "2026-12-08T02:59:41.163697+00:00",
   "run_id": "1cbf38ef39124eec8addafa85785df97",
   "simulator": "ngspice",
-  "simulator_version": "******\\n** ngspice-45.2 : Circuit level simulation program\\n** Compiled with KLU Direct Linear Solver\\n** The U. C. Berkeley CAD Group\\n** Copyright 1985-1994, Regents of the University of California.\\n** Copyright 2001-2025, The ngspice team.\\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\\n** Creation Date: Fri Sep 12 11:58:13 UTC 2025\\n******",
+  "simulator_version": "******\n** ngspice-45.2 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2025, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Sep 12 11:58:13 UTC 2025\n******",
   "invocation": ["ngspice", "-b", "-o", "ngspice.log", "ngspice_rc_smoke.cir"],
   "deck": "ngspice_rc_smoke.cir",
   "deck_sha256": "a1906c5843761c35bbb617090076b5000762dbb72064820b48a1da4963563468",
