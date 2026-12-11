@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import io
 import json
+import math
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -292,3 +293,60 @@ def to_verification_gate(
         "reviewer_type": "automated",
         "reviewer_id": f"{inspection.inspector}/{inspection.inspector_version}",
     }
+
+def to_fmpy_simulation_gate(
+    inspection: FMUInspection,
+    result,
+    *,
+    configuration: dict,
+    tool_version: str,
+    gate_id: str = "FMI3-FMPY-REFERENCE-COSIM",
+) -> dict:
+    """Create an EIS gate for a bounded FMPy run; never imply physical validation."""
+    if not tool_version.strip():
+        raise FMIInspectionError("FMPy version must be recorded")
+    field_names = getattr(getattr(result, "dtype", None), "names", None)
+    if not field_names or "time" not in field_names:
+        raise FMIInspectionError("FMPy result must be a structured array containing time")
+    outputs = [name for name in field_names if name != "time"]
+    if not outputs:
+        raise FMIInspectionError("FMPy result must contain at least one output variable")
+    series = {}
+    for name in field_names:
+        values = [float(value) for value in result[name].tolist()]
+        if not values or any(not math.isfinite(value) for value in values):
+            raise FMIInspectionError(f"FMPy result series {name!r} is empty or non-finite")
+        series[name] = values
+    times = series["time"]
+    if any(right <= left for left, right in zip(times, times[1:])):
+        raise FMIInspectionError("FMPy result time values must be strictly increasing")
+    config_bytes = json.dumps(configuration, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    output_record = {
+        "configuration": configuration,
+        "sample_count": len(times),
+        "series": series,
+    }
+    output_bytes = json.dumps(output_record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return {
+        "gate_id": gate_id,
+        "subject_id": inspection.package_sha256,
+        "domain": "engineering",
+        "method": "FMPy FMI 3.0 Co-Simulation; reference interoperability run",
+        "toolchain": {"name": "FMPy", "version": tool_version},
+        "input_hashes": [
+            inspection.package_sha256,
+            inspection.schema_bundle_sha256,
+            hashlib.sha256(config_bytes).hexdigest(),
+        ],
+        "output_hashes": [hashlib.sha256(output_bytes).hexdigest()],
+        "result": "PASS",
+        "limitations": [
+            "This gate records an FMI reference-fixture interoperability run only.",
+            "It does not validate any DingoOS model, original DingoOS equation, laboratory result, or physical system.",
+            "It does not establish model-form validity, calibration, uncertainty bounds, or engineering fitness for use.",
+            "The FMU is executed only in the separately controlled ephemeral CI runner; this helper does not execute FMUs.",
+        ],
+        "reviewer_type": "automated",
+        "reviewer_id": f"dingoos-fmi3-fmpy-adapter/{tool_version}",
+    }
+
