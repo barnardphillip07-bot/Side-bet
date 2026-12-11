@@ -1,0 +1,39 @@
+name: DingoOS project analytics tests
+
+on:
+  push:
+    branches:
+      - dingoos/multilevel-project-boards-001
+    paths:
+      - "src/dingoos_project_analytics/**"
+      - "tests/project_analytics/**"
+      - "docs/dingoos/project-governance/**"
+      - ".github/workflows/dingoos-project-analytics.yml"
+  pull_request:
+    branches:
+      - dingoos/recovery-engine-adopted-requirements
+    paths:
+      - "src/dingoos_project_analytics/**"
+      - "tests/project_analytics/**"
+      - "docs/dingoos/project-governance/**"
+      - ".github/workflows/dingoos-project-analytics.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  project-analytics:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run analytics and integrity tests
+        run: python -m unittest discover -s tests/project_analytics -v
