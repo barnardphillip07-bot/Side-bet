@@ -4,7 +4,7 @@
 - Revision: 0.1.0
 - Parent: DingoOS Recovery Engine / RE-005 integration
 - Governing controls: CC-01, SC-01, DW-01, NA-01, SF-01, DR-01; DINGOOS-AI-FAILURE-MANAGEMENT-001 (#101)
-- Status: **DETERMINISTIC SCREENING COMPONENT IMPLEMENTED; RUNTIME ORCHESTRATOR INTEGRATION NOT VERIFIED**
+- Status: **DETERMINISTIC SCREENING COMPONENT IMPLEMENTED; RECOVERY ENGINE CI TESTS PASSED; DINGOOS RUNTIME ORCHESTRATOR INTEGRATION NOT VERIFIED**
 - Classification: Derived integration component. It does not supersede or replace any original DingoOS architecture.
 
 ## 1. Purpose
@@ -80,7 +80,7 @@ The module tests cover:
 - threshold validation;
 - machine-readable reporting and source references.
 
-These are unit tests only. Acceptance additionally requires integration tests on the real C2PO/DDEP response-generation and release path, verified retrieval coverage, persistent incident linkage through existing services, adversarial bypass tests, independent review and monitored recurrence measurements. Prompt-only or unit-test success does not prove runtime enforcement.
+These are unit tests only. GitHub Actions run 48901219009 (commit cb2fa8c7403eceea87dfb63c82c6b2ce78b96768) completed successfully; the full `tests/recovery_engine` pytest step passed, including the Pete Repeats tests. Acceptance additionally requires integration tests on the real C2PO/DDEP response-generation and release path, verified retrieval coverage, persistent incident linkage through existing services, adversarial bypass tests, independent review and monitored recurrence measurements. Prompt-only or unit-test success does not prove runtime enforcement.
 
 ## 7. Required runtime integration evidence
 
@@ -94,3 +94,14 @@ Before marking operational, capture:
 - observed duplicate-exposure baseline and post-integration recurrence window.
 
 No new persistent table or independent event store is introduced by this increment.
+
+
+## 8.1 Verified increment and unresolved runtime boundary
+
+- CI workflow: [run 48901219009](https://github.com/barnardphillip07-bot/Side-bet/actions/runs/48901219009), conclusion SUCCESS.
+- Commit tested: `cb2fa8c7403eceea87dfb63c82c6b2ce78b96768`.
+- Workflow job: `contract-tests`; install and `python -m pytest -q tests/recovery_engine` completed successfully.
+- Additional cases cover delivered-vs-completed task status, punctuation-only normalized input, correction with mandatory source reference, correction-reference validation, scope mismatch priority over repeat/correction overrides, and threshold ordering.
+- Repository inspection found the accessible Horizon repository describes itself as a standalone GitHub Pages frontend POC with local mock data; its root contains a large README and documentation, not an authenticated production response-service implementation.
+- The canonical private DingoOS repository remains inaccessible to the connected GitHub identity. No authenticated C2PO/DDEP/SF-01 runtime response-release call site was recovered in the writable Side-bet package.
+- Therefore no live response-path adapter, production history retrieval, canonical persistence writer, UI runtime change, or deployment is claimed. Those changes must be made in the authoritative runtime repository once its source and write access are available.
