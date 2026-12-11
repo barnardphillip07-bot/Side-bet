@@ -93,6 +93,102 @@ class ModelCredibilityTests(unittest.TestCase):
         errors = validate_model_credibility_record(record)
         self.assertTrue(any("Additional properties are not allowed" in error for error in errors))
 
+    def _validated_candidate(self):
+        record = copy.deepcopy(self.record)
+        record["disposition"]["status"] = "VALIDATED_WITHIN_DOMAIN"
+        record["validation"].update({
+            "status": "PASS",
+            "referent_evidence_class": "OBSERVED",
+            "dataset_ref": "dataset://independent-validation",
+            "dataset_pedigree_ref": None,
+            "measurement_system_ref": "instrument://calibration-certificate",
+            "protocol_ref": "protocol://pre-registered-validation",
+            "validation_domain": "declared laboratory operating envelope",
+            "metrics": [{
+                "name": "frequency_error",
+                "unit": "Hz",
+                "acceptance_criterion": "predefined tolerance",
+                "result": "within criterion"
+            }]
+        })
+        record["uncertainty"].update({
+            "status": "QUANTIFIED",
+            "propagation_method": "Monte Carlo",
+            "coverage_level": 0.95,
+            "coverage_interpretation": "95% coverage interval under the declared input distributions"
+        })
+        for component in record["uncertainty"]["components"]:
+            if component["type"] in {"EPISTEMIC", "NUMERICAL", "MODEL_FORM"}:
+                component.update({
+                    "status": "QUANTIFIED",
+                    "method": "Monte Carlo",
+                    "estimate": 0.01,
+                    "unit": "Hz",
+                    "evidence_ref": "evidence://uq-run"
+                })
+        record["sensitivity"].update({
+            "status": "PASS",
+            "method": "one-at-a-time plus global sensitivity",
+            "parameter_refs": ["parameter://mass", "parameter://stiffness"],
+            "evidence_refs": ["evidence://sensitivity"],
+            "rationale": "Predeclared sensitivity acceptance criteria passed."
+        })
+        record["convergence"].update({
+            "status": "PASS",
+            "method": "time-step refinement",
+            "refinement_parameter": "time_step_s",
+            "levels": [
+                {"value": 0.002, "output_value": 1.59, "unit": "Hz"},
+                {"value": 0.001, "output_value": 1.591, "unit": "Hz"}
+            ],
+            "acceptance_criterion": "difference below predeclared tolerance",
+            "evidence_ref": "evidence://convergence",
+            "rationale": "Refinement criterion passed."
+        })
+        record["independent_review"].update({
+            "status": "ACCEPTED",
+            "reviewer_id": "independent-reviewer",
+            "independent": True,
+            "conflict_check": "PASS",
+            "competence_check": "PASS",
+            "evidence_refs": ["review://report"],
+            "rationale": "Independent domain review accepted."
+        })
+        return record
+
+    def test_validated_record_requires_data_pedigree(self):
+        record = self._validated_candidate()
+        errors = validate_model_credibility_record(record)
+        self.assertTrue(any("data pedigree" in error for error in errors))
+
+    def test_high_risk_validation_requires_sensitivity_and_convergence(self):
+        record = self._validated_candidate()
+        record["model_identity"]["risk_class"] = "HIGH"
+        record["sensitivity"]["status"] = "NOT_RUN"
+        record["convergence"]["status"] = "NOT_RUN"
+        errors = validate_model_credibility_record(record)
+        self.assertTrue(any("HIGH/CRITICAL risk requires" in error for error in errors))
+
+    def test_quantified_components_require_method_estimate_unit_and_evidence(self):
+        record = copy.deepcopy(self.record)
+        record["uncertainty"].update({
+            "status": "QUANTIFIED",
+            "propagation_method": "Monte Carlo",
+            "coverage_level": 0.95,
+            "coverage_interpretation": "95% interval"
+        })
+        for component in record["uncertainty"]["components"]:
+            if component["status"] == "NOT_QUANTIFIED":
+                component.update({
+                    "status": "QUANTIFIED",
+                    "method": "Monte Carlo",
+                    "estimate": 0.01,
+                    "unit": "Hz",
+                    "evidence_ref": None
+                })
+        errors = validate_model_credibility_record(record)
+        self.assertTrue(any("requires method, estimate, unit and evidence reference" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
