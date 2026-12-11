@@ -163,7 +163,7 @@ class ModelCredibilityTests(unittest.TestCase):
 
     def test_high_risk_validation_requires_sensitivity_and_convergence(self):
         record = self._validated_candidate()
-        record["model_identity"]["risk_class"] = "HIGH"
+        record["intended_use"]["risk_class"] = "HIGH"
         record["sensitivity"]["status"] = "NOT_RUN"
         record["convergence"]["status"] = "NOT_RUN"
         errors = validate_model_credibility_record(record)
