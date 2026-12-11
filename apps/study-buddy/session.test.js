@@ -83,5 +83,5 @@ test("resonance lesson is accepted by the bounded private-progress contract and 
   const row = buildPrivateProgressRow(resonanceRecord);
   assert.equal(row.lesson_id, "resonance");
   const sql = readFileSync(new URL("../../supabase/migrations/20261205120000_commonground_study_buddy_progress_001.sql", import.meta.url), "utf8");
-  assert.match(sql, /lesson_id in \\('newton','algebra','density','resonance'\\)/);
+  assert.match(sql, /lesson_id in \('newton','algebra','density','resonance'\)/);
 });
