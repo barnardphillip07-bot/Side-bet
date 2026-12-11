@@ -21,6 +21,7 @@
   "intended_use": {
     "description": "Fixed-input deterministic analytical/numerical comparison for software regression and DingoOS architecture-comparison workload testing.",
     "decision_class": "SOFTWARE_TEST",
+    "risk_class": "LOW",
     "operating_context": "WLC-001 Rev0.2 frozen workload only; exact deterministic inputs and derived Python harness."
   },
   "prohibited_uses": [
@@ -98,6 +99,7 @@
     "status": "NOT_APPLICABLE",
     "rationale": "WLC-001 is a fixed deterministic software benchmark and has no measured physical referent or calibration dataset.",
     "dataset_ref": null,
+    "dataset_pedigree_ref": null,
     "method": null,
     "parameter_set_ref": null
   },
@@ -106,6 +108,9 @@
     "rationale": "No physical referent, instrument data, independent measurement dataset or experimental protocol is part of WLC-001 Rev0.2.",
     "referent_evidence_class": "NOT_APPLICABLE",
     "dataset_ref": null,
+    "dataset_pedigree_ref": null,
+    "measurement_system_ref": null,
+    "protocol_ref": null,
     "validation_domain": "NONE — empirical/physical validation has not been performed.",
     "metrics": []
   },
@@ -113,6 +118,7 @@
     "status": "PARTIAL",
     "propagation_method": null,
     "coverage_level": null,
+    "coverage_interpretation": null,
     "components": [
       {"type": "ALEATORY", "status": "NOT_APPLICABLE", "rationale": "The frozen numerical core is deterministic and contains no stochastic inputs; the unseeded historical sensor-noise path is excluded.", "method": null, "estimate": null, "unit": null, "evidence_ref": null},
       {"type": "EPISTEMIC", "status": "NOT_QUANTIFIED", "rationale": "Uncertainty in the historical source compilation, assumptions and model form has not been quantified.", "method": null, "estimate": null, "unit": null, "evidence_ref": null},
@@ -134,6 +140,7 @@
     "refinement_parameter": "time_step_s",
     "levels": [],
     "acceptance_criterion": null,
+    "evidence_ref": null,
     "rationale": "No multi-resolution time-step refinement study has been run."
   },
   "independent_review": {
