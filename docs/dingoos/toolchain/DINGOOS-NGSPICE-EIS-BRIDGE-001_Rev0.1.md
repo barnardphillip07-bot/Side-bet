@@ -1,7 +1,7 @@
 # DINGOOS-NGSPICE-EIS-BRIDGE-001 — Native ngspice report to EIS-002
 
 **Revision:** 0.1.0  
-**Status:** IMPLEMENTED IN FEATURE BRANCH / CI PENDING / INDEPENDENT REVIEW PENDING  
+**Status:** IMPLEMENTED IN FEATURE BRANCH / CI VERIFIED ON EXACT HEAD / INDEPENDENT REVIEW PENDING  
 **Parent:** [#93 DingoOS Platform Capability Integration](https://github.com/barnardphillip07-bot/Side-bet/issues/93)  
 **Source harness:** [PR #78 native ngspice harness](https://github.com/barnardphillip07-bot/Side-bet/pull/78)  
 **Depends on:** [PR #96 OpenTelemetry toolchain tracing](https://github.com/barnardphillip07-bot/Side-bet/pull/96) and the EIS-002 verification-gate contract.
