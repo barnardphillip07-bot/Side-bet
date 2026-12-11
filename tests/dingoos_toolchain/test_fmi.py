@@ -113,6 +113,14 @@ class FMIInspectorTests(unittest.TestCase):
             with self.assertRaises(FMIInspectionError):
                 inspect_fmu(path)
 
+    def test_rejects_dtd_and_entity_declarations(self):
+        xml = b'<!DOCTYPE fmiModelDescription [<!ENTITY x "unsafe">]>' + MODEL_XML
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "doctype.fmu"
+            make_fmu(path, xml=xml)
+            with self.assertRaises(FMIInspectionError):
+                inspect_fmu(path)
+
 
 if __name__ == "__main__":
     unittest.main()
