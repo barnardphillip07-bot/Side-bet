@@ -81,8 +81,14 @@ def validate_model_credibility_record(
             errors.append("uncertainty: QUANTIFIED cannot contain NOT_QUANTIFIED components")
         if not any(item["status"] == "QUANTIFIED" for item in uncertainty["components"]):
             errors.append("uncertainty: QUANTIFIED requires at least one quantified component")
-        if not uncertainty["propagation_method"] or uncertainty["coverage_level"] is None:
-            errors.append("uncertainty: QUANTIFIED requires propagation method and coverage level")
+        if not uncertainty["propagation_method"] or uncertainty["coverage_level"] is None or not uncertainty["coverage_interpretation"]:
+            errors.append("uncertainty: QUANTIFIED requires propagation method, coverage level and interpretation")
+    for component in uncertainty["components"]:
+        if component["status"] == "QUANTIFIED" and not all(
+            component.get(field) is not None and component.get(field) != ""
+            for field in ("method", "estimate", "unit", "evidence_ref")
+        ):
+            errors.append(f"uncertainty.{component['type']}: QUANTIFIED requires method, estimate, unit and evidence reference")
     if uncertainty["status"] == "NOT_ASSESSED" and "QUANTIFIED" in component_statuses:
         errors.append("uncertainty: NOT_ASSESSED cannot contain quantified components")
 
@@ -97,13 +103,17 @@ def validate_model_credibility_record(
             errors.append(f"verification: PASS conflicts with non-passing tests: {', '.join(failed)}")
 
     if calibration["status"] == "PASS":
-        if not calibration["dataset_ref"] or not calibration["method"]:
-            errors.append("calibration: PASS requires a dataset reference and method")
+        if not all(calibration.get(field) for field in ("dataset_ref", "dataset_pedigree_ref", "method", "parameter_set_ref")):
+            errors.append("calibration: PASS requires dataset, pedigree, method and calibrated parameter-set references")
     if validation["status"] == "PASS":
         if validation["referent_evidence_class"] not in {"OBSERVED", "REPRODUCED", "EXPERIMENTALLY_SUPPORTED"}:
             errors.append("validation: PASS requires observed, reproduced or experimentally supported referent evidence")
-        if not validation["dataset_ref"] or not validation["validation_domain"]:
-            errors.append("validation: PASS requires a referent dataset and explicit validation domain")
+        if not all(validation.get(field) for field in ("dataset_ref", "dataset_pedigree_ref", "protocol_ref", "validation_domain")):
+            errors.append("validation: PASS requires dataset, data pedigree, protocol and explicit validation domain")
+        if validation["referent_evidence_class"] in {"OBSERVED", "EXPERIMENTALLY_SUPPORTED"} and not validation["measurement_system_ref"]:
+            errors.append("validation: measured referent evidence requires a measurement-system/calibration reference")
+        if not validation["metrics"]:
+            errors.append("validation: PASS requires at least one predeclared comparison metric")
     if calibration["dataset_ref"] and validation["dataset_ref"] and calibration["dataset_ref"] == validation["dataset_ref"]:
         errors.append("calibration and validation must use distinct datasets or separately evidenced disjoint partitions")
 
@@ -115,6 +125,16 @@ def validate_model_credibility_record(
         if review["reviewer_id"] == model["author_id"]:
             errors.append("independent_review: reviewer must not be the model author")
 
+    if sensitivity["status"] == "PASS" and not (
+        sensitivity["method"] and sensitivity["parameter_refs"] and sensitivity["evidence_refs"]
+    ):
+        errors.append("sensitivity: PASS requires method, parameter references and evidence references")
+    if convergence["status"] == "PASS" and not (
+        convergence["method"] and convergence["refinement_parameter"]
+        and len(convergence["levels"]) >= 2 and convergence["acceptance_criterion"]
+        and convergence["evidence_ref"]
+    ):
+        errors.append("convergence: PASS requires method, refinement parameter, at least two levels, criterion and evidence")
     if status == "VERIFICATION_ONLY":
         if verification["status"] != "PASS":
             errors.append("disposition: VERIFICATION_ONLY requires verification PASS")
@@ -123,6 +143,8 @@ def validate_model_credibility_record(
     elif status == "CALIBRATED":
         if verification["status"] != "PASS" or calibration["status"] != "PASS":
             errors.append("disposition: CALIBRATED requires verification PASS and calibration PASS")
+        if validation["status"] == "PASS":
+            errors.append("disposition: use VALIDATED_WITHIN_DOMAIN when empirical validation also passes")
         if review["status"] != "ACCEPTED":
             errors.append("disposition: CALIBRATED requires accepted independent review")
     elif status == "VALIDATED_WITHIN_DOMAIN":
@@ -136,6 +158,10 @@ def validate_model_credibility_record(
             errors.append("disposition: VALIDATED_WITHIN_DOMAIN requires convergence PASS or justified NOT_APPLICABLE")
         if review["status"] != "ACCEPTED":
             errors.append("disposition: VALIDATED_WITHIN_DOMAIN requires accepted independent review")
+        if model["risk_class"] in {"HIGH", "CRITICAL"} and (
+            sensitivity["status"] != "PASS" or convergence["status"] != "PASS"
+        ):
+            errors.append("disposition: HIGH/CRITICAL risk requires completed sensitivity and convergence PASS")
         if domain["extrapolation_permitted"]:
             errors.append("disposition: extrapolation beyond the evidenced validation domain is not permitted by this record")
     elif status == "UNASSESSED":
