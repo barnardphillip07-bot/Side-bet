@@ -41,10 +41,11 @@
     },
     "intended_use": {
       "type": "object", "additionalProperties": false,
-      "required": ["description", "decision_class", "operating_context"],
+      "required": ["description", "decision_class", "risk_class", "operating_context"],
       "properties": {
         "description": {"type": "string", "minLength": 1},
         "decision_class": {"enum": ["RESEARCH", "SOFTWARE_TEST", "DESIGN_SUPPORT", "OPERATIONAL", "SAFETY_CRITICAL"]},
+        "risk_class": {"enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]},
         "operating_context": {"type": "string", "minLength": 1}
       }
     },
@@ -129,23 +130,27 @@
     },
     "calibration": {
       "type": "object", "additionalProperties": false,
-      "required": ["status", "rationale", "dataset_ref", "method"],
+      "required": ["status", "rationale", "dataset_ref", "dataset_pedigree_ref", "method", "parameter_set_ref"],
       "properties": {
         "status": {"enum": ["NOT_APPLICABLE", "NOT_RUN", "PASS", "FAIL", "INCONCLUSIVE"]},
         "rationale": {"type": "string", "minLength": 1},
         "dataset_ref": {"type": ["string", "null"]},
+        "dataset_pedigree_ref": {"type": ["string", "null"]},
         "method": {"type": ["string", "null"]},
         "parameter_set_ref": {"type": ["string", "null"]}
       }
     },
     "validation": {
       "type": "object", "additionalProperties": false,
-      "required": ["status", "rationale", "referent_evidence_class", "dataset_ref", "validation_domain", "metrics"],
+      "required": ["status", "rationale", "referent_evidence_class", "dataset_ref", "dataset_pedigree_ref", "measurement_system_ref", "protocol_ref", "validation_domain", "metrics"],
       "properties": {
         "status": {"enum": ["NOT_RUN", "PASS", "FAIL", "INCONCLUSIVE"]},
         "rationale": {"type": "string", "minLength": 1},
         "referent_evidence_class": {"enum": ["OBSERVED", "REPRODUCED", "EXPERIMENTALLY_SUPPORTED", "SIMULATED", "DERIVED", "NOT_APPLICABLE"]},
         "dataset_ref": {"type": ["string", "null"]},
+        "dataset_pedigree_ref": {"type": ["string", "null"]},
+        "measurement_system_ref": {"type": ["string", "null"]},
+        "protocol_ref": {"type": ["string", "null"]},
         "validation_domain": {"type": "string"},
         "metrics": {
           "type": "array",
@@ -164,11 +169,12 @@
     },
     "uncertainty": {
       "type": "object", "additionalProperties": false,
-      "required": ["status", "propagation_method", "coverage_level", "components"],
+      "required": ["status", "propagation_method", "coverage_level", "coverage_interpretation", "components"],
       "properties": {
         "status": {"enum": ["NOT_ASSESSED", "PARTIAL", "QUANTIFIED"]},
         "propagation_method": {"type": ["string", "null"]},
         "coverage_level": {"type": ["number", "null"], "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "coverage_interpretation": {"type": ["string", "null"]},
         "components": {
           "type": "array", "minItems": 5,
           "items": {
@@ -200,7 +206,7 @@
     },
     "convergence": {
       "type": "object", "additionalProperties": false,
-      "required": ["status", "method", "refinement_parameter", "levels", "acceptance_criterion", "rationale"],
+      "required": ["status", "method", "refinement_parameter", "levels", "acceptance_criterion", "evidence_ref", "rationale"],
       "properties": {
         "status": {"enum": ["NOT_RUN", "PASS", "FAIL", "NOT_APPLICABLE"]},
         "method": {"type": ["string", "null"]},
@@ -218,6 +224,7 @@
           }
         },
         "acceptance_criterion": {"type": ["string", "null"]},
+        "evidence_ref": {"type": ["string", "null"]},
         "rationale": {"type": "string", "minLength": 1}
       }
     },
