@@ -53,8 +53,17 @@ jobs:
           fmu_path="$(find "$RUNNER_TEMP/reference-fmus/3.0" -type f -name 'BouncingBall.fmu' -print -quit)"
           test -n "$fmu_path"
           echo "DINGOOS_REFERENCE_FMU=$fmu_path" >> "$GITHUB_ENV"
+          echo "DINGOOS_EVIDENCE_DIR=$RUNNER_TEMP/dingoos-fmi-evidence" >> "$GITHUB_ENV"
       - name: Run FMI 3.0.2 adapter and reference simulation tests
         run: python -m unittest discover -s tests/dingoos_toolchain -v
+      - name: Upload FMI verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dingoos-fmi3-reference-evidence
+          path: ${{ runner.temp }}/dingoos-fmi-evidence
+          if-no-files-found: warn
+          retention-days: 30
       - name: Validate JSON schemas
         run: |
           python - <<'PY'
