@@ -60,6 +60,25 @@ jobs:
           assert bom.get("components"), "SBOM contains no Python components"
           print("CycloneDX environment SBOM PASS:", len(bom["components"]), "components")
           PY
+      - name: Audit installed Python environment for known vulnerabilities
+        run: pip-audit --local --progress-spinner off --format json --output "$RUNNER_TEMP/dingoos-pip-audit.json"
+      - name: Verify pip-audit report is clean
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "dingoos-pip-audit.json"
+          report = json.loads(path.read_text(encoding="utf-8"))
+          vulnerabilities = [
+              (dependency.get("name"), dependency.get("version"), vuln.get("id"))
+              for dependency in report.get("dependencies", [])
+              for vuln in dependency.get("vulns", [])
+          ]
+          if vulnerabilities:
+              raise SystemExit(f"Known dependency vulnerabilities found: {vulnerabilities}")
+          print("pip-audit PASS:", len(report.get("dependencies", [])), "packages checked; zero known vulnerabilities")
+          PY
       - name: Attest CI-environment SBOM provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
@@ -91,6 +110,13 @@ jobs:
           echo "DINGOOS_EVIDENCE_DIR=$RUNNER_TEMP/dingoos-fmi-evidence" >> "$GITHUB_ENV"
       - name: Run FMI 3.0.2 adapter and reference simulation tests
         run: python -m unittest discover -s tests/dingoos_toolchain -v
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dingoos-python-dependency-audit
+          path: ${{ runner.temp }}/dingoos-pip-audit.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload FMI verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
