@@ -84,8 +84,10 @@ test("cloud persistence is clearly disabled until its Supabase table and RLS pat
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.ok(app.includes("STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = globalThis.STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED === true"));
+  assert.ok(app.includes("async function refreshCloudAuthStatus()"));
+  assert.ok(app.includes("globalThis.__studyBuddyAuthenticated"));
   assert.match(app, /function setCloudSaveUnavailable/);
-  assert.match(html, /Cloud save not configured/);
+  assert.match(html, /Save privately to CommonGround/);
   assert.match(html, /disabled in this build until an isolated Supabase environment is explicitly configured/);
   assert.match(html, /device-only recovery/);
 });
