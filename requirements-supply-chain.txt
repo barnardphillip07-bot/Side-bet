@@ -1,0 +1,2 @@
+# Optional CI supply-chain inventory generation.
+cyclonedx-bom==7.6.0
