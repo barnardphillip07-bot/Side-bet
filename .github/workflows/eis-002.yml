@@ -22,6 +22,7 @@ on:
       - "src/dingoos_toolchain/**"
       - "tests/dingoos_toolchain/**"
       - "requirements-dev.txt"
+      - ".github/workflows/eis-002.yml"
 
 permissions:
   contents: read
