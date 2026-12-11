@@ -1,5 +1,5 @@
 name: DingoOS EIS-002 pilot tests
-# Toolchain test extension: FMI 3.0.2, FMPy reference simulation and OpenTelemetry trace correlation.
+# Toolchain, telemetry and supply-chain assurance gates.
 
 on:
   push:
@@ -13,6 +13,8 @@ on:
       - "src/dingoos_toolchain/**"
       - "tests/dingoos_toolchain/**"
       - "requirements-dev.txt"
+      - "requirements-telemetry.txt"
+      - "requirements-supply-chain.txt"
       - ".github/workflows/eis-002.yml"
   pull_request:
     paths:
@@ -23,10 +25,14 @@ on:
       - "src/dingoos_toolchain/**"
       - "tests/dingoos_toolchain/**"
       - "requirements-dev.txt"
+      - "requirements-telemetry.txt"
+      - "requirements-supply-chain.txt"
       - ".github/workflows/eis-002.yml"
 
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 
 jobs:
   eis-pilot:
@@ -34,14 +40,77 @@ jobs:
     env:
       PYTHONPATH: src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
         with:
           python-version: "3.12"
       - name: Install pinned development dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: Generate reproducible CycloneDX Python CI-environment SBOM
+        run: |
+          cyclonedx-py environment --spec-version 1.7 --output-format JSON --output-file "$RUNNER_TEMP/dingoos-ci-environment.cdx.json" --output-reproducible -S
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "dingoos-ci-environment.cdx.json"
+          bom = json.loads(path.read_text(encoding="utf-8"))
+          assert bom.get("bomFormat") == "CycloneDX"
+          assert bom.get("specVersion") == "1.7"
+          assert bom.get("components"), "SBOM contains no Python components"
+          print("CycloneDX environment SBOM PASS:", len(bom["components"]), "components")
+          PY
+      - name: Attest CI-environment SBOM provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/dingoos-ci-environment.cdx.json
+          create-storage-record: false
+      - name: Verify SBOM attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "$RUNNER_TEMP/dingoos-ci-environment.cdx.json" --repo "$GITHUB_REPOSITORY"
+      - name: Upload CycloneDX CI-environment SBOM
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: dingoos-ci-environment-sbom
+          path: ${{ runner.temp }}/dingoos-ci-environment.cdx.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Run pip-audit and save machine-readable findings
+        continue-on-error: true
+        run: pip-audit --local --progress-spinner off --format json --output "$RUNNER_TEMP/dingoos-pip-audit.json"
+      - name: Enforce dependency vulnerability gate and print findings
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "dingoos-pip-audit.json"
+          if not path.is_file():
+              raise SystemExit("pip-audit did not produce a report; fail closed")
+          report = json.loads(path.read_text(encoding="utf-8"))
+          findings = [
+              (dep.get("name"), dep.get("version"), vuln.get("id"), vuln.get("fix_versions", []))
+              for dep in report.get("dependencies", [])
+              for vuln in dep.get("vulns", [])
+          ]
+          for name, version, vuln_id, fixes in findings:
+              print(f"VULNERABILITY: {name}=={version} {vuln_id}; fix_versions={fixes}")
+          if findings:
+              raise SystemExit(f"Dependency security gate failed: {len(findings)} known vulnerability records")
+          print("pip-audit PASS:", len(report.get("dependencies", [])), "packages checked; zero known vulnerabilities")
+          PY
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dingoos-python-dependency-audit
+          path: ${{ runner.temp }}/dingoos-pip-audit.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Run deterministic EIS-002 unit tests
         run: python -m unittest discover -s tests/dingoos_eis -v
       - name: Download checksum-pinned FMI Reference FMUs
@@ -55,11 +124,11 @@ jobs:
           test -n "$fmu_path"
           echo "DINGOOS_REFERENCE_FMU=$fmu_path" >> "$GITHUB_ENV"
           echo "DINGOOS_EVIDENCE_DIR=$RUNNER_TEMP/dingoos-fmi-evidence" >> "$GITHUB_ENV"
-      - name: Run FMI 3.0.2 adapter and reference simulation tests
+      - name: Run FMI 3.0.2 adapter, FMPy simulation and telemetry tests
         run: python -m unittest discover -s tests/dingoos_toolchain -v
       - name: Upload FMI verification evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dingoos-fmi3-reference-evidence
           path: ${{ runner.temp }}/dingoos-fmi-evidence
