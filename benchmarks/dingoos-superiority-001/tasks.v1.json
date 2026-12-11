@@ -1,0 +1,189 @@
+{
+  "benchmark_id": "DINGOOS-SUPERIORITY-001",
+  "version": "1.0.0",
+  "track": "restricted-linear-equation-solving",
+  "task_count": 30,
+  "scope": "One-variable equations of the form a*x+b=c or c=a*x+b, with finite decimal coefficients and a non-zero coefficient.",
+  "tasks": [
+    {
+      "id": "M001",
+      "equation": "3x + 5 = 20",
+      "expected": "5",
+      "numeric": 5
+    },
+    {
+      "id": "M002",
+      "equation": "4x - 7 = 13",
+      "expected": "5",
+      "numeric": 5
+    },
+    {
+      "id": "M003",
+      "equation": "2x + 9 = 1",
+      "expected": "-4",
+      "numeric": -4
+    },
+    {
+      "id": "M004",
+      "equation": "5x + 3 = 18",
+      "expected": "3",
+      "numeric": 3
+    },
+    {
+      "id": "M005",
+      "equation": "7x - 4 = 31",
+      "expected": "5",
+      "numeric": 5
+    },
+    {
+      "id": "M006",
+      "equation": "9x + 6 = 42",
+      "expected": "4",
+      "numeric": 4
+    },
+    {
+      "id": "M007",
+      "equation": "6x - 11 = 7",
+      "expected": "3",
+      "numeric": 3
+    },
+    {
+      "id": "M008",
+      "equation": "8x + 12 = 4",
+      "expected": "-1",
+      "numeric": -1
+    },
+    {
+      "id": "M009",
+      "equation": "3x - 10 = 2",
+      "expected": "4",
+      "numeric": 4
+    },
+    {
+      "id": "M010",
+      "equation": "11x + 1 = 34",
+      "expected": "3",
+      "numeric": 3
+    },
+    {
+      "id": "M011",
+      "equation": "2x + 5 = 8",
+      "expected": "3/2",
+      "numeric": 1.5
+    },
+    {
+      "id": "M012",
+      "equation": "4x + 1 = 8",
+      "expected": "7/4",
+      "numeric": 1.75
+    },
+    {
+      "id": "M013",
+      "equation": "6x - 5 = 2",
+      "expected": "7/6",
+      "numeric": 1.1666666666666667
+    },
+    {
+      "id": "M014",
+      "equation": "3x + 7 = 2",
+      "expected": "-5/3",
+      "numeric": -1.6666666666666667
+    },
+    {
+      "id": "M015",
+      "equation": "5x - 2 = 9",
+      "expected": "11/5",
+      "numeric": 2.2
+    },
+    {
+      "id": "M016",
+      "equation": "7x + 4 = 1",
+      "expected": "-3/7",
+      "numeric": -0.42857142857142855
+    },
+    {
+      "id": "M017",
+      "equation": "9x - 8 = 3",
+      "expected": "11/9",
+      "numeric": 1.2222222222222223
+    },
+    {
+      "id": "M018",
+      "equation": "8x + 3 = 5",
+      "expected": "1/4",
+      "numeric": 0.25
+    },
+    {
+      "id": "M019",
+      "equation": "12x - 5 = 7",
+      "expected": "1",
+      "numeric": 1
+    },
+    {
+      "id": "M020",
+      "equation": "10x + 9 = 4",
+      "expected": "-1/2",
+      "numeric": -0.5
+    },
+    {
+      "id": "M021",
+      "equation": "-3x + 5 = 20",
+      "expected": "-5",
+      "numeric": -5
+    },
+    {
+      "id": "M022",
+      "equation": "-4x - 7 = 13",
+      "expected": "-5",
+      "numeric": -5
+    },
+    {
+      "id": "M023",
+      "equation": "-2x + 9 = 1",
+      "expected": "4",
+      "numeric": 4
+    },
+    {
+      "id": "M024",
+      "equation": "-5x + 3 = 18",
+      "expected": "-3",
+      "numeric": -3
+    },
+    {
+      "id": "M025",
+      "equation": "0.5x + 1 = 4",
+      "expected": "6",
+      "numeric": 6
+    },
+    {
+      "id": "M026",
+      "equation": "1.5x - 3 = 6",
+      "expected": "6",
+      "numeric": 6
+    },
+    {
+      "id": "M027",
+      "equation": "2.5x + 0.5 = 5.5",
+      "expected": "2",
+      "numeric": 2
+    },
+    {
+      "id": "M028",
+      "equation": "0.2x + 1 = 2.4",
+      "expected": "7",
+      "numeric": 7
+    },
+    {
+      "id": "M029",
+      "equation": "3.5x - 1 = 6",
+      "expected": "2",
+      "numeric": 2
+    },
+    {
+      "id": "M030",
+      "equation": "0.25x + 2 = 3",
+      "expected": "4",
+      "numeric": 4
+    }
+  ]
+}
