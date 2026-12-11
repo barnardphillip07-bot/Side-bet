@@ -1,4 +1,5 @@
 name: DingoOS EIS-002 pilot tests
+# Toolchain test extension: FMI 3.0.2, FMPy reference simulation and OpenTelemetry trace correlation.
 
 on:
   push:
