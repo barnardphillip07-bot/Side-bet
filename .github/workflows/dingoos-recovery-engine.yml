@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - dingoos/recovery-engine-adopted-requirements
+      - feature/pete-repeats-pre-response-guard
   pull_request:
     branches:
       - main
+      - dingoos/recovery-engine-adopted-requirements
 
 jobs:
   contract-tests:
