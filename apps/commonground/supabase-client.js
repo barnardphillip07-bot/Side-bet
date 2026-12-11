@@ -4,8 +4,10 @@
 // Production defaults remain unchanged; never enable cloud persistence without an explicit
 // environment config and learner approval.
 const COMMON_GROUND_CONFIG = globalThis.COMMONGROUND_SUPABASE_CONFIG || {};
-const SUPABASE_URL = COMMON_GROUND_CONFIG.url || "https://aoddewfkyzpmljxhzzca.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = COMMON_GROUND_CONFIG.publishableKey || "sb_publishable_ioMC45eGNEUEMxDc6XQSuQ_cLQxBr8k";
+const runtimeMeta = typeof document !== "undefined" ? document.querySelector('meta[name="commonground-supabase-url"]') : null;
+const runtimeKeyMeta = typeof document !== "undefined" ? document.querySelector('meta[name="commonground-supabase-publishable-key"]') : null;
+const SUPABASE_URL = COMMON_GROUND_CONFIG.url || runtimeMeta?.content || "https://aoddewfkyzpmljxhzzca.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = COMMON_GROUND_CONFIG.publishableKey || runtimeKeyMeta?.content || "sb_publishable_ioMC45eGNEUEMxDc6XQSuQ_cLQxBr8k";
 let clientPromise;
 
 export function getSupabase() {
