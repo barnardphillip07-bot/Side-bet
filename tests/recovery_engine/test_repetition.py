@@ -17,8 +17,9 @@ def test_new_response_is_allowed():
         coverage_complete=True,
         coverage_receipt_ref="coverage:conversation+library:2026-12-12T00:00Z",
     )
-    assert (report.level, report.decision) == ("R1", "REVIEW")
-    assert not report.coverage_complete
+    assert (report.level, report.decision) == ("R0", "ALLOW")
+    assert report.coverage_complete
+    assert report.coverage_receipt_ref == "coverage:conversation+library:2026-12-12T00:00Z"
 
 
 def test_exact_repeat_is_flagged_for_revision():
