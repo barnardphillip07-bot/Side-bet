@@ -1,0 +1,24 @@
+ 
+Note: No compatibility mode selected!
+
+
+Circuit: * harness-only rc smoke fixture. not the sw-zpe-01 dut.
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+in                                           0
+out                                          0
+vin#branch                                   0
+
+
+No. of Data Rows : 10022
+vout_final          =  9.999546e-01
+binary raw file "output.raw"
+ngspice-45.2 done
