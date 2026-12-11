@@ -8,12 +8,20 @@ on:
       - "src/dingoos_eis/**"
       - "tests/dingoos_eis/**"
       - "schemas/dingoos/**"
+      - "schemas/fmi/3.0.2/**"
+      - "src/dingoos_toolchain/**"
+      - "tests/dingoos_toolchain/**"
+      - "requirements-dev.txt"
       - ".github/workflows/eis-002.yml"
   pull_request:
     paths:
       - "src/dingoos_eis/**"
       - "tests/dingoos_eis/**"
       - "schemas/dingoos/**"
+      - "schemas/fmi/3.0.2/**"
+      - "src/dingoos_toolchain/**"
+      - "tests/dingoos_toolchain/**"
+      - "requirements-dev.txt"
 
 permissions:
   contents: read
@@ -30,8 +38,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run deterministic unit tests
+      - name: Install pinned development dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run deterministic EIS-002 unit tests
         run: python -m unittest discover -s tests/dingoos_eis -v
+      - name: Run FMI 3.0.2 adapter tests
+        run: python -m unittest discover -s tests/dingoos_toolchain -v
       - name: Validate JSON schemas
         run: |
           python - <<'PY'
