@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import SchemaError
 
 from .telemetry import attach_execution_context, start_operation
 
@@ -33,7 +34,7 @@ def _sha256(data: bytes) -> str:
 
 
 def _safe_filename(value: str, field: str) -> str:
-    if not value or Path(value).name != value or value in {".", ".."}:
+    if not value or Path(value).name != value or "/" in value or "\\" in value or value in {".", ".."}:
         raise NGSpiceBridgeError(f"{field} must be a simple filename without path components")
     return value
 
@@ -63,7 +64,7 @@ def to_ngspice_verification_gate(
             Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(report),
             key=lambda error: (list(map(str, error.absolute_path)), error.message),
         )
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, SchemaError) as exc:
         raise NGSpiceBridgeError(f"cannot parse or load ngspice report/schema: {exc}") from exc
     if errors:
         detail = "; ".join(
@@ -86,16 +87,17 @@ def to_ngspice_verification_gate(
     deck_name = _safe_filename(report["deck"], "deck")
     log_name = _safe_filename(report["log"], "log")
     raw_name = _safe_filename(report["raw_output"], "raw_output")
-    for name in (deck_name, log_name):
+    for name, digest_field in ((deck_name, "deck_sha256"), (log_name, "log_sha256")):
         payload = evidence_files.get(name)
         if not isinstance(payload, bytes):
             raise NGSpiceBridgeError(f"required evidence file is missing or not bytes: {name}")
         actual_hash = _sha256(payload)
-        expected_hash = report[f"{'deck' if name == deck_name else 'log'}_sha256"]
-        if actual_hash != expected_hash:
+        if actual_hash != report[digest_field]:
             raise NGSpiceBridgeError(f"SHA-256 mismatch for {name}")
 
     raw_payload = evidence_files.get(raw_name)
+    if raw_name in evidence_files and not isinstance(raw_payload, bytes):
+        raise NGSpiceBridgeError(f"raw evidence file is present but is not bytes: {raw_name}")
     raw_reverified = isinstance(raw_payload, bytes)
     if raw_reverified and _sha256(raw_payload) != report["raw_sha256"]:
         raise NGSpiceBridgeError(f"SHA-256 mismatch for {raw_name}")
