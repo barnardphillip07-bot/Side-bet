@@ -96,6 +96,17 @@
     },
     "reviewer_id": {
       "type": "string"
+    },
+    "execution_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trace_id", "span_id", "trace_flags"],
+      "properties": {
+        "trace_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "span_id": {"type": "string", "pattern": "^[a-f0-9]{16}$"},
+        "trace_flags": {"type": "integer", "minimum": 0, "maximum": 255},
+        "correlation_id": {"type": "string", "minLength": 1, "maxLength": 128}
+      }
     }
   }
 }
