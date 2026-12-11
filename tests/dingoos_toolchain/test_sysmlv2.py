@@ -176,7 +176,7 @@ class SysMLV2AdapterTests(unittest.TestCase):
         bad_type, _, _ = self.make_client(
             [], response_options={"content_type": "text/html"}
         )
-        with self.assertRaisesRegex(SysMLV2ApiError, "Content-Type|content type"):
+        with self.assertRaisesRegex(SysMLV2ApiError, "response must use"):
             bad_type.list_projects()
 
         invalid_json, _, _ = self.make_client(
