@@ -1,5 +1,7 @@
+import json
 import re
 import unittest
+from types import SimpleNamespace
 
 from jsonschema import Draft202012Validator
 from opentelemetry import trace
@@ -8,7 +10,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-from dingoos_toolchain.fmi import FMUInspection, to_verification_gate
+from dingoos_toolchain.fmi import FMUInspection, to_verification_gate, to_fmpy_simulation_gate
 from dingoos_toolchain.telemetry import (
     TelemetryPolicyError,
     attach_execution_context,
@@ -81,6 +83,37 @@ class TelemetryTests(unittest.TestCase):
         self.assertRegex(context["span_id"], re.compile(r"^[a-f0-9]{16}$"))
         schema = __import__("json").loads(open(ROOT_SCHEMA, encoding="utf-8").read())
         Draft202012Validator.check_schema(schema)
+        Draft202012Validator(schema).validate(gate)
+
+    def test_fmpy_gate_carries_trace_context(self):
+        class Series(list):
+            def tolist(self):
+                return list(self)
+
+        class Result:
+            dtype = SimpleNamespace(names=("time", "displacement"))
+
+            def __getitem__(self, name):
+                return Series([0.0, 1.0])
+
+        inspection = FMUInspection(
+            fmi_version="3.0",
+            model_name="TraceFixture",
+            interfaces=("CoSimulation",),
+            model_identifiers=("trace_fixture",),
+            package_sha256="c" * 64,
+            files=(),
+            schema_bundle_sha256="d" * 64,
+        )
+        with start_operation("dingoos.test.fmpy.workflow", tracer=self.tracer):
+            gate = to_fmpy_simulation_gate(
+                inspection,
+                Result(),
+                configuration={"fmi_type": "CoSimulation", "stop_time": 1.0},
+                tool_version="0.3.32",
+            )
+        self.assertIn("execution_context", gate)
+        schema = json.loads(open(ROOT_SCHEMA, encoding="utf-8").read())
         Draft202012Validator(schema).validate(gate)
 
     def test_gate_without_active_span_does_not_invent_trace_ids(self):
