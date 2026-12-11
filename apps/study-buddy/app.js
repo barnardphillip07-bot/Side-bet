@@ -1,4 +1,8 @@
 import { evaluateLinearDerivation } from "./derivation.js";
+import { getSupabase } from "../commonground/supabase-client.js";
+import { saveApprovedProgress } from "./session.js";
+import { searchPublishedKnowledge } from "./knowledge.js";
+import { solveLinearEquation } from "./solver.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -113,7 +117,7 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
-  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false
+  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false
 };
 
 function updateProgress() {
@@ -159,9 +163,12 @@ function renderLesson() {
   state.hintsUsed = [false, false];
   state.current = 0;
   state.completed = false;
+  state.progressSaved = false;
   $("approve-export").checked = false;
   $("export-button").disabled = true;
-  $("export-status").textContent = "Export is optional and requires your approval.";
+  $("export-status").textContent = "Export or private save is optional and requires your approval.";
+  $("cloud-save-status").textContent = "Private CommonGround saving requires an active invited account.";
+  $("cloud-save-button").disabled = true;
   $("final-feedback").textContent = "";
   updateProgress();
   showQuestion();
@@ -250,6 +257,142 @@ function downloadProgress() {
   $("export-status").textContent = "Your approved progress export was prepared as a local file. It has not been written to Knowledge Snowflake.";
 }
 
+async function saveProgressToCommonGround() {
+  if (!state.completed || !$("approve-export").checked) {
+    $("cloud-save-status").textContent = "Complete the lesson and approve saving before continuing.";
+    return;
+  }
+  $("cloud-save-button").disabled = true;
+  $("cloud-save-status").textContent = "Verifying your CommonGround session and active learner profile…";
+  try {
+    const client = await getSupabase();
+    const record = createProgressRecord({ lessonId: state.lessonId, level: state.level, answers: state.answers, approved: true });
+    const saved = await saveApprovedProgress(client, record, true);
+    state.progressSaved = true;
+    $("cloud-save-status").textContent = "Saved privately to your CommonGround account (" + saved.sessionId + "). Only your account can read this record; mentor access is not enabled.";
+  } catch (error) {
+    $("cloud-save-status").textContent = String(error?.message || "Progress was not saved.");
+  } finally {
+    $("cloud-save-button").disabled = state.progressSaved || !$("approve-export").checked;
+  }
+}
+
+async function runKnowledgeSearch(event) {
+  event.preventDefault();
+  const query = $("study-knowledge-query").value;
+  const status = $("study-knowledge-status");
+  const resultsNode = $("study-knowledge-results");
+  const button = $("study-knowledge-search-button");
+  button.disabled = true;
+  status.textContent = "Checking your CommonGround session and searching published knowledge…";
+  resultsNode.replaceChildren();
+  try {
+    const client = await getSupabase();
+    const result = await searchPublishedKnowledge(client, query);
+    if (!result.results.length) {
+      status.textContent = result.rejectedRows
+        ? "No admissible results. " + result.rejectedRows + " row(s) lacked required provenance and were excluded."
+        : "No published results were found for this query.";
+      return;
+    }
+    status.textContent = result.results.length + " published result(s). Source pointers are provenance metadata; canonical Snowflake blobs have not been fetched or independently verified.";
+    for (const item of result.results) {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.style.marginTop = "12px";
+      const title = document.createElement("h3");
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.textContent = item.body;
+      const classification = document.createElement("p");
+      classification.className = "small muted";
+      classification.textContent = "Classification: " + item.classification + " · Origin: " + item.origin;
+      const pointer = document.createElement("p");
+      pointer.className = "small muted";
+      pointer.textContent = "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+        " · Projection version: " + item.projectionVersion + " · Projection SHA-256: " + item.projectionSha256 +
+        " (not the canonical blob digest)";
+      card.append(title, body, classification, pointer);
+      resultsNode.append(card);
+    }
+  } catch (error) {
+    status.textContent = String(error?.message || "Published knowledge search is unavailable.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function solveMathQuestion(event) {
+  event.preventDefault();
+  const input = $("math-equation").value;
+  const button = $("math-solve-button");
+  const answerNode = $("math-solver-answer");
+  const stepsNode = $("math-solver-steps");
+  const sourceNode = $("math-source-status");
+  const sourcesNode = $("math-solver-sources");
+  button.disabled = true;
+  answerNode.replaceChildren();
+  stepsNode.replaceChildren();
+  sourcesNode.replaceChildren();
+  sourceNode.textContent = "The solution is checked locally. Looking for an admissible published source…";
+  try {
+    const result = solveLinearEquation(input);
+    const answer = document.createElement("p");
+    answer.className = "result-score";
+    answer.textContent = "Solution: x = " + result.solution;
+    const verification = document.createElement("p");
+    verification.className = "small muted";
+    verification.textContent = "Exact rational substitution: " + result.verification.left + " = " +
+      result.verification.right + " · verified";
+    answerNode.append(answer, verification);
+    for (const step of result.steps) {
+      const item = document.createElement("li");
+      item.textContent = step.explanation + " Result: " + step.after;
+      stepsNode.append(item);
+    }
+    if (!result.steps.length) {
+      const item = document.createElement("li");
+      item.textContent = "The equation already isolates x.";
+      stepsNode.append(item);
+    }
+    try {
+      const client = await getSupabase();
+      const found = await searchPublishedKnowledge(client, "one-variable linear equations inverse operations");
+      const admissible = found.results.filter(item =>
+        /linear|equation|algebra|inverse operation/i.test(item.title + " " + item.body)
+      );
+      if (!admissible.length) {
+        sourceNode.textContent = "No admissible published source was found. The mathematical solution is verified, but no source citation is attached.";
+      } else {
+        sourceNode.textContent = "Published projection source(s) found. Their canonical Snowflake blobs have not been fetched or independently verified.";
+        for (const item of admissible) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.style.marginTop = "10px";
+          const title = document.createElement("h3");
+          title.textContent = item.title;
+          const body = document.createElement("p");
+          body.textContent = item.body;
+          const pointer = document.createElement("p");
+          pointer.className = "small muted";
+          pointer.textContent = "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+            " · Projection SHA-256: " + item.projectionSha256 + " (not the canonical blob digest)";
+          card.append(title, body, pointer);
+          sourcesNode.append(card);
+        }
+      }
+    } catch (sourceError) {
+      sourceNode.textContent = "No source citation attached: " + String(sourceError?.message || "published source lookup is unavailable.") +
+        " The deterministic calculation and exact substitution check are separate from source verification.";
+    }
+  } catch (error) {
+    answerNode.textContent = "Equation not solved: " + String(error?.message || "Unsupported input.");
+    sourceNode.textContent = "No answer or citation was produced for unsupported input.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function checkDerivation() {
   const result = evaluateLinearDerivation({
     initialEquation: $("derivation-initial").value,
@@ -265,6 +408,8 @@ function checkDerivation() {
 }
 
 function init() {
+  $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
+  $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
@@ -280,8 +425,10 @@ function init() {
   });
   $("restart-button").addEventListener("click", renderLesson);
   $("export-button").addEventListener("click", downloadProgress);
+  $("cloud-save-button").addEventListener("click", saveProgressToCommonGround);
   $("approve-export").addEventListener("change", () => {
     $("export-button").disabled = !$("approve-export").checked;
+    $("cloud-save-button").disabled = !$("approve-export").checked || !state.completed;
   });
   $("answer").addEventListener("keydown", event => {
     if (event.key === "Enter" && !$("check-button").hidden) submitAnswer();

@@ -103,7 +103,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.complete_newton()
         export_button = self.page.get_by_role("button", name="Export approved progress (.json)")
         self.assertTrue(export_button.is_disabled())
-        self.page.get_by_label("I approve exporting this session's learning results.").check()
+        self.page.get_by_label("I approve saving or exporting this session's learning results.").check()
         self.assertFalse(export_button.is_disabled())
         with self.page.expect_download() as download_info:
             export_button.click()
@@ -121,7 +121,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertNotIn("date_of_birth", record)
         self.page.get_by_role("button", name="Try this lesson again").click()
         self.assertFalse(self.page.locator("#export-panel").is_visible())
-        self.assertFalse(self.page.get_by_label("I approve exporting this session's learning results.").is_checked())
+        self.assertFalse(self.page.get_by_label("I approve saving or exporting this session's learning results.").is_checked())
 
     def test_invalid_values_do_not_count_or_advance(self):
         self.start_lesson()
@@ -141,6 +141,21 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         feedback = self.page.locator("#derivation-feedback").inner_text()
         self.assertIn("step 1", feedback)
         self.assertIn("Mastery is NOT ASSESSED", feedback)
+
+    def test_exact_rational_equation_solver_shows_steps_and_substitution(self):
+        self.page.locator("#math-equation").fill("3x + 5 = 20")
+        self.page.get_by_role("button", name="Solve equation").click()
+        self.assertIn("Solution: x = 5", self.page.locator("#math-solver-answer").inner_text())
+        self.assertIn("Exact rational substitution: 20 = 20", self.page.locator("#math-solver-answer").inner_text())
+        steps = self.page.locator("#math-solver-steps").inner_text()
+        self.assertIn("Subtract 5 on both sides", steps)
+        self.assertIn("Divide both sides by 3", steps)
+
+    def test_equation_solver_rejects_variable_on_both_sides(self):
+        self.page.locator("#math-equation").fill("2x + 3 = x + 5")
+        self.page.get_by_role("button", name="Solve equation").click()
+        self.assertIn("Equation not solved", self.page.locator("#math-solver-answer").inner_text())
+        self.assertIn("No answer or citation was produced", self.page.locator("#math-source-status").inner_text())
 
     def test_mobile_layout_stacks_panels_without_horizontal_overflow(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
