@@ -12,8 +12,13 @@ def test_normalization_does_not_mutate_source_and_ignores_case_punctuation():
 
 
 def test_new_response_is_allowed():
-    report = evaluate_response("The next action is to inspect the effecting call path.", [])
-    assert (report.level, report.decision) == ("R0", "ALLOW")
+    report = evaluate_response(
+        "The next action is to inspect the effecting call path.", [],
+        coverage_complete=True,
+        coverage_receipt_ref="coverage:conversation+library:2026-12-12T00:00Z",
+    )
+    assert (report.level, report.decision) == ("R1", "REVIEW")
+    assert not report.coverage_complete
 
 
 def test_exact_repeat_is_flagged_for_revision():
@@ -71,7 +76,7 @@ def test_incomplete_or_invalid_exposures_are_not_fabricated_into_matches():
         "A new response.",
         [{"exposure_id": "", "content": "ignored"}, {"exposure_id": "x", "content": ""}],
     )
-    assert (report.level, report.decision) == ("R0", "ALLOW")
+    assert (report.level, report.decision) == ("R1", "REVIEW")
 
 
 def test_thresholds_are_validated():
@@ -142,3 +147,29 @@ def test_near_duplicate_threshold_cannot_be_looser_than_overlap_threshold():
             near_duplicate_threshold=0.60,
             overlap_threshold=0.70,
         )
+
+
+
+def test_incomplete_exposure_coverage_cannot_return_no_repeat_allow():
+    report = evaluate_response("A candidate with no matching supplied exposure.", [])
+    assert (report.level, report.decision) == ("R1", "REVIEW")
+    assert report.coverage_complete is False
+    assert any("not evidence of no repetition" in item for item in report.limitations)
+
+
+def test_complete_exposure_coverage_requires_a_receipt_reference():
+    import pytest
+    with pytest.raises(ValueError, match="coverage_receipt_ref"):
+        evaluate_response("A candidate response.", [], coverage_complete=True)
+
+
+def test_complete_coverage_is_bound_to_receipt_in_machine_report():
+    report = evaluate_response(
+        "A genuinely new answer.",
+        [],
+        coverage_complete=True,
+        coverage_receipt_ref="coverage:inventory-001",
+    )
+    assert (report.level, report.decision) == ("R0", "ALLOW")
+    assert report.coverage_complete
+    assert report.coverage_receipt_ref == "coverage:inventory-001"
