@@ -1,7 +1,7 @@
 # DINGOOS-SUPPLY-CHAIN-ASSURANCE-001 — CI SBOM, dependency audit and provenance
 
 **Revision:** 0.1.0  
-**Status:** IMPLEMENTED IN FEATURE BRANCH / CI PENDING / INDEPENDENT REVIEW PENDING  
+**Status:** IMPLEMENTED IN FEATURE BRANCH / CI VERIFIED ON EXACT HEAD / INDEPENDENT REVIEW PENDING  
 **Parent:** [#93 DingoOS Platform Capability Integration](https://github.com/barnardphillip07-bot/Side-bet/issues/93)  
 **Stacked on:** [PR #96 OpenTelemetry toolchain tracing](https://github.com/barnardphillip07-bot/Side-bet/pull/96), [PR #94 FMI 3.0.2 adapter](https://github.com/barnardphillip07-bot/Side-bet/pull/94).
 
