@@ -1,6 +1,7 @@
 import json
 import re
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 from jsonschema import Draft202012Validator
@@ -113,7 +114,7 @@ class TelemetryTests(unittest.TestCase):
                 tool_version="0.3.32",
             )
         self.assertIn("execution_context", gate)
-        schema = json.loads(open(ROOT_SCHEMA, encoding="utf-8").read())
+        schema = json.loads(Path(ROOT_SCHEMA).read_text(encoding="utf-8"))
         Draft202012Validator(schema).validate(gate)
 
     def test_gate_without_active_span_does_not_invent_trace_ids(self):
