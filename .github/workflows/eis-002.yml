@@ -13,6 +13,7 @@ on:
       - "src/dingoos_toolchain/**"
       - "tests/dingoos_toolchain/**"
       - "requirements-dev.txt"
+      - "requirements-supply-chain.txt"
       - ".github/workflows/eis-002.yml"
   pull_request:
     paths:
@@ -27,6 +28,8 @@ on:
 
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 
 jobs:
   eis-pilot:
@@ -34,14 +37,43 @@ jobs:
     env:
       PYTHONPATH: src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
       - name: Install pinned development dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: Generate reproducible CycloneDX Python CI-environment SBOM
+        run: |
+          cyclonedx-py environment --spec-version 1.7 --output-format JSON --output-file "$RUNNER_TEMP/dingoos-ci-environment.cdx.json" --output-reproducible -S
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "dingoos-ci-environment.cdx.json"
+          bom = json.loads(path.read_text(encoding="utf-8"))
+          assert bom.get("bomFormat") == "CycloneDX"
+          assert bom.get("specVersion") == "1.7"
+          assert bom.get("components"), "SBOM contains no Python components"
+          print("CycloneDX environment SBOM PASS:", len(bom["components"]), "components")
+          PY
+      - name: Attest CI-environment SBOM provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/dingoos-ci-environment.cdx.json
+      - name: Verify SBOM attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "$RUNNER_TEMP/dingoos-ci-environment.cdx.json" --repo "$GITHUB_REPOSITORY"
+      - name: Upload CycloneDX CI-environment SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dingoos-ci-environment-sbom
+          path: ${{ runner.temp }}/dingoos-ci-environment.cdx.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run deterministic EIS-002 unit tests
         run: python -m unittest discover -s tests/dingoos_eis -v
       - name: Download checksum-pinned FMI Reference FMUs
@@ -59,7 +91,7 @@ jobs:
         run: python -m unittest discover -s tests/dingoos_toolchain -v
       - name: Upload FMI verification evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dingoos-fmi3-reference-evidence
           path: ${{ runner.temp }}/dingoos-fmi-evidence
