@@ -1,2 +1,3 @@
 # Optional CI supply-chain inventory generation.
 cyclonedx-bom==7.6.0
+pip-audit==2.10.1
