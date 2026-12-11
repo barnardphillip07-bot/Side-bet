@@ -92,3 +92,14 @@ G. **Rollout:** enable by domain behind existing configuration/feature controls;
 - The 11 tests have not been executed in this workflow.
 - No domain adapter, production deployment, Supabase migration, live UI change or GitHub Projects configuration has been made.
 - Therefore the system-wide requirement is now specified and linked; operational adoption remains NOT VERIFIED for every listed surface.
+
+
+## 9. Execution evidence and implementation boundary (2026-12-12)
+
+- Deterministic module and tests are in PR #102.
+- The Recovery Engine GitHub Actions workflow was adjusted so the feature branch executes the existing contract suite.
+- CI run [48901219009](https://github.com/barnardphillip07-bot/Side-bet/actions/runs/48901219009), commit `cb2fa8c7403eceea87dfb63c82c6b2ce78b96768`, completed with conclusion SUCCESS. The job installed `requirements-dev.txt` and ran `python -m pytest -q tests/recovery_engine` successfully.
+- Six additional Pete Repeats tests cover: delivered exposure is not automatically completed task state; punctuation-only candidate rejection; correction override with source reference; mandatory correction reference; R4 scope mismatch priority; threshold ordering.
+- The accessible Horizon repo explicitly describes its UI as a standalone GitHub Pages frontend POC with local mock data. Its available root is a large README plus docs; this is not authenticated evidence of a production C2PO/DDEP response service.
+- The canonical private DingoOS source repository is inaccessible to the current connected GitHub identity. The writable Side-bet Recovery Engine package contains no authenticated live C2PO/DDEP response-generation or SF-01 response-release call site.
+- Consequently, CI proves the Recovery Engine component, not end-to-end DingoOS enforcement. Domain adapters, live prior-exposure retrieval, canonical report persistence, independent C5PO/SEARM acceptance and deployment remain NOT VERIFIED. No existing HOLD/release/scientific gate has been altered.
