@@ -156,7 +156,7 @@ def _integrity_passed(value: Any) -> bool:
     return False
 
 
-def _load_existing_canonical_store(factory_spec: str):
+def _load_existing_canonical_store(factory_spec: str, principal: str):
     """Obtain an already-open canonical store; never create a SQLite database here."""
     if ":" not in factory_spec:
         raise RuntimeError("configuration_missing")
@@ -191,7 +191,7 @@ def _load_existing_canonical_store(factory_spec: str):
         raise RuntimeError("dependency_unavailable")
     if not _integrity_passed(store.dependency_integrity_report()):
         raise RuntimeError("dependency_unavailable")
-    if not store.list_objects(principal="dingoos-assurance-outbox-preflight"):
+    if not store.list_objects(principal=principal):
         raise RuntimeError("dependency_unavailable")
     return store
 
@@ -208,8 +208,9 @@ def main() -> int:
         print(json.dumps({"status": "blocked", "error_code": "configuration_missing", "missing": missing}))
         return 2
 
+    principal = os.environ.get("DINGOOS_KNOWLEDGE_SNOWFLAKE_PRINCIPAL", "dingoos-assurance-outbox-worker")
     try:
-        store = _load_existing_canonical_store(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY"])
+        store = _load_existing_canonical_store(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY"], principal)
     except Exception as exc:
         code = str(exc) if str(exc) in {
             "configuration_missing", "snowflake_source_missing", "dependency_unavailable"
@@ -225,7 +226,7 @@ def main() -> int:
         rpc,
         store,
         project_id=os.environ["SUPABASE_PROJECT_ID"],
-        principal=os.environ.get("DINGOOS_KNOWLEDGE_SNOWFLAKE_PRINCIPAL", "dingoos-assurance-outbox-worker"),
+        principal=principal,
         worker_id=os.environ.get("ASSURANCE_WORKER_ID", "assurance-outbox-worker"),
     )
     result = worker.process_one()
