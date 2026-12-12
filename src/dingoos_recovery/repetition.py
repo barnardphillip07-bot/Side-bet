@@ -112,6 +112,12 @@ def evaluate_response(
     semantic_candidates may contain {exposure_id, score, source_ref}; scores
     must come from an existing, separately governed retrieval/ranking service.
     Semantic candidates are never auto-blocked by this deterministic module.
+
+    IMPORTANT: coverage_complete and coverage_receipt_ref are caller-supplied
+    metadata, not authenticated evidence. This component has no receipt
+    verifier in v0.1.0 and therefore never grants R0/ALLOW solely because a
+    receipt reference is present. Until a trusted verifier is integrated,
+    unverified coverage remains R1/REVIEW.
     """
     if not isinstance(candidate, str) or not candidate.strip():
         raise ValueError("candidate response must be a non-empty string")
@@ -199,9 +205,10 @@ def evaluate_response(
         "Deterministic lexical screening cannot prove semantic equivalence.",
         "The caller must supply a sufficiently complete, permission-checked exposure set.",
         "Task-state and completion truth must come from authoritative task records.",
+        "This component does not authenticate receipt identity, validate receipt schema/signature, or verify inventory scope and inspected surfaces.",
     ]
     if coverage_complete:
-        limitations.append(f"Exposure coverage receipt: {coverage_receipt_ref}")
+        limitations.append(f"Caller-supplied coverage receipt reference (UNVERIFIED): {coverage_receipt_ref}")
     else:
         limitations.append("Exposure coverage is incomplete or unproven; absence of a match is not evidence of no repetition.")
 
@@ -218,12 +225,12 @@ def evaluate_response(
     elif matches or semantic_flags:
         level, decision = "R1", "REVIEW"
         reason = "Potential repeated material was detected; retain only genuinely new information."
-    elif not coverage_complete:
+    elif coverage_complete:
         level, decision = "R1", "REVIEW"
-        reason = "No match was found, but prior-exposure coverage is not proven complete."
+        reason = "A receipt reference was supplied, but this component cannot authenticate or independently validate it; absence of a match is not evidence of no repetition."
     else:
-        level, decision = "R0", "ALLOW"
-        reason = "No material repetition was detected within the declared, receipt-backed exposure universe."
+        level, decision = "R1", "REVIEW"
+        reason = "No match was found, but prior-exposure coverage is incomplete or unproven."
 
     if semantic_flags:
         limitations.append(
