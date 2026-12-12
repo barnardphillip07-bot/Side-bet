@@ -31,7 +31,7 @@ Assess every user-facing state, including:
 - published-knowledge search, authentication states, result list and empty/error states;
 - responsive and browser-specific rendering.
 
-## 3. Implemented in the current candidate (not yet exact-head verified)
+## 3. Implemented in the current candidate (CI verified; not a conformance claim)
 
 - Skip-to-main-content link as the first keyboard stop, targeting a focusable main landmark.
 - A consistent high-contrast `:focus-visible` outline for links and controls.
@@ -40,7 +40,7 @@ Assess every user-facing state, including:
 - Browser tests for skip-link operation, focus outline presence, visible control accessible names and one primary h1.
 - Existing native fieldset/radio controls and live status messages retained.
 
-These changes improve the baseline; they do not prove WCAG conformance.
+The exact PR #89 head `9cd05f3152554e7cfe41f971175ce013b11cb8d8` completed the Study Buddy browser POC workflow successfully. The suite runs against a local static server and covers the listed UI behaviours; it does not exercise the deployed authenticated CommonGround journey. These changes improve the baseline; they do not prove WCAG conformance.
 
 ## 4. Required WCAG 2.2 AA checks
 
@@ -126,8 +126,9 @@ Record device/OS/browser/AT versions, tester, date, exact commit, steps, expecte
 
 ## 8. Current disposition
 
-- Skip navigation, focus styling, reduced-motion and forced-colors support: IMPLEMENTED IN CANDIDATE; CI PENDING.
-- Browser tests for basic names/focus/skip link: IMPLEMENTED IN CANDIDATE; CI PENDING.
-- Real browser zoom, full screen-reader journeys, contrast audit, text-spacing, orientation and independent review: NOT RUN.
+- Skip navigation, focus styling, reduced-motion and forced-colors support: IMPLEMENTED IN CANDIDATE; exact prior candidate CI PASS.
+- Browser tests for basic names/focus/skip link, keyboard paths and selected contrast states: IMPLEMENTED; exact prior candidate Playwright CI PASS. These tests use a local static server, not the deployed authenticated environment.
+- Authenticated CommonGround sign-in, cloud-save browser journey and cross-account browser checks: NOT COVERED BY CURRENT PLAYWRIGHT SUITE.
+- Real browser zoom, full screen-reader journeys, complete contrast audit, text-spacing, orientation and independent review: NOT RUN.
 - WCAG 2.2 AA conformance: NOT ESTABLISHED.
 - Public release: NOT AUTHORISED.
