@@ -70,4 +70,4 @@ Configure these six GitHub Actions repository secrets before the authenticated w
 - `STUDY_BUDDY_EDUCATOR_EMAIL`
 - `STUDY_BUDDY_EDUCATOR_PASSWORD`
 
-Use the existing Auth users whose IDs are recorded in the test file; do not create replacement accounts. The workflow reports BLOCKED and makes no authentication attempt if any secret is missing. Never put credentials in source, issue comments, logs or chat. This suite does not replace the separate independent accessibility, privacy, safeguarding or pedagogical reviews.
+Use the existing Auth users whose IDs are recorded in the test file; do not create replacement accounts. The existing `study-buddy-app.yml` workflow sets `STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE=1` and is the only workflow that runs the live authenticated test. The broader CommonGround education preview intentionally skips that test to prevent parallel writes. The workflow reports BLOCKED and makes no authentication attempt if any secret is missing. Never put credentials in source, issue comments, logs or chat. This suite does not replace the separate independent accessibility, privacy, safeguarding or pedagogical reviews.
