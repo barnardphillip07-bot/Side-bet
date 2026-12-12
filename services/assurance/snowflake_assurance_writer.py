@@ -65,6 +65,7 @@ def write_assurance_run(
     *,
     supabase_project_id: str,
     principal: str,
+    policy_enforcer=None,
 ) -> AssuranceWriteReceipt:
     """Write one immutable assurance report as a PROPOSED canonical object."""
     try:
@@ -136,8 +137,23 @@ def write_assurance_run(
     provenance_json = _canonical_json(provenance)
     object_id = f"ASR-{run_id}"
 
+    if policy_enforcer is not None:
+        try:
+            allowed = bool(policy_enforcer(principal, "metadata", {"object_id": object_id, "kind": "DINGOOS_ASSURANCE_RUN", "classification": "PROPOSED", "protected": False}))
+        except Exception:
+            allowed = False
+        if not allowed:
+            raise AssurancePayloadError("configuration_missing", "trusted Snowflake policy denied metadata access")
+
     existing = store.metadata(object_id, principal=principal)
     if existing is not None:
+        if policy_enforcer is not None:
+            try:
+                allowed = bool(policy_enforcer(principal, "read", existing))
+            except Exception:
+                allowed = False
+            if not allowed:
+                raise AssurancePayloadError("configuration_missing", "trusted Snowflake policy denied read-back")
         existing_provenance = _decode_json_field(_metadata_value(existing, "provenance_json"))
         if (
             _metadata_value(existing, "kind") == "DINGOOS_ASSURANCE_RUN"
@@ -155,6 +171,14 @@ def write_assurance_run(
             )
         raise AssurancePayloadError("canonical_receipt_mismatch", "immutable assurance object ID already exists with different content or provenance")
 
+    if policy_enforcer is not None:
+        try:
+            allowed = bool(policy_enforcer(principal, "write", {"object_id": object_id, "version": 1, "kind": "DINGOOS_ASSURANCE_RUN", "classification": "PROPOSED", "protected": False}))
+        except Exception:
+            allowed = False
+        if not allowed:
+            raise AssurancePayloadError("configuration_missing", "trusted Snowflake policy denied canonical write")
+
     receipt = store.put(
         report_bytes,
         kind="DINGOOS_ASSURANCE_RUN",
@@ -168,6 +192,13 @@ def write_assurance_run(
     )
     version = int(_metadata_value(receipt, "version"))
     metadata = store.metadata(object_id, version, principal=principal)
+    if policy_enforcer is not None:
+        try:
+            allowed = bool(policy_enforcer(principal, "read", metadata))
+        except Exception:
+            allowed = False
+        if not allowed:
+            raise AssurancePayloadError("configuration_missing", "trusted Snowflake policy denied canonical read-back")
     stored_bytes = store.get(object_id, version, principal=principal)
     if (
         hashlib.sha256(stored_bytes).hexdigest() != actual_hash
