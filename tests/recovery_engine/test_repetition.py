@@ -17,9 +17,10 @@ def test_new_response_is_allowed():
         coverage_complete=True,
         coverage_receipt_ref="coverage:conversation+library:2026-12-12T00:00Z",
     )
-    assert (report.level, report.decision) == ("R0", "ALLOW")
+    assert (report.level, report.decision) == ("R1", "REVIEW")
     assert report.coverage_complete
     assert report.coverage_receipt_ref == "coverage:conversation+library:2026-12-12T00:00Z"
+    assert any("UNVERIFIED" in item for item in report.limitations)
 
 
 def test_exact_repeat_is_flagged_for_revision():
@@ -171,6 +172,19 @@ def test_complete_coverage_is_bound_to_receipt_in_machine_report():
         coverage_complete=True,
         coverage_receipt_ref="coverage:inventory-001",
     )
-    assert (report.level, report.decision) == ("R0", "ALLOW")
+    assert (report.level, report.decision) == ("R1", "REVIEW")
     assert report.coverage_complete
     assert report.coverage_receipt_ref == "coverage:inventory-001"
+    assert any("does not authenticate receipt identity" in item for item in report.limitations)
+
+
+def test_forged_looking_global_receipt_reference_cannot_authorize_allow():
+    report = evaluate_response(
+        "A candidate with no matching supplied exposure.",
+        [],
+        coverage_complete=True,
+        coverage_receipt_ref="signed://globally-complete/attested/verified",
+    )
+    assert (report.level, report.decision) == ("R1", "REVIEW")
+    assert "UNVERIFIED" in " ".join(report.limitations)
+

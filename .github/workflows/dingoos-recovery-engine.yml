@@ -5,10 +5,12 @@ on:
     branches:
       - dingoos/recovery-engine-adopted-requirements
       - feature/pete-repeats-pre-response-guard
+      - feature/pete-repeats-unverified-coverage-fail-closed
   pull_request:
     branches:
       - main
       - dingoos/recovery-engine-adopted-requirements
+      - feature/pete-repeats-pre-response-guard
 
 jobs:
   contract-tests:
