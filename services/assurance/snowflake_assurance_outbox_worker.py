@@ -47,3 +47,34 @@ class AssuranceOutboxWorker:
             except Exception:return {"status":"acknowledgement_uncertain","error_code":code}
             return {"status":"retryable" if retryable else "blocked","error_code":code,"failure_acknowledgement":failure}
 
+
+
+def build_assurance_worker_with_existing_store(
+    supabase_client: Any,
+    store: Any,
+    *,
+    project_id: str,
+    principal: str,
+    worker_id: str,
+    lease_seconds: int = 120,
+) -> AssuranceOutboxWorker:
+    """Wire Supabase delivery to the caller's existing Knowledge Snowflake runtime.
+
+    The store is deliberately injected. This factory never opens, creates,
+    initializes, copies, or migrates a store root. The caller must supply the
+    already-open v0.11-compatible KnowledgeObjectStore instance configured
+    with the owner-approved policy callback.
+    """
+    required = ("put", "metadata", "get")
+    if any(not callable(getattr(store, name, None)) for name in required):
+        raise TypeError("an existing Knowledge Snowflake object-store instance is required")
+    if not callable(getattr(store, "policy_enforcer", None)):
+        raise ValueError("the existing Knowledge Snowflake runtime has no policy enforcer")
+    return AssuranceOutboxWorker(
+        SupabaseAssuranceRPC(supabase_client),
+        store,
+        project_id=project_id,
+        principal=principal,
+        worker_id=worker_id,
+        lease_seconds=lease_seconds,
+    )
