@@ -1,7 +1,13 @@
 // Browser-only CommonGround auth adapter. Publishable key is intended for public clients.
 // Production builds should bundle/pin this dependency rather than rely on a runtime CDN import.
-const SUPABASE_URL = "https://aoddewfkyzpmljxhzzca.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ioMC45eGNEUEMxDc6XQSuQ_cLQxBr8k";
+// Optional build-time runtime override for isolated acceptance environments.
+// Production defaults remain unchanged; never enable cloud persistence without an explicit
+// environment config and learner approval.
+const COMMON_GROUND_CONFIG = globalThis.COMMONGROUND_SUPABASE_CONFIG || {};
+const runtimeMeta = typeof document !== "undefined" ? document.querySelector('meta[name="commonground-supabase-url"]') : null;
+const runtimeKeyMeta = typeof document !== "undefined" ? document.querySelector('meta[name="commonground-supabase-publishable-key"]') : null;
+const SUPABASE_URL = COMMON_GROUND_CONFIG.url || runtimeMeta?.content || "https://aoddewfkyzpmljxhzzca.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = COMMON_GROUND_CONFIG.publishableKey || runtimeKeyMeta?.content || "sb_publishable_ioMC45eGNEUEMxDc6XQSuQ_cLQxBr8k";
 let clientPromise;
 
 export function getSupabase() {

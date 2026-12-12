@@ -288,5 +288,156 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertFalse(self.page.get_by_role("button", name="Resume saved lesson").is_visible())
 
 
+    def test_multi_subject_home_hub_and_local_learner_context(self):
+        self.assertTrue(self.page.get_by_role("heading", name="Choose what you want to learn").is_visible())
+        language = self.page.locator(".subject-card").filter(has=self.page.get_by_role("heading", name="English & LOTE"))
+        self.assertIn("PLANNED PATHWAY", language.inner_text())
+        self.assertTrue(language.get_by_role("button", name="Pathway in design").is_disabled())
+        self.assertIn("Not yet implemented", language.inner_text())
+        for label, topic, expected in [
+            ("Open linear equations", "algebra", "Solving linear equations"),
+            ("Open density lesson", "density", "Density"),
+            ("Newton's second law", "newton", "Newton's second law"),
+            ("Cantilever resonance", "resonance", "cantilever resonance"),
+        ]:
+            self.page.get_by_role("button", name=label).click()
+            self.assertEqual(self.page.locator("#topic").input_value(), topic)
+            self.assertTrue(self.page.locator("#lesson-panel").is_visible())
+            self.assertIn(expected.lower(), self.page.locator("#lesson-title").inner_text().lower())
+            self.page.reload(wait_until="networkidle")
+        self.page.get_by_label("University").check()
+        self.assertIn("University context selected", self.page.locator("#learner-context-note").inner_text())
+        self.assertIn("assumptions explicit", self.page.locator("#learner-scaffold-text").inner_text())
+        self.assertIn("questions, scoring and saved progress remain unchanged", self.page.locator("#learner-context-note").inner_text())
+
+
+    def test_context_sensitive_scaffolding_is_session_only_and_does_not_change_lesson_content(self):
+        self.start_lesson(topic="algebra", level="intermediate")
+        original = {
+            "title": self.page.locator("#lesson-title").inner_text(),
+            "objective": self.page.locator("#objective").inner_text(),
+            "formula": self.page.locator("#formula").inner_text(),
+            "question": self.page.locator("#question-text").inner_text(),
+        }
+        self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text())
+
+        self.page.get_by_label("University").check()
+        self.assertIn("assumptions explicit", self.page.locator("#learner-scaffold-text").inner_text())
+        self.page.get_by_label("Adult / lifelong learning").check()
+        self.assertIn("familiar situation", self.page.locator("#learner-scaffold-text").inner_text())
+
+        self.assertEqual(self.page.locator("#lesson-title").inner_text(), original["title"])
+        self.assertEqual(self.page.locator("#objective").inner_text(), original["objective"])
+        self.assertEqual(self.page.locator("#formula").inner_text(), original["formula"])
+        self.assertEqual(self.page.locator("#question-text").inner_text(), original["question"])
+
+        self.page.reload(wait_until="networkidle")
+        self.assertTrue(self.page.get_by_label("School").is_checked())
+        self.start_lesson(topic="algebra", level="intermediate")
+        self.assertIn("one idea at a time", self.page.locator("#learner-scaffold-text").inner_text())
+
+    def test_subject_hub_keyboard_context_selection_and_lesson_activation(self):
+        school = self.page.get_by_label("School")
+        school.focus()
+        self.page.keyboard.press("ArrowRight")
+        self.assertTrue(self.page.get_by_label("University").is_checked())
+        self.page.keyboard.press("ArrowRight")
+        self.assertTrue(self.page.get_by_label("Adult / lifelong learning").is_checked())
+        self.page.keyboard.press("Tab")
+        focused = self.page.locator(":focus")
+        self.assertEqual(focused.get_attribute("data-start-lesson"), "algebra")
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.page.locator("#topic").input_value(), "algebra")
+        self.assertTrue(self.page.locator("#lesson-panel").is_visible())
+
+    def test_skip_link_is_first_keyboard_target_and_moves_focus_to_main(self):
+        self.page.keyboard.press("Tab")
+        skip = self.page.get_by_role("link", name="Skip to main content")
+        self.assertTrue(skip.evaluate("el => el === document.activeElement"))
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.page.locator("main").get_attribute("id"), "main-content")
+        self.assertEqual(self.page.evaluate("document.activeElement.id"), "main-content")
+        self.assertTrue(self.page.locator("main").evaluate("el => el.matches(':focus')"))
+
+    def test_knowledge_search_explains_query_transmission_and_personal_data_boundary(self):
+        note = self.page.locator("#study-knowledge-privacy-note")
+        self.assertTrue(note.is_visible())
+        self.assertIn("sent to CommonGround", note.inner_text())
+        self.assertIn("Do not enter your name", note.inner_text())
+        self.assertIn("study-knowledge-privacy-note", self.page.locator("#study-knowledge-query").get_attribute("aria-describedby"))
+
+    def test_visible_interactive_controls_have_accessible_names(self):
+        unnamed = self.page.evaluate("""() => {
+          const visible = el => !!(el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden';
+          const controls = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=link]')].filter(visible);
+          return controls.filter(el => {
+            const labelledBy = el.getAttribute('aria-labelledby');
+            const labelledByText = labelledBy ? labelledBy.split(/\\s+/).map(id => document.getElementById(id)?.innerText || '').join(' ').trim() : '';
+            const labelText = el.labels ? [...el.labels].map(label => label.innerText).join(' ').trim() : '';
+            const name = el.getAttribute('aria-label') || labelledByText || labelText || el.getAttribute('title') || (el.matches('button,a,[role=button],[role=link]') ? el.innerText.trim() : '');
+            return !name;
+          }).map(el => el.outerHTML.slice(0, 240));
+        }""")
+        self.assertEqual(unnamed, [], "Visible controls without accessible names: " + str(unnamed))
+        self.assertEqual(self.page.locator("h1").count(), 1)
+
+    def test_accessibility_palette_contrast_meets_text_and_focus_thresholds(self):
+        ratios = self.page.evaluate("""() => {
+          const rgb = value => value.match(/[\\d.]+/g).slice(0, 3).map(Number);
+          const linear = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+          const luminance = value => { const [r, g, b] = rgb(value).map(linear); return 0.2126*r + 0.7152*g + 0.0722*b; };
+          const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+          const body = getComputedStyle(document.body);
+          const tag = getComputedStyle(document.querySelector('.tag'));
+          const button = getComputedStyle(document.querySelector('button:not(:disabled)'));
+          const disabled = getComputedStyle(document.querySelector('.subject-card button:disabled'));
+          const skip = getComputedStyle(document.querySelector('.skip-link'));
+          return {
+            bodyText: ratio(body.color, body.backgroundColor),
+            tagText: ratio(tag.color, tag.backgroundColor),
+            buttonText: ratio(button.color, button.backgroundColor),
+            disabledButtonText: ratio(disabled.color, disabled.backgroundColor),
+            focusBorder: ratio(skip.borderTopColor, skip.backgroundColor)
+          };
+        }""")
+        self.assertGreaterEqual(ratios["bodyText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["tagText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["buttonText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["disabledButtonText"], 4.5, ratios)
+        self.assertGreaterEqual(ratios["focusBorder"], 3.0, ratios)
+
+    def test_reduced_motion_and_forced_colours_preferences_are_applied(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        duration = self.page.locator(".progress span").evaluate("el => getComputedStyle(el).transitionDuration")
+        self.assertLess(float(duration.replace("s", "")), 0.001)
+        self.page.emulate_media(forced_colors="active")
+        self.assertTrue(self.page.evaluate("matchMedia('(forced-colors: active)').matches"))
+        border_style = self.page.locator(".tag").nth(0).evaluate("el => getComputedStyle(el).borderTopStyle")
+        self.assertEqual(border_style, "solid")
+
+    def test_focus_indicator_is_visible_and_high_contrast_mode_has_fallback(self):
+        self.page.keyboard.press("Tab")
+        style = self.page.locator(":focus").evaluate("el => getComputedStyle(el)")
+        self.assertEqual(style["outlineStyle"], "solid")
+        self.assertGreaterEqual(float(style["outlineWidth"].replace("px", "")), 3)
+        css = self.page.locator("style").first.inner_text()
+        self.assertIn("@media(forced-colors:active)", css)
+        self.assertIn("prefers-reduced-motion:reduce", css)
+
+    def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
+        self.assertEqual(self.page.locator("main").count(), 1)
+        self.assertEqual(self.page.locator("header").count(), 1)
+        self.assertEqual(self.page.get_by_role("group", name="Learning context").count(), 1)
+        self.assertTrue(self.page.get_by_role("heading", name="Choose what you want to learn").is_visible())
+        self.page.keyboard.press("Tab")
+        self.assertTrue(self.page.locator(":focus").count() == 1)
+        # 640 CSS px is a narrow-layout proxy for a 1280 px viewport at 200% zoom;
+        # it is not a substitute for testing actual browser zoom or assistive technology.
+        for width in (320, 375, 390, 640):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            self.assertLessEqual(self.page.locator("body").evaluate("el => el.scrollWidth"), width)
+            self.assertTrue(self.page.get_by_role("heading", name="English & LOTE").is_visible())
+
+
 if __name__ == "__main__":
     unittest.main()

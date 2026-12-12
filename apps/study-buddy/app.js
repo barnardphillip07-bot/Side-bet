@@ -144,16 +144,44 @@ const state = {
   derivationStage: 0, derivationCompletedStages: [false, false, false]
 };
 
-const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false;
-const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save is not configured: the connected Supabase project does not yet contain cg_study_buddy_sessions. No cloud write will be attempted. Use the approved JSON export or optional device-only recovery.";
+// Cloud persistence is opt-in per deployed environment. Default remains disabled.
+// An isolated acceptance build may set this global after injecting its own Supabase config.
+const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = globalThis.STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED === true || (typeof document !== "undefined" && document.querySelector('meta[name="study-buddy-cloud-persistence"]')?.content === "enabled");
+const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save not configured for this build. Cloud saving remains disabled. Use the approved JSON export or optional device-only recovery.";
 
 let resumeOptIn = false;
 function localStorageOrNull() {
   try { return globalThis.localStorage; } catch { return null; }
 }
 function setCloudSaveUnavailable() {
-  $("cloud-save-button").disabled = true;
-  $("cloud-save-status").textContent = CLOUD_SAVE_UNAVAILABLE_MESSAGE;
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) {
+    $("cloud-save-button").disabled = true;
+    $("cloud-save-status").textContent = CLOUD_SAVE_UNAVAILABLE_MESSAGE;
+    $("commonground-signin-link").hidden = true;
+    return;
+  }
+  const approved = state.completed && $("approve-export").checked && !state.progressSaved;
+  $("cloud-save-button").disabled = !approved || !globalThis.__studyBuddyAuthenticated;
+  $("cloud-save-status").textContent = state.progressSaved
+    ? "Progress saved privately to your CommonGround account."
+    : globalThis.__studyBuddyAuthenticated
+      ? (approved ? "Ready to save your approved session privately to your CommonGround account." : "Complete the lesson and approve saving before using cloud save.")
+      : "Cloud saving is enabled for this isolated environment. Sign in to CommonGround first; no progress is saved until you approve it.";
+  $("commonground-signin-link").hidden = !!globalThis.__studyBuddyAuthenticated;
+}
+
+async function refreshCloudAuthStatus() {
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) return setCloudSaveUnavailable();
+  try {
+    const client = await getSupabase();
+    const { data, error } = await client.auth.getSession();
+    globalThis.__studyBuddyAuthenticated = !error && !!data?.session?.user?.id;
+    if (error) $("cloud-save-status").textContent = "Could not verify the CommonGround session. " + error.message;
+  } catch (error) {
+    globalThis.__studyBuddyAuthenticated = false;
+    $("cloud-save-status").textContent = "CommonGround authentication unavailable: " + String(error?.message || error);
+  }
+  setCloudSaveUnavailable();
 }
 
 function updateResumeControls() {
@@ -202,6 +230,7 @@ function resumeLocalCheckpoint() {
   $("lesson-subject").textContent = lesson.subject;
   $("objective").textContent = lesson.objective;
   $("lesson-intro").textContent = lesson.intro[state.level];
+  updateLearnerScaffold();
   $("formula").textContent = lesson.formula;
   $("worked-example").textContent = lesson.example;
   $("lesson-panel").hidden = false;
@@ -265,6 +294,19 @@ function showQuestion() {
   $("answer").focus();
 }
 
+function selectedLearnerContext() {
+  return document.querySelector('input[name="learner-context"]:checked')?.value || "school";
+}
+
+function updateLearnerScaffold() {
+  const guidance = {
+    school: "Work through one idea at a time. Explain what each quantity means, show the steps, then check your reasoning against the worked example.",
+    university: "Make assumptions explicit, connect the model to its notation, and identify where the explanation's scope or evidence ends.",
+    adult: "Connect the concept to a goal or familiar situation. Identify what you already know, then practise the next useful step."
+  };
+  $("learner-scaffold-text").textContent = guidance[selectedLearnerContext()];
+}
+
 function renderLesson() {
   const lesson = LESSONS[state.lessonId];
   $("welcome").hidden = true;
@@ -272,6 +314,7 @@ function renderLesson() {
   $("lesson-subject").textContent = lesson.subject;
   $("objective").textContent = lesson.objective;
   $("lesson-intro").textContent = lesson.intro[state.level];
+  updateLearnerScaffold();
   $("formula").textContent = lesson.formula;
   $("worked-example").textContent = lesson.example;
   $("lesson-panel").hidden = false;
@@ -407,6 +450,7 @@ function finishSession() {
   $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. " + (state.lessonId === "algebra" ? derivationsVerified + " of 3 algebra derivation stages were checked successfully. " : "") + "This is a practice summary, not a mastery rating.";
   $("final-next").textContent = "Next step: explain the method in your own words, then revisit a varied problem after a delay. This prototype does not schedule or track a later review.";
   persistLocalCheckpoint();
+  setCloudSaveUnavailable();
 }
 
 function advanceQuestion() {
@@ -677,6 +721,20 @@ function loadDerivationTransfer() {
 }
 
 function init() {
+  document.querySelectorAll("[data-start-lesson]").forEach(button => {
+    button.addEventListener("click", () => {
+      $("topic").value = button.dataset.startLesson;
+      $("start-button").click();
+      $("lesson-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  document.querySelectorAll('input[name="learner-context"]').forEach(input => {
+    input.addEventListener("change", () => {
+      const labels = { school: "School", university: "University", adult: "Adult / lifelong learning" };
+      $("learner-context-note").textContent = labels[input.value] + " context selected. This changes instructional prompts only; lesson facts, questions, scoring and saved progress remain unchanged. The choice is session-only and does not verify age or identity.";
+      updateLearnerScaffold();
+    });
+  });
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
@@ -736,6 +794,7 @@ function init() {
   $("reflection-panel").hidden = true;
   $("derivation-transfer-button").hidden = true;
   updateResumeControls();
+  void refreshCloudAuthStatus();
 }
 
 if (typeof document !== "undefined") init();

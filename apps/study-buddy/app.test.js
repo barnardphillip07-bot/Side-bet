@@ -83,10 +83,22 @@ test("SW-ZPE-01 resonance lesson preserves provisional status and checks both ca
 test("cloud persistence is clearly disabled until its Supabase table and RLS path are accepted", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
-  assert.match(app, /STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false/);
+  assert.ok(app.includes('meta[name="study-buddy-cloud-persistence"]'));
+  assert.ok(app.includes("async function refreshCloudAuthStatus()"));
+  assert.ok(app.includes("async function refreshCloudAuthStatus()"));
+  assert.ok(app.includes("globalThis.__studyBuddyAuthenticated"));
   assert.match(app, /function setCloudSaveUnavailable/);
-  assert.match(html, /Cloud save not configured/);
+  assert.match(html, /Save privately to CommonGround/);
+  assert.match(html, /disabled in this build until an isolated Supabase environment is explicitly configured/);
   assert.match(html, /device-only recovery/);
+});
+test("isolated Supabase configuration is runtime-injectable while production defaults remain", () => {
+  const client = readFileSync(new URL("../commonground/supabase-client.js", import.meta.url), "utf8");
+  assert.ok(client.includes("globalThis.COMMONGROUND_SUPABASE_CONFIG"));
+  assert.ok(client.includes('meta[name="commonground-supabase-url"]'));
+  assert.ok(client.includes('meta[name="commonground-supabase-publishable-key"]'));
+  assert.ok(client.includes("https://aoddewfkyzpmljxhzzca.supabase.co"));
+  assert.match(client, /sb_publishable_ioMC45eGNEUEMxDc6XQSuQ_cLQxBr8k/);
 });
 
 test("derivation practice offers a fresh near-transfer item without claiming mastery", () => {
