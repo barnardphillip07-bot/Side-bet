@@ -127,8 +127,9 @@ Record device/OS/browser/AT versions, tester, date, exact commit, steps, expecte
 ## 8. Current disposition
 
 - Skip navigation, focus styling, reduced-motion and forced-colors support: IMPLEMENTED IN CANDIDATE; exact prior candidate CI PASS.
-- Browser tests for basic names/focus/skip link, keyboard paths and selected contrast states: IMPLEMENTED; exact prior candidate Playwright CI PASS. These tests use a local static server, not the deployed authenticated environment.
-- Authenticated CommonGround sign-in, cloud-save browser journey and cross-account browser checks: NOT COVERED BY CURRENT PLAYWRIGHT SUITE.
+- Browser tests for basic names/focus/skip link, keyboard paths and selected contrast states: IMPLEMENTED; exact candidate Playwright CI PASS. These tests use a local static server, not the deployed authenticated environment.
+- Separate live authenticated Chromium suite: IMPLEMENTED in PR #89; not yet executed because its existing-account credential secrets are not available in this run.
+- Authenticated CommonGround sign-in, cloud-save browser journey and cross-account browser checks: a separate live Chromium suite is implemented; execution BLOCKED until six existing synthetic-account credentials are configured as GitHub Actions secrets.
 - Real browser zoom, full screen-reader journeys, complete contrast audit, text-spacing, orientation and independent review: NOT RUN.
 - WCAG 2.2 AA conformance: NOT ESTABLISHED.
 - Public release: NOT AUTHORISED.
