@@ -14,7 +14,7 @@ Supabase is a temporary delivery outbox. The existing Knowledge Snowflake v0.11.
 ## Non-negotiable boundaries
 
 - Inject the existing, already-open `ClosingKnowledgeObjectStore` / `KnowledgeObjectStore` instance. Do not create a new SQLite database, alternate ledger, temporary production store, or new Snowflake root.
-- The injected store must have an owner-configured `policy_enforcer`. Missing or denying policy blocks the write.
+- The injected store must be the existing, already-open KnowledgeObjectStore/ClosingKnowledgeObjectStore instance with an owner-configured `policy_enforcer` (the recovered v0.11 API accepts this callback at construction). The worker does not open a new store root. Missing or denying policy blocks the write.
 - Keep the recovered v0.11.0 source archive immutable. The live canonical store instance and its authorised persistence location must be supplied by the existing Knowledge Snowflake runtime.
 - The worker uses a server-side Supabase client with the service-role credential. Never expose that credential to browser code or the learner-facing Edge Function.
 - Operator-supplied URLs are not fetched. Source references remain `DECLARED_NOT_AUTHENTICATED`; evidence remains `UNVERIFIED`; release approval remains false; classification remains `PROPOSED`.
