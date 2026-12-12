@@ -9,8 +9,9 @@
 - Supabase private.cg_assurance_runs is a restricted, temporary delivery outbox.
 - The full report is held only while pending/retrying/blocked.
 - After the worker verifies an exact Knowledge Snowflake read-back and receipt, Supabase clears report_text and retains only the canonical object ID, version and content SHA-256.
-- Canonical object kind: DINGOOS_ASSURANCE_RUN.
-- Canonical classification: PROPOSED.
+- Proposed object-kind label (not adopted): DINGOOS_ASSURANCE_RUN.
+- Canonical EvidenceObject/EvidenceRecord mapping: UNRETRIEVED.
+- Canonical classification for any eventual object: PROPOSED.
 - Canonical object ID: ASR-<Supabase run UUID>.
 - ORIGINAL, ESTABLISHED, VERIFIED, publication and release approval are never assigned by this path.
 - The existing Knowledge Snowflake SQLite schema is not changed. No second SQLite database, JSONL ledger or shadow knowledge store is created.
@@ -70,7 +71,7 @@ ca3bb07ff1cda9ca0e96b065e1e8b6b1935e7d5c630a4355c965da2d8d6922d8
 Pinned src/dingoos_ai_math/models.py SHA-256:
 ce0a9df7952fa55681633f1f3480684de1e8be9d21856f82bf885f375aa3a157
 
-The recovered archive is a verified local prototype snapshot, not authenticated canonical DingoOS A0 and not proof of a live user store. It must not be silently used as the canonical write target. No owner-authorised store factory/policy adapter is currently connected. Therefore the worker is not deployed or run, and no canonical assurance object has yet been written.
+The recovered archive is a verified local prototype snapshot, not authenticated canonical DingoOS A0 and not proof of a live user store. It must not be silently used as the canonical write target. Existing provenance reconciliation says EvidenceObject/EvidenceRecord schemas and canonical mapping remain UNRETRIEVED; the DINGOOS_ASSURANCE_RUN kind is therefore a proposed metadata label, not an adopted schema. No owner-authorised store factory/policy adapter or approved kind mapping is currently connected. Therefore the worker is not deployed or run, and no canonical assurance object has yet been written.
 
 ## 6. Acceptance evidence
 
