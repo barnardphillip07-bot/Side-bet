@@ -75,3 +75,28 @@ Next:
 4. Add definition-to-effecting-target analysis with dynamic dispatch and incomplete source forced to UNVERIFIED.
 5. Reconcile NCP-03 state/edge semantics before implementing RE-005; see `NCP03-RE005-INTEGRATION-BOUNDARY.md`.
 6. Generate further receipts only from actual enumerations and inspections; never synthesize historical receipts.
+
+
+## PETE-REPEATS coverage trust boundary
+
+The PETE-REPEATS screening component receives `coverage_complete` and
+`coverage_receipt_ref` as caller-supplied metadata. A non-empty reference is
+not proof of receipt authenticity, schema validity, inventory integrity,
+scope completeness, pagination completion or actual inspection.
+
+Until an authoritative receipt-verification service is implemented and
+integrated, the screening component must treat all caller-supplied coverage
+as **UNVERIFIED** and return `R1/REVIEW` when no lexical match is found.
+It must not return `R0/ALLOW` solely because a caller sets
+`coverage_complete=true` and supplies a reference.
+
+The v0.1.0 receipt schemas do not define a signature/attestation identity
+mechanism. Do not invent one inside PETE-REPEATS. A future verifier must
+consume the adopted RE-001 receipt contract and prove the declared inventory
+scope, enumerations, pagination, inspection states and digest integrity.
+Its trust root, signer identity, key lifecycle and revocation semantics must
+be separately specified and independently reviewed before it can authorize
+a clean no-match result.
+
+This is a deliberately fail-closed interim control, not a claim that complete
+coverage is now authenticated or that live DingoOS enforcement is deployed.
