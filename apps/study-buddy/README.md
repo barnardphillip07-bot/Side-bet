@@ -57,7 +57,7 @@ The browser tests exercise the user journey in Chromium: lesson selection, retry
 
 ## Authenticated acceptance (isolated synthetic accounts)
 
-The live Chromium acceptance suite is `apps/study-buddy/test_authenticated_browser.py`, run by `.github/workflows/study-buddy-authenticated-acceptance.yml`.
+The live Chromium acceptance suite is `apps/study-buddy/test_authenticated_browser.py`, run by `.github/workflows/study-buddy-app.yml`.
 
 It reuses the existing isolated synthetic learner A, learner B and educator accounts. It does not create accounts, print credentials or access production. The suite checks real Supabase Auth token issuance, the learner browser session, explicit save approval, owner save/read-back, reload/session persistence, second-learner read denial, cross-user write denial and educator write denial. It reuses an existing matching Newton test row on subsequent runs to avoid duplicate progress records.
 
