@@ -6,6 +6,8 @@ write. Run only in a trusted environment that mounts the authoritative store.
 """
 from __future__ import annotations
 
+import hashlib
+import importlib
 import json
 import os
 import sys
@@ -118,11 +120,16 @@ class AssuranceOutboxWorker:
             raise SupabaseRPCError(502, "claim missing lease identity")
 
         try:
+            policy_enforcer = getattr(self.store, "policy_enforcer", None)
+            if not callable(policy_enforcer):
+                self.rpc.fail(run_id, lease_token, "configuration_missing", retryable=False)
+                return {"status": "blocked", "run_id": run_id, "error_code": "configuration_missing"}
             receipt = write_assurance_run(
                 self.store,
                 job,
                 supabase_project_id=self.project_id,
                 principal=self.principal,
+                policy_enforcer=policy_enforcer,
             )
             self.rpc.complete(run_id, lease_token, receipt)
             return {
@@ -149,37 +156,65 @@ def _integrity_passed(value: Any) -> bool:
     return False
 
 
+def _load_existing_canonical_store(factory_spec: str):
+    """Obtain an already-open canonical store; never create a SQLite database here."""
+    if ":" not in factory_spec:
+        raise RuntimeError("configuration_missing")
+    module_name, factory_name = factory_spec.rsplit(":", 1)
+    module = importlib.import_module(module_name)
+    factory = getattr(module, factory_name, None)
+    if not callable(factory):
+        raise RuntimeError("configuration_missing")
+    store = factory()
+    if store is None:
+        raise RuntimeError("configuration_missing")
+
+    db_path = Path(getattr(store, "db_path", ""))
+    blob_root = Path(getattr(store, "blobs", ""))
+    if not db_path.is_file() or not blob_root.is_dir():
+        raise RuntimeError("snowflake_source_missing")
+    if not callable(getattr(store, "policy_enforcer", None)):
+        raise RuntimeError("configuration_missing")
+
+    # Pin the recovered public object-store API; do not silently bind a different store implementation.
+    object_store_module = importlib.import_module("dingoos_ai_math.object_store")
+    models_module = importlib.import_module("dingoos_ai_math.models")
+    expected = {
+        Path(object_store_module.__file__).resolve(): "ca3bb07ff1cda9ca0e96b065e1e8b6b1935e7d5c630a4355c965da2d8d6922d8",
+        Path(models_module.__file__).resolve(): "ce0a9df7952fa55681633f1f3480684de1e8be9d21856f82bf885f375aa3a157",
+    }
+    for source_path, expected_hash in expected.items():
+        if not source_path.is_file() or hashlib.sha256(source_path.read_bytes()).hexdigest() != expected_hash:
+            raise RuntimeError("snowflake_source_missing")
+
+    if not _integrity_passed(store.verify_audit_chain()):
+        raise RuntimeError("dependency_unavailable")
+    if not _integrity_passed(store.dependency_integrity_report()):
+        raise RuntimeError("dependency_unavailable")
+    if not store.list_objects(principal="dingoos-assurance-outbox-preflight"):
+        raise RuntimeError("dependency_unavailable")
+    return store
+
+
 def main() -> int:
     required = (
         "SUPABASE_URL",
         "SUPABASE_SERVICE_ROLE_KEY",
         "SUPABASE_PROJECT_ID",
-        "DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_DIR",
-        "DINGOOS_KNOWLEDGE_SNOWFLAKE_SOURCE",
+        "DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY",
     )
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
         print(json.dumps({"status": "blocked", "error_code": "configuration_missing", "missing": missing}))
         return 2
 
-    store_dir = Path(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_DIR"]).resolve()
-    source_dir = Path(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_SOURCE"]).resolve()
-    if not (source_dir / "dingoos_ai_math" / "object_store.py").is_file():
-        print(json.dumps({"status": "blocked", "error_code": "snowflake_source_missing"}))
-        return 2
-    if not store_dir.is_dir():
-        print(json.dumps({"status": "blocked", "error_code": "snowflake_source_missing"}))
-        return 2
-
-    sys.path.insert(0, str(source_dir))
-    from services.encyclopaedia.snowflake_store_runtime import ClosingKnowledgeObjectStore
-
-    store = ClosingKnowledgeObjectStore(store_dir)
-    if not _integrity_passed(store.verify_audit_chain()):
-        print(json.dumps({"status": "blocked", "error_code": "dependency_unavailable"}))
-        return 2
-    if not _integrity_passed(store.dependency_integrity_report()):
-        print(json.dumps({"status": "blocked", "error_code": "dependency_unavailable"}))
+    try:
+        store = _load_existing_canonical_store(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY"])
+    except Exception as exc:
+        code = str(exc) if str(exc) in {
+            "configuration_missing", "snowflake_source_missing", "dependency_unavailable"
+        } else "configuration_missing"
+        print(json.dumps({"status": "blocked", "error_code": code}))
         return 2
 
     rpc = SupabaseRPCClient(
@@ -196,7 +231,6 @@ def main() -> int:
     result = worker.process_one()
     print(json.dumps(result, sort_keys=True))
     return 0 if result["status"] in {"idle", "canonical_written_proposed", "blocked", "retryable"} else 1
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
