@@ -72,6 +72,7 @@ class FakeStore:
     def __init__(self):
         self.rows = {}
         self.put_calls = 0
+        self.policy_enforcer = lambda principal, action, metadata: True
 
     def metadata(self, object_id, version=None, *, principal="local-system"):
         versions = self.rows.get(object_id, [])
@@ -226,6 +227,32 @@ class AssuranceOutboxWorkerTests(unittest.TestCase):
         result = worker.process_one()
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(rpc.failed[0][2:], ("payload_hash_mismatch", False))
+        self.assertEqual(store.put_calls, 0)
+
+    def test_worker_blocks_without_trusted_policy_enforcer(self):
+        job = make_run()
+        job["lease_token"] = str(uuid.uuid4())
+        rpc = FakeRPC(job)
+        store = FakeStore()
+        store.policy_enforcer = None
+        worker = AssuranceOutboxWorker(rpc, store, project_id="kvonywoqyaylqsfpscfj",
+                                       principal="test-worker", worker_id="test-worker")
+        result = worker.process_one()
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(rpc.failed[0][2:], ("configuration_missing", False))
+        self.assertEqual(store.put_calls, 0)
+
+    def test_worker_blocks_when_policy_denies_write(self):
+        job = make_run()
+        job["lease_token"] = str(uuid.uuid4())
+        rpc = FakeRPC(job)
+        store = FakeStore()
+        store.policy_enforcer = lambda principal, action, metadata: action != "write"
+        worker = AssuranceOutboxWorker(rpc, store, project_id="kvonywoqyaylqsfpscfj",
+                                       principal="test-worker", worker_id="test-worker")
+        result = worker.process_one()
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(rpc.failed[0][2:], ("configuration_missing", False))
         self.assertEqual(store.put_calls, 0)
 
     def test_worker_idle_when_no_pending_runs(self):
