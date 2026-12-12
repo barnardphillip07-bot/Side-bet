@@ -33,6 +33,46 @@ jobs:
         run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
       - name: Run browser end-to-end acceptance tests
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Check existing synthetic-account credentials
+        id: authenticated_preflight
+        shell: bash
+        env:
+          STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
+          STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
+          STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
+          STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
+          STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
+          STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
+        run: |
+          missing=()
+          for name in STUDY_BUDDY_LEARNER_A_EMAIL STUDY_BUDDY_LEARNER_A_PASSWORD STUDY_BUDDY_LEARNER_B_EMAIL STUDY_BUDDY_LEARNER_B_PASSWORD STUDY_BUDDY_EDUCATOR_EMAIL STUDY_BUDDY_EDUCATOR_PASSWORD; do
+            if [[ -z "${!name}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Authenticated Study Buddy browser acceptance: BLOCKED"
+              echo "Existing synthetic-account credentials are not configured as GitHub Actions secrets."
+              printf -- '- Missing secret: `%s`\\n' "${missing[@]}"
+              echo "No account was created and no authentication attempt was made."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run authenticated Chromium acceptance
+        if: steps.authenticated_preflight.outputs.ready == 'true'
+        env:
+          STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
+          STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
+          STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
+          STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
+          STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
+          STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
+          STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
+        run: python apps/study-buddy/test_authenticated_browser.py
+      - name: Record authenticated acceptance credential gate
+        if: steps.authenticated_preflight.outputs.ready != 'true'
+        run: echo "Authenticated browser acceptance was not run. Configure the six existing-account repository secrets and rerun." >> "$GITHUB_STEP_SUMMARY"
       - name: Create and verify SHA-256 integrity manifest
         if: always()
         run: |
