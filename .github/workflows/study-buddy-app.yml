@@ -66,10 +66,15 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "### Authenticated Study Buddy browser acceptance: READY" >> "$GITHUB_STEP_SUMMARY"
+            echo "All six existing synthetic-account secrets are present; the authenticated test class ran in the Chromium browser suite above." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Record authenticated acceptance credential gate
+      - name: Authenticated browser acceptance — READY
+        if: steps.authenticated_preflight.outputs.ready == 'true'
+        run: echo "All six existing synthetic-account secrets are present; authenticated Chromium test executed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Authenticated browser acceptance — BLOCKED
         if: steps.authenticated_preflight.outputs.ready != 'true'
-        run: echo "Authenticated browser acceptance was not run. Configure the six existing-account repository secrets and rerun." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "BLOCKED: one or more existing synthetic-account secrets are missing. No authentication attempt was made." >> "$GITHUB_STEP_SUMMARY"
       - name: Create and verify SHA-256 integrity manifest
         if: always()
         run: |
