@@ -1,5 +1,5 @@
 name: CommonGround integrated MVP checks
-# Covers application, gateway policy and database migration changes.
+# Covers application, gateway policy, canonical persistence adapter and database migration changes.
 on:
   push:
     branches:
@@ -11,25 +11,24 @@ on:
       - "services/encyclopaedia/**"
       - "services/commonground/**"
       - "services/assurance/**"
-      - "services/assurance/**"
-      - "services/assurance/**"
       - "services/governance/**"
       - "supabase/functions/taap-user-gateway/**"
-      - "supabase/functions/commonground-app/**"
-      - "supabase/functions/commonground-app/**"
       - "supabase/functions/commonground-app/**"
       - "supabase/functions/taap-ai-proposal/**"
       - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
   pull_request:
     paths:
-      - "services/governance/**"
       - "apps/commonground/**"
       - "apps/encyclopaedia/**"
       - "apps/index.html"
       - "services/encyclopaedia/**"
       - "services/commonground/**"
+      - "services/assurance/**"
+      - "services/governance/**"
       - "supabase/functions/taap-user-gateway/**"
+      - "supabase/functions/commonground-app/**"
+      - "supabase/functions/taap-ai-proposal/**"
       - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
 permissions:
