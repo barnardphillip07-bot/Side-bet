@@ -26,6 +26,7 @@ on:
       - "services/encyclopaedia/**"
       - "services/commonground/**"
       - "services/assurance/**"
+      - "docs/assurance/**"
       - "services/governance/**"
       - "supabase/functions/taap-user-gateway/**"
       - "supabase/functions/commonground-app/**"
@@ -59,6 +60,7 @@ jobs:
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
           node --check apps/encyclopaedia/local-archive.js
+          node --check supabase/functions/commonground-app/route-resolver.js
       - name: Verify local archive server syntax and HTTP safety
         run: |
           python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py services/encyclopaedia/snowflake_store_runtime.py services/encyclopaedia/test_snowflake_store_runtime.py services/commonground/snowflake_writer.py services/commonground/verify_snowflake_writer.py services/governance/policy_engine.py services/governance/test_policy_engine.py
@@ -79,6 +81,8 @@ jobs:
         run: |
           ! grep -R "CG-EDU-DEMO" apps/index.html apps/commonground/index.html
           grep -q "requires an invited account" apps/index.html
+          grep -q "can stage an immutable report in the restricted Supabase outbox" apps/commonground/index.html
+          ! grep -q "does not persist evidence to Supabase" apps/commonground/index.html
       - name: Verify release notice remains blocked
         run: |
           grep -q "STATUS: DRAFT — NOT APPROVED FOR LIVE PARTICIPATION" apps/commonground/privacy-notice.html
