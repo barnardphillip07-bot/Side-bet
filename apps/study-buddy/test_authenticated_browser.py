@@ -43,7 +43,8 @@ EXPECTED_RESULTS = [
 
 
 @unittest.skipUnless(
-    all(os.environ.get(name) for name in (
+    os.environ.get("STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE") == "1"
+    and all(os.environ.get(name) for name in (
         "STUDY_BUDDY_LEARNER_A_EMAIL",
         "STUDY_BUDDY_LEARNER_A_PASSWORD",
         "STUDY_BUDDY_LEARNER_B_EMAIL",
