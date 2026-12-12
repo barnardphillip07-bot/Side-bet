@@ -79,9 +79,45 @@ def _validate_report(run:Mapping[str,Any]):
         if not isinstance(ref.get("artifact_sha256"),str) or not _SHA256.fullmatch(ref["artifact_sha256"]):raise AssurancePayloadError("source reference requires a lowercase SHA-256 digest")
         if ref.get("evidence_class") not in _EVIDENCE_CLASSES:raise AssurancePayloadError("source reference evidence_class is unsupported")
         counts[cid]=counts.get(cid,0)+1
+    if set(metrics)-_CRITERIA:
+        raise AssurancePayloadError("metrics contain an unknown criterion ID")
+    expected_statuses={}
+    for cid in _CRITERIA:
+        raw=metrics.get(cid)
+        ratio=None
+        status="BLOCKED"
+        if raw is not None:
+            if isinstance(raw,dict):
+                if set(raw)!={"passed","total"} or type(raw.get("passed")) is not int or type(raw.get("total")) is not int or raw["total"]<=0 or raw["passed"]<0 or raw["passed"]>raw["total"]:
+                    status="FAIL"
+                else:
+                    ratio=raw["passed"]/raw["total"]
+            elif isinstance(raw,(int,float)) and not isinstance(raw,bool):
+                ratio=float(raw)
+            else:
+                status="FAIL"
+            if ratio is not None:
+                if ratio<0 or ratio>1:status="FAIL"
+                elif cid=="human_release_approval":status="BLOCKED"
+                elif ratio<1:status="FAIL"
+                elif counts.get(cid,0)==0:status="BLOCKED"
+                else:status="PASS"
+        expected_statuses[cid]=(status,ratio)
     for item in criteria:
-        if item.get("source_refs_count")!=counts.get(item["id"],0):raise AssurancePayloadError("criterion evidence-reference count does not match exact report references")
-        if item.get("status")=="PASS" and counts.get(item["id"],0)==0:raise AssurancePayloadError("a reported PASS requires a criterion-linked reference")
+        cid=item["id"]
+        if item.get("source_refs_count")!=counts.get(cid,0):
+            raise AssurancePayloadError("criterion evidence-reference count does not match exact report references")
+        expected_status,expected_ratio=expected_statuses[cid]
+        if item.get("status")!=expected_status:
+            raise AssurancePayloadError("criterion status does not match its metric and evidence references")
+        actual_ratio=item.get("ratio")
+        if expected_ratio is None:
+            if actual_ratio is not None:raise AssurancePayloadError("criterion ratio does not match its supplied metric")
+        elif not isinstance(actual_ratio,(int,float)) or isinstance(actual_ratio,bool) or abs(float(actual_ratio)-expected_ratio)>1e-12:
+            raise AssurancePayloadError("criterion ratio does not match its supplied metric")
+    overall="FAIL" if any(x[0]=="FAIL" for x in expected_statuses.values()) else ("BLOCKED" if any(x[0]=="BLOCKED" for x in expected_statuses.values()) else "PASS")
+    if report.get("evaluation_status")!=overall:
+        raise AssurancePayloadError("overall evaluation status does not match the criterion metrics")
     return run_id,report_bytes,report,actor_id,actor_role
 def write_assurance_run(store:SnowflakeWriteAPI,run:Mapping[str,Any],*,supabase_project_id:str,principal:str)->AssuranceWriteReceipt:
     if not isinstance(supabase_project_id,str) or not supabase_project_id.strip():raise AssurancePayloadError("Supabase project ID is required","configuration_missing")
