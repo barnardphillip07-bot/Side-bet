@@ -156,22 +156,25 @@ def _integrity_passed(value: Any) -> bool:
     return False
 
 
-def _load_existing_canonical_store(factory_spec: str, principal: str):
-    """Obtain an already-open canonical store; never create a SQLite database here."""
+def _load_existing_canonical_store(factory_spec: str, db_path_value: str, principal: str):
+    """Bind an already-existing canonical DB through an injected store factory; never create one here."""
     if ":" not in factory_spec:
         raise RuntimeError("configuration_missing")
+    db_path = Path(db_path_value).resolve()
+    if not db_path.is_file():
+        raise RuntimeError("snowflake_source_missing")
     module_name, factory_name = factory_spec.rsplit(":", 1)
     module = importlib.import_module(module_name)
     factory = getattr(module, factory_name, None)
     if not callable(factory):
         raise RuntimeError("configuration_missing")
-    store = factory()
+    store = factory(db_path)
     if store is None:
         raise RuntimeError("configuration_missing")
 
-    db_path = Path(getattr(store, "db_path", ""))
+    store_db_path = Path(getattr(store, "db_path", "")).resolve()
     blob_root = Path(getattr(store, "blobs", ""))
-    if not db_path.is_file() or not blob_root.is_dir():
+    if store_db_path != db_path or not db_path.is_file() or not blob_root.is_dir():
         raise RuntimeError("snowflake_source_missing")
     if not callable(getattr(store, "policy_enforcer", None)):
         raise RuntimeError("configuration_missing")
@@ -202,6 +205,7 @@ def main() -> int:
         "SUPABASE_SERVICE_ROLE_KEY",
         "SUPABASE_PROJECT_ID",
         "DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY",
+        "DINGOOS_KNOWLEDGE_SNOWFLAKE_DB",
     )
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
@@ -210,7 +214,7 @@ def main() -> int:
 
     principal = os.environ.get("DINGOOS_KNOWLEDGE_SNOWFLAKE_PRINCIPAL", "dingoos-assurance-outbox-worker")
     try:
-        store = _load_existing_canonical_store(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY"], principal)
+        store = _load_existing_canonical_store(os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_STORE_FACTORY"], os.environ["DINGOOS_KNOWLEDGE_SNOWFLAKE_DB"], principal)
     except Exception as exc:
         code = str(exc) if str(exc) in {
             "configuration_missing", "snowflake_source_missing", "dependency_unavailable"
