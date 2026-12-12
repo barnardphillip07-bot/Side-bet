@@ -32,6 +32,14 @@ jobs:
       - name: Run deterministic lesson tests
         run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
       - name: Run browser end-to-end acceptance tests
+        env:
+          STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
+          STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
+          STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
+          STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
+          STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
+          STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
+          STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Check existing synthetic-account credentials
         id: authenticated_preflight
