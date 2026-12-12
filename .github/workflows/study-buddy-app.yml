@@ -10,6 +10,9 @@ on:
       - "apps/study-buddy/**"
       - "requirements-test.txt"
       - ".github/workflows/study-buddy-app.yml"
+concurrency:
+  group: study-buddy-authenticated-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   study-buddy-app-tests:
     runs-on: ubuntu-latest
