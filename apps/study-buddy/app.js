@@ -140,14 +140,14 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 const $ = id => document.getElementById(id);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
-  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false
+  firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false,
+  derivationStage: 0, derivationCompletedStages: [false, false, false]
 };
 
 const STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED = false;
 const CLOUD_SAVE_UNAVAILABLE_MESSAGE = "Cloud save is not configured: the connected Supabase project does not yet contain cg_study_buddy_sessions. No cloud write will be attempted. Use the approved JSON export or optional device-only recovery.";
 
 let resumeOptIn = false;
-let derivationTransferUsed = false;
 function localStorageOrNull() {
   try { return globalThis.localStorage; } catch { return null; }
 }
@@ -190,6 +190,8 @@ function resumeLocalCheckpoint() {
   state.answers = checkpoint.answers.map(item => item ? { ...item } : null);
   state.phase = checkpoint.phase;
   state.teachingStep = checkpoint.teachingStep;
+  state.derivationStage = checkpoint.derivationStage ?? 0;
+  state.derivationCompletedStages = Array.isArray(checkpoint.derivationCompletedStages) ? [...checkpoint.derivationCompletedStages] : [false, false, false];
   state.progressSaved = false;
   state.started = true;
   $("topic").value = state.lessonId;
@@ -213,8 +215,18 @@ function resumeLocalCheckpoint() {
     finishSession();
   } else if (state.phase === "teaching" && lesson.teachingSteps) {
     renderTeachingStep();
+  } else if (state.phase === "derivation" && state.lessonId === "algebra") {
+    $("guided-model-panel").hidden = true;
+    $("question-panel").hidden = true;
+    $("result-panel").hidden = true;
+    $("export-panel").hidden = true;
+    $("derivation-panel").hidden = false;
+    $("reflection-panel").hidden = true;
+    renderDerivationStage();
   } else {
     $("guided-model-panel").hidden = true;
+    $("derivation-panel").hidden = true;
+    $("reflection-panel").hidden = true;
     $("question-panel").hidden = false;
     $("result-panel").hidden = true;
     $("export-panel").hidden = true;
@@ -235,6 +247,8 @@ function showQuestion() {
   state.phase = "practice";
   $("guided-model-panel").hidden = true;
   $("question-panel").hidden = false;
+  $("derivation-panel").hidden = true;
+  $("reflection-panel").hidden = true;
   const question = LESSONS[state.lessonId].questions[state.current];
   $("step-label").textContent = "Step " + (state.current + 1) + " of 2 · " + (question.kind === "diagnostic" ? "Diagnostic" : "Guided practice");
   $("question-kind").textContent = question.kind.toUpperCase();
@@ -264,6 +278,9 @@ function renderLesson() {
   $("question-panel").hidden = false;
   $("result-panel").hidden = true;
   $("export-panel").hidden = true;
+  $("derivation-panel").hidden = true;
+  $("reflection-panel").hidden = true;
+  $("reflection-input").value = "";
   state.answers = [null, null];
   state.attempts = [0, 0];
   state.firstAttemptCorrect = [null, null];
@@ -273,6 +290,8 @@ function renderLesson() {
   state.progressSaved = false;
   state.started = true;
   state.teachingStep = 0;
+  state.derivationStage = 0;
+  state.derivationCompletedStages = [false, false, false];
   state.phase = lesson.teachingSteps ? "teaching" : "practice";
   $("guided-model-panel").hidden = !lesson.teachingSteps;
   $("approve-export").checked = false;
@@ -348,7 +367,7 @@ function submitAnswer() {
   updateProgress();
   $("check-button").hidden = true;
   $("solution-button").hidden = true;
-  $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
+  $("continue-button").textContent = state.current === 0 ? "Continue to practice" : (state.lessonId === "algebra" ? "Continue to derivation practice" : "Finish session");
   $("continue-button").hidden = false;
   persistLocalCheckpoint();
 }
@@ -364,7 +383,7 @@ function revealSolution() {
   $("answer-feedback").className = "feedback";
   $("check-button").hidden = true;
   $("solution-button").hidden = true;
-  $("continue-button").textContent = state.current === 0 ? "Continue to practice" : "Finish session";
+  $("continue-button").textContent = state.current === 0 ? "Continue to practice" : (state.lessonId === "algebra" ? "Continue to derivation practice" : "Finish session");
   $("continue-button").hidden = false;
   updateProgress();
   persistLocalCheckpoint();
@@ -377,11 +396,15 @@ function finishSession() {
   $("question-panel").hidden = true;
   $("result-panel").hidden = false;
   $("export-panel").hidden = false;
+  $("derivation-panel").hidden = true;
+  $("reflection-panel").hidden = true;
+  $("reflection-input").value = "";
   const firstTry = state.answers.filter(a => a?.firstAttemptCorrect).length;
   const solved = state.answers.filter(a => a?.solved).length;
   const solvedAfterFeedback = state.answers.filter(a => a?.solved && !a.firstAttemptCorrect).length;
+  const derivationsVerified = state.derivationCompletedStages.filter(Boolean).length;
   $("final-score").textContent = firstTry + " / 2 first-try checks";
-  $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. This is a practice summary, not a mastery rating.";
+  $("final-feedback").textContent = solved + " of 2 questions were eventually solved correctly; " + (2 - solved) + " were completed after viewing a worked solution. " + solvedAfterFeedback + " were solved after an incorrect first attempt. " + (state.lessonId === "algebra" ? derivationsVerified + " of 3 algebra derivation stages were checked successfully. " : "") + "This is a practice summary, not a mastery rating.";
   $("final-next").textContent = "Next step: explain the method in your own words, then revisit a varied problem after a delay. This prototype does not schedule or track a later review.";
   persistLocalCheckpoint();
 }
@@ -391,6 +414,8 @@ function advanceQuestion() {
     state.current = 1;
     showQuestion();
     persistLocalCheckpoint();
+  } else if (state.lessonId === "algebra") {
+    startAlgebraDerivationJourney();
   } else {
     finishSession();
   }
@@ -561,6 +586,47 @@ function readDerivationNumber(id) {
   return Number.isFinite(value) ? value : null;
 }
 
+const ALGEBRA_DERIVATION_STAGES = [
+  { equation: "3x + 5 = 20", expected: "5", label: "Guided reasoning · lesson equation" },
+  { equation: "2x - 4 = 10", expected: "7", label: "Transfer 1 · changed coefficient and sign" },
+  { equation: "4x - 9 = 11", expected: "5", label: "Transfer 2 · new coefficient and offset" }
+];
+
+function renderDerivationStage() {
+  const stage = ALGEBRA_DERIVATION_STAGES[state.derivationStage];
+  if (!stage) return;
+  const previouslyVerified = state.derivationCompletedStages?.[state.derivationStage] === true;
+  $("derivation-stage-label").textContent = stage.label + " · " + (state.derivationStage + 1) + " of " + ALGEBRA_DERIVATION_STAGES.length + (previouslyVerified ? " · previously verified" : "");
+  $("derivation-initial").value = stage.equation;
+  $("derivation-expected").value = stage.expected;
+  for (const id of ["derivation-op-1", "derivation-operand-1", "derivation-equation-1",
+    "derivation-op-2", "derivation-operand-2", "derivation-equation-2"]) $(id).value = "";
+  $("derivation-feedback").className = "feedback";
+  $("derivation-feedback").textContent = previouslyVerified
+    ? "This derivation stage was previously checked on this device. You may review it or continue; this does not assess understanding or mastery."
+    : "Show both operations and the resulting equations. This checker evaluates the declared steps only; it does not assess understanding or mastery.";
+  const canContinue = previouslyVerified && state.derivationStage < ALGEBRA_DERIVATION_STAGES.length - 1;
+  $("derivation-transfer-button").hidden = !canContinue;
+  if (canContinue) $("derivation-transfer-button").textContent = "Continue to next equation";
+  const finalStagePreviouslyVerified = previouslyVerified && state.derivationStage === ALGEBRA_DERIVATION_STAGES.length - 1;
+  $("reflection-panel").hidden = !finalStagePreviouslyVerified;
+}
+
+function startAlgebraDerivationJourney() {
+  state.phase = "derivation";
+  state.derivationStage = 0;
+  $("question-panel").hidden = true;
+  $("guided-model-panel").hidden = true;
+  $("result-panel").hidden = true;
+  $("export-panel").hidden = true;
+  $("derivation-panel").hidden = false;
+  $("reflection-panel").hidden = true;
+  $("reflection-input").value = "";
+  renderDerivationStage();
+  $("derivation-initial").focus();
+  persistLocalCheckpoint();
+}
+
 function checkDerivation() {
   const expectedValue = readDerivationNumber("derivation-expected");
   const operand1 = readDerivationNumber("derivation-operand-1");
@@ -581,12 +647,19 @@ function checkDerivation() {
   });
   const feedback = $("derivation-feedback");
   if (result.valid) {
+    state.derivationCompletedStages[state.derivationStage] = true;
+    persistLocalCheckpoint();
     feedback.className = "feedback success";
-    feedback.textContent = "The submitted transformations preserve equality and give x = " + result.solution + ". " +
-      (derivationTransferUsed
-        ? "You have also completed one changed, related equation. This is evidence on one near-transfer item only, not a mastery judgement. Explain why the same operation must be applied to both sides."
-        : "Next, try the changed equation 2x - 4 = 10 using fresh steps. Explain why each operation preserves equality. Mastery is NOT ASSESSED.");
-    $("derivation-transfer-button").hidden = derivationTransferUsed;
+    feedback.textContent = "The submitted transformations preserve equality and give x = " + result.solution +
+      ". This is evidence about the declared steps only; learner understanding and mastery remain NOT ASSESSED.";
+    if (state.derivationStage < ALGEBRA_DERIVATION_STAGES.length - 1) {
+      $("derivation-transfer-button").hidden = false;
+      $("derivation-transfer-button").textContent = "Continue to next equation";
+    } else {
+      $("derivation-transfer-button").hidden = true;
+      $("reflection-panel").hidden = false;
+      $("reflection-input").focus();
+    }
   } else {
     feedback.className = "feedback";
     feedback.textContent = "First issue at step " + result.firstFailedStep + ": " + result.reason + " " +
@@ -596,19 +669,11 @@ function checkDerivation() {
 }
 
 function loadDerivationTransfer() {
-  derivationTransferUsed = true;
-  $("derivation-initial").value = "2x - 4 = 10";
-  $("derivation-expected").value = "7";
-  $("derivation-op-1").value = "";
-  $("derivation-operand-1").value = "";
-  $("derivation-equation-1").value = "";
-  $("derivation-op-2").value = "";
-  $("derivation-operand-2").value = "";
-  $("derivation-equation-2").value = "";
-  $("derivation-feedback").className = "feedback";
-  $("derivation-feedback").textContent = "A changed equation is loaded. Choose both operations, enter both operands and show each resulting equation. This near-transfer check is separate from the scored lesson session.";
-  $("derivation-transfer-button").hidden = true;
+  if (state.derivationStage >= ALGEBRA_DERIVATION_STAGES.length - 1) return;
+  state.derivationStage += 1;
+  renderDerivationStage();
   $("derivation-initial").focus();
+  persistLocalCheckpoint();
 }
 
 function init() {
@@ -616,6 +681,10 @@ function init() {
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
   $("derivation-transfer-button").addEventListener("click", loadDerivationTransfer);
+  $("reflection-finish-button").addEventListener("click", () => {
+    $("reflection-input").value = "";
+    finishSession();
+  });
   $("start-button").addEventListener("click", () => {
     state.lessonId = $("topic").value;
     state.level = $("level").value;
@@ -663,8 +732,9 @@ function init() {
   });
   $("export-button").disabled = true;
   setCloudSaveUnavailable();
+  $("derivation-panel").hidden = true;
+  $("reflection-panel").hidden = true;
   $("derivation-transfer-button").hidden = true;
-  derivationTransferUsed = false;
   updateResumeControls();
 }
 

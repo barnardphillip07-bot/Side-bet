@@ -76,3 +76,11 @@ test("migration enforces learner-only RLS reads and account-erasure cascade", ()
   assert.ok(!sql.includes("grant update on public.cg_study_buddy_sessions"));
   assert.ok(!sql.includes("grant delete on public.cg_study_buddy_sessions"));
 });
+
+test("resonance lesson is accepted by the bounded private-progress contract and source migration", () => {
+  const resonanceRecord = { ...record, lesson: { id: "resonance", level: "intermediate" } };
+  const row = buildPrivateProgressRow(resonanceRecord);
+  assert.equal(row.lesson_id, "resonance");
+  const sql = readFileSync(new URL("../../supabase/migrations/20261205120000_commonground_study_buddy_progress_001.sql", import.meta.url), "utf8");
+  assert.match(sql, /lesson_id in \('newton','algebra','density','resonance'\)/);
+});

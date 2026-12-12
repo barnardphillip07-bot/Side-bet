@@ -10,6 +10,9 @@ on:
       - "apps/study-buddy/**"
       - "requirements-test.txt"
       - ".github/workflows/study-buddy-app.yml"
+concurrency:
+  group: study-buddy-authenticated-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   study-buddy-app-tests:
     runs-on: ubuntu-latest
@@ -32,7 +35,51 @@ jobs:
       - name: Run deterministic lesson tests
         run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
       - name: Run browser end-to-end acceptance tests
+        env:
+          STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
+          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: "1"
+          STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
+          STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
+          STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
+          STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
+          STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
+          STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Check existing synthetic-account credentials
+        id: authenticated_preflight
+        shell: bash
+        env:
+          STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
+          STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
+          STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
+          STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
+          STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
+          STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
+        run: |
+          missing=()
+          for name in STUDY_BUDDY_LEARNER_A_EMAIL STUDY_BUDDY_LEARNER_A_PASSWORD STUDY_BUDDY_LEARNER_B_EMAIL STUDY_BUDDY_LEARNER_B_PASSWORD STUDY_BUDDY_EDUCATOR_EMAIL STUDY_BUDDY_EDUCATOR_PASSWORD; do
+            if [[ -z "${!name}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Authenticated Study Buddy browser acceptance: BLOCKED"
+              echo "Existing synthetic-account credentials are not configured as GitHub Actions secrets."
+              for name in "${missing[@]}"; do echo "- Missing secret: $name" >> "$GITHUB_STEP_SUMMARY"; done
+              echo "No account was created and no authentication attempt was made."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "### Authenticated Study Buddy browser acceptance: READY" >> "$GITHUB_STEP_SUMMARY"
+            echo "All six existing synthetic-account secrets are present; the authenticated test class ran in the Chromium browser suite above." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Authenticated browser acceptance — READY
+        if: steps.authenticated_preflight.outputs.ready == 'true'
+        run: echo "All six existing synthetic-account secrets are present; authenticated Chromium test executed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Authenticated browser acceptance — BLOCKED
+        if: steps.authenticated_preflight.outputs.ready != 'true'
+        run: |
+          echo "BLOCKED: one or more existing synthetic-account secrets are missing. No authentication attempt was made." >> "$GITHUB_STEP_SUMMARY"
       - name: Create and verify SHA-256 integrity manifest
         if: always()
         run: |

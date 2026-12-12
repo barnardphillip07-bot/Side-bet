@@ -2,7 +2,7 @@
  * Authenticated Study Buddy persistence boundary.
  * Learner progress is private to its owner; no mentor access is implied.
  */
-const LESSON_IDS = new Set(["newton", "algebra", "density"]);
+const LESSON_IDS = new Set(["newton", "algebra", "density", "resonance"]);
 const LEVELS = new Set(["beginner", "intermediate", "advanced"]);
 
 export async function getActiveStudyBuddyContext(client) {
