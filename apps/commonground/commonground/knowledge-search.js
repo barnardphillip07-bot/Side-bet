@@ -1,4 +1,4 @@
-import { buildEncyclopaediaSearchParams, nextSearchOffset, searchHasMore } from "../encyclopaedia/search-contract.js";
+import { buildEncyclopaediaSearchParams, nextSearchOffset, searchHasMore } from "../../encyclopaedia/search-contract.js";
 
 const SHA256_RE = /^[0-9a-f]{64}$/i;
 
