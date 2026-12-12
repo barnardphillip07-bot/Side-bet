@@ -48,7 +48,7 @@ def make_run():
         "source_refs_status": "DECLARED_NOT_AUTHENTICATED",
         "release_approval": False,
         "criteria": criteria,
-        "metrics": {},
+        "metrics": {criteria_ids[0]: 1.0},
         "source_refs": [],
         "limitations": ["Operator supplied; not independently authenticated."],
     }
@@ -190,6 +190,22 @@ class AssuranceSnowflakeWriterTests(unittest.TestCase):
         text = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         bad = dict(self.run, report_text=text, report_sha256=hashlib.sha256(text.encode()).hexdigest())
         with self.assertRaisesRegex(AssurancePayloadError, "human release approval must remain BLOCKED"):
+            write_assurance_run(self.store, bad, supabase_project_id="kvonywoqyaylqsfpscfj", principal="test-worker")
+
+    def test_metric_status_mismatch_is_rejected(self):
+        report = json.loads(self.run["report_text"])
+        report["metrics"] = {"g1_orphan_identity_and_digest_unchanged": 0.5}
+        text = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        bad = dict(self.run, report_text=text, report_sha256=hashlib.sha256(text.encode()).hexdigest())
+        with self.assertRaisesRegex(AssurancePayloadError, "criterion status does not match"):
+            write_assurance_run(self.store, bad, supabase_project_id="kvonywoqyaylqsfpscfj", principal="test-worker")
+
+    def test_overall_status_mismatch_is_rejected(self):
+        report = json.loads(self.run["report_text"])
+        report["evaluation_status"] = "PASS"
+        text = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        bad = dict(self.run, report_text=text, report_sha256=hashlib.sha256(text.encode()).hexdigest())
+        with self.assertRaisesRegex(AssurancePayloadError, "overall evaluation status"):
             write_assurance_run(self.store, bad, supabase_project_id="kvonywoqyaylqsfpscfj", principal="test-worker")
 
     def test_same_object_id_with_different_content_is_not_versioned(self):
