@@ -1,0 +1,28 @@
+name: Study Buddy isolated MVP tests
+on:
+  push:
+    branches:
+      - study-buddy/mvp-vertical-slice-001
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/study_buddy/**"
+      - "tests/test_study_buddy_mvp.py"
+      - ".github/workflows/study-buddy-mvp.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+      - name: Run CLI smoke test
+        env:
+          PYTHONPATH: src
+        run: python -m study_buddy.mvp --answer "Net force causes acceleration; acceleration equals force divided by mass; units m/s^2."

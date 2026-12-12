@@ -1,0 +1,503 @@
+import { getSupabase, invokeTAAP } from "./supabase-client.js";
+import { ASSURANCE_CRITERIA, ASSURANCE_EVALUATOR_VERSION, evaluateAssuranceMetrics, validateAssuranceEvidence } from "./assurance.js";
+import { buildKnowledgeSearchParams, mapKnowledgeSearchRows, nextSearchOffset, searchHasMore } from "./commonground/knowledge-search.js";
+
+export const CONSENT_VERSION = "CG-PRIVACY-DRAFT-0.1";
+export function normaliseTopic(value){return String(value??"").trim().toLowerCase().replace(/\s+/g," ");}
+export function findTopicMatches(entries){
+ const offers=entries.filter(x=>x.kind==="offer"&&x.status!=="withdrawn"),requests=entries.filter(x=>x.kind==="request"&&x.status!=="withdrawn"),matches=[];
+ for(const r of requests)for(const o of offers){const requestOwner=r.ownerId??r.owner,offerOwner=o.ownerId??o.owner;if(r.id!==o.id&&requestOwner!==offerOwner&&normaliseTopic(r.topic)===normaliseTopic(o.topic))matches.push({id:[o.id,r.id].sort().join("::"),offerId:o.id,requestId:r.id,topic:r.topic,offerOwnerId:offerOwner,requestOwnerId:requestOwner});}
+ return matches;
+}
+export function createSessionState(){return{entries:[
+{id:"demo-offer-physics",kind:"offer",owner:"Physics mentor",topic:"physics",detail:"Can explain force, mass and acceleration.",demo:true},
+{id:"demo-request-physics",kind:"request",owner:"Learner A",topic:"physics",detail:"Looking for help with Newton's second law.",demo:true},
+{id:"demo-offer-algebra",kind:"offer",owner:"Maths mentor",topic:"algebra",detail:"Can explain linear equations.",demo:true},
+{id:"demo-request-science",kind:"request",owner:"Learner B",topic:"science",detail:"Would like help with density.",demo:true}],exchanges:[],notes:[],nextId:1};}
+export function makeC4POHandoffPayload(state,pendingContribution){
+ const brief=makeC4POBrief(state);
+ brief.pending_contribution=pendingContribution;
+ return brief;
+}
+export function makeC4POBrief(state){return{
+schema:"DINGOOS-COMMONGROUND-C4PO-HANDOFF-001",status:"DESIGN_BRIEF_FOR_REVIEW_NOT_EXECUTED",
+deployment:{community:"education",priority:"knowledge",participation:"invitation"},
+purpose:"Evaluate safe, useful knowledge-sharing workflows for an invited education cohort.",
+baseline:"Chronological offers-and-requests board",candidate:"Exact-topic matching, bilateral human-approved exchanges, moderated knowledge notes and an emergent-development stream for spontaneous ideas and experiments.",
+emergent_development:{
+ principle:"Capture ideas when they arise; develop them collaboratively without losing authorship, original wording or revision history.",
+ records:(state.emergent??[]).map(item=>({contribution_id:item.contribution_id,title:item.title,type:item.contribution_type,status:item.status,current_version:item.current_version,versions:(state.emergentVersions??[]).filter(v=>v.contribution_id===item.contribution_id).sort((a,b)=>a.version_number-b.version_number).map(v=>({version:v.version_number,contributor_id:v.contributor_id,content:v.content,change_note:v.change_note,provenance:v.provenance,sha256:v.content_sha256,c4po_brief_sha256:v.c4po_brief_sha256??null,created_at:v.created_at}))})),
+ governance:["Human spontaneous contributions are labelled human_contribution.","AI outputs must be separate ai_proposal versions and may not overwrite human originals.","C4PO may analyse and synthesise but cannot self-approve.","C5PO verification must be independent and recorded separately from human approval.","Only educator/admin approval moves a contribution to approved status."]
+},
+constraints:["No learner profiling, sensitive-trait inference, social-worth score or opaque trust score.","No automatic commitments or contact disclosure.","Both participants must explicitly agree before an exchange is marked accepted.","No learner-identifiable data in reusable notes.","Original DingoOS/C4PO and Knowledge Snowflake sources remain outside this derived POC."],
+measures:[{id:"request_fulfilment_rate",definition:"fulfilled eligible requests / eligible requests",direction:"maximize"},{id:"knowledge_reuse_count",definition:"notes reused in a later learning session",direction:"maximize"},{id:"repeat_exchange_rate",definition:"participants with a second completed exchange / participants with one completed exchange",direction:"maximize"},{id:"unresolved_safety_incidents",definition:"reported incidents not triaged within safeguarding SLA",direction:"minimize"}],
+falsification_tests:["Compare topic matching with a chronological-board control using the same cohort and time window.","Reject the hypothesis if the pre-registered meaningful improvement is not achieved.","Audit every reported safety incident; never reward low reporting volume.","Blind-review knowledge notes for correctness, clarity and attribution."],
+live_session_counts:{offers:state.entries.filter(x=>x.kind==="offer").length,requests:state.entries.filter(x=>x.kind==="request").length,proposed_exchanges:state.exchanges.filter(x=>x.status==="proposed").length,completed_exchanges:state.exchanges.filter(x=>x.status==="accepted").length,knowledge_notes:state.notes.length},
+limitations:["This is a derived education POC, not a canonical C4PO invocation.","Production privacy, safeguarding, moderation, backup and independent assurance approvals remain separate release gates."]};}
+
+const $=id=>document.getElementById(id);
+const state={entries:[],exchanges:[],notes:[],emergent:[],emergentVersions:[],emergentVerifications:[]};
+let client=null,session=null,profile=null,loading=false;
+const KNOWLEDGE_SEARCH_PAGE_SIZE=20;
+let knowledgeSearchOffset=0,knowledgeSearchBusy=false,knowledgeSearchExhausted=false,knowledgeSearchQuery="";
+function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function showMessage(id,message){const el=$(id);if(el)el.textContent=message;}
+function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
+async function buildC4POHandoff(pendingContribution){
+ const brief=makeC4POHandoffPayload(state,pendingContribution);
+ const briefJson=JSON.stringify(brief);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(briefJson));
+ const briefHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ return {briefJson,briefHash};
+}
+function niceDate(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}}
+function mapEntry(row){return{id:row.entry_id,ownerId:row.owner_id,owner:row.owner_alias,kind:row.kind,topic:row.topic,detail:row.detail,status:row.status,createdAt:row.created_at};}
+async function loadState(){
+ if(!client||!session||!profile||profile.status!=="active")return;
+ loading=true;
+ try{
+  const [entries,exchanges,notes,emergent,versions,verifications]=await Promise.all([
+   client.from("cg_entries").select("*").eq("status","active").order("created_at",{ascending:false}),
+   client.from("cg_exchanges").select("*").order("created_at",{ascending:false}),
+   client.from("cg_learning_notes").select("*").order("created_at",{ascending:false}),
+   client.from("cg_emergent_contributions").select("*").neq("status","archived").order("updated_at",{ascending:false}),
+   client.from("cg_emergent_versions").select("*").order("version_number",{ascending:false}),
+   client.from("cg_emergent_verifications").select("*").order("created_at",{ascending:false})
+  ]);
+  for(const res of [entries,exchanges,notes,emergent,versions,verifications])if(res.error)throw res.error;
+  state.entries=(entries.data??[]).map(mapEntry);
+  state.exchanges=exchanges.data??[];
+  state.notes=notes.data??[];
+  state.emergent=emergent.data??[];
+  state.emergentVersions=versions.data??[];
+  state.emergentVerifications=verifications.data??[];
+  render();
+  await loadAssuranceRuns();
+ }catch(error){showMessage("workspace-feedback","Unable to load shared CommonGround data: "+(error?.message??"database error"));}
+ finally{loading=false;}
+}
+function renderList(id,items){
+ const host=$(id);host.replaceChildren();
+ if(!items.length){host.append(node("p","muted small","Nothing here yet."));return;}
+ for(const x of items){
+  const card=node("article","item","");card.append(node("strong","",x.topic),node("p","small",x.detail),node("p","small muted",x.owner+" · "+niceDate(x.createdAt)));
+  if(x.ownerId===session?.user?.id){const b=node("button","secondary","Withdraw");b.type="button";b.onclick=async()=>{try{const {error}=await client.rpc("cg_withdraw_entry",{p_entry_id:x.id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not withdraw entry.");}};card.append(b);}
+  host.append(card);
+ }
+}
+function renderMatches(){
+ const host=$("matches-list");host.replaceChildren();
+ const matches=findTopicMatches(state.entries);
+ let shown=0;
+ for(const m of matches){
+  const existing=state.exchanges.find(x=>x.offer_id===m.offerId&&x.request_id===m.requestId);
+  const mayPropose=session.user.id===m.offerOwnerId||session.user.id===m.requestOwnerId;
+  if(!mayPropose||existing)continue;
+  const o=state.entries.find(x=>x.id===m.offerId),r=state.entries.find(x=>x.id===m.requestId);
+  const card=node("article","item","");
+  card.append(node("strong","","Topic: "+m.topic),node("p","small",o.owner+" can help "+r.owner),node("p","small muted","Exact topic match. No automatic contact or commitment."));
+  const b=node("button","","Propose exchange");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_propose_exchange",{p_offer_id:m.offerId,p_request_id:m.requestId});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not propose exchange.");b.disabled=false;}};
+  card.append(b);host.append(card);shown++;
+ }
+ if(!shown)host.append(node("p","muted","No new matches available for your account yet."));
+ const exchangeHost=$("exchanges-list");exchangeHost.replaceChildren();
+ if(!state.exchanges.length)exchangeHost.append(node("p","muted small","No exchange proposals yet."));
+ for(const ex of state.exchanges){
+  const card=node("article","item","");
+  const o=state.entries.find(x=>x.id===ex.offer_id),r=state.entries.find(x=>x.id===ex.request_id);
+  const topic=o?.topic??r?.topic??"Knowledge exchange";
+  card.append(node("strong","",topic+" · "+ex.status),node("p","small muted","Proposed "+niceDate(ex.created_at)));
+  if(ex.status==="proposed"&&session.user.id!==ex.proposed_by&&[ex.offer_owner_id,ex.request_owner_id].includes(session.user.id)){
+   const b=node("button","","Confirm mutual agreement");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_confirm_exchange",{p_exchange_id:ex.exchange_id});if(error)throw error;await loadState();}catch(e){showMessage("workspace-feedback",e.message??"Could not confirm exchange.");b.disabled=false;}};
+   card.append(b);
+  }
+  exchangeHost.append(card);
+ }
+}
+function renderNotes(){
+ const host=$("library-list");host.replaceChildren();
+ if(!state.notes.length)host.append(node("p","muted small","No shared notes yet."));
+ for(const n of state.notes){
+  const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content),node("p","small muted","Status: "+n.status+" · "+niceDate(n.created_at)));
+  host.append(card);
+ }
+ const select=$("note-exchange");
+ if(select){
+  select.replaceChildren();
+  const accepted=state.exchanges.filter(x=>x.status==="accepted"&&[x.offer_owner_id,x.request_owner_id].includes(session.user.id));
+  select.append(new Option("Choose an agreed exchange",""));
+  for(const ex of accepted){const offer=state.entries.find(x=>x.id===ex.offer_id),request=state.entries.find(x=>x.id===ex.request_id);select.append(new Option((offer?.topic??request?.topic??"Topic")+" · "+ex.exchange_id.slice(0,8),ex.exchange_id));}
+  $("save-note-button").disabled=!accepted.length;
+ }
+ const moderation=$("moderation-list");
+ if(moderation){
+  moderation.replaceChildren();
+  if(!["admin","educator"].includes(profile.role)){moderation.append(node("p","muted small","Educator moderation controls are restricted to authorised educators."));return;}
+  const submitted=state.notes.filter(n=>n.status==="submitted");
+  if(!submitted.length)moderation.append(node("p","muted small","No notes awaiting moderation."));
+  for(const n of submitted){
+   const card=node("article","item","");card.append(node("strong","",n.topic),node("p","small",n.content));
+   const b=node("button","","Publish reviewed note");b.type="button";b.onclick=async()=>{b.disabled=true;try{const {error}=await client.rpc("cg_publish_learning_note",{p_note_id:n.note_id});if(error)throw error;await loadState();}catch(e){showMessage("note-feedback",e.message??"Publishing failed.");b.disabled=false;}};card.append(b);moderation.append(card);
+  }
+ }
+}
+function renderEmergent(){
+ const host=$("emergent-list");host.replaceChildren();
+ if(!state.emergent.length)host.append(node("p","muted small","No emergent contributions yet. Add an idea, question, discovery or experiment as it arises."));
+ for(const item of state.emergent){
+  const versions=state.emergentVersions.filter(v=>v.contribution_id===item.contribution_id).sort((a,b)=>b.version_number-a.version_number);
+  const latest=versions[0];const card=node("article","item","");
+  card.append(node("strong","",item.title+" · "+item.status),node("p","small muted",item.contribution_type+" · version "+item.current_version));
+  if(latest){card.append(node("p","",latest.content),node("p","small muted","Latest contribution by "+(latest.contributor_id===session.user.id?"you":"a community contributor")+" · "+niceDate(latest.created_at)),node("p","small muted","Provenance: "+latest.provenance+" · content SHA-256 "+latest.content_sha256.slice(0,12)+"…"+(latest.c4po_brief_sha256?" · C4PO brief SHA-256 "+latest.c4po_brief_sha256.slice(0,12)+"…":"")));}
+  const history=node("details","");const summary=node("summary","","Version history ("+versions.length+")");history.append(summary);
+  for(const v of [...versions].reverse())history.append(node("p","small","v"+v.version_number+" · "+v.change_note+" · content "+v.content_sha256.slice(0,12)+"… · C4PO brief "+(v.c4po_brief_sha256?v.c4po_brief_sha256.slice(0,12)+"…":"MISSING")+" · "+niceDate(v.created_at)));
+  card.append(history);
+  const verificationRows=state.emergentVerifications.filter(v=>v.contribution_id===item.contribution_id);
+  const passingVerification=verificationRows.find(v=>v.verified_version===item.current_version&&v.passed);
+  for(const v of verificationRows)card.append(node("p","small muted","C5PO evidence · v"+v.verified_version+" · "+(v.passed?"PASS":"NOT VERIFIED")+" · "+niceDate(v.created_at)+" · evidence "+v.evidence_sha256.slice(0,12)+"… · "+v.notes));
+  if(item.status!=="archived"){
+   const controls=node("div","row","");
+   if(item.creator_id===session.user.id||["admin","educator"].includes(profile.role)){
+   const edit=node("button","secondary","Add development");
+   edit.type="button";edit.onclick=async()=>{
+    const content=window.prompt("Add a new version. The earlier version will be preserved.");
+    if(!content||content.trim().length<10)return;
+    const note=window.prompt("What changed?");
+    if(!note||note.trim().length<3)return;
+    edit.disabled=true;
+    try{
+     const {briefJson,briefHash}=await buildC4POHandoff({
+      contribution_id:item.contribution_id,title:item.title,type:item.contribution_type,
+      version:item.current_version+1,content:content.trim(),change_note:note.trim()
+     });
+     const {error}=await client.rpc("cg_add_emergent_version",{
+      p_contribution_id:item.contribution_id,p_content:content.trim(),p_change_note:note.trim(),
+      p_c4po_brief_json:briefJson,p_c4po_brief_sha256:briefHash
+     });
+     if(error)throw error;
+     showMessage("emergent-feedback","Version saved with C4PO handoff snapshot SHA-256 "+briefHash.slice(0,16)+"…");
+     await loadState();
+    }catch(e){showMessage("emergent-feedback",e.message??"Could not add version.");edit.disabled=false;}
+   };
+   controls.append(edit);
+   }
+   if(item.creator_id===session.user.id&&item.status==="proposed"){
+    const develop=node("button","secondary","Start developing");develop.type="button";develop.onclick=()=>transitionEmergent(item,"developing");controls.append(develop);
+   }
+   if(item.creator_id===session.user.id&&["proposed","developing"].includes(item.status)){
+    const review=node("button","secondary","Request review");review.type="button";review.onclick=()=>transitionEmergent(item,"review");controls.append(review);
+   }
+   if(profile.role==="verifier_c5po"&&item.status==="review"&&latest&&latest.contributor_id!==session.user.id&&!verificationRows.some(v=>v.verified_version===item.current_version&&v.verifier_id===session.user.id)){
+    const recordVerification=async passed=>{
+     const notes=window.prompt("Record independent verification findings and evidence (minimum 3 characters).");
+     if(!notes||notes.trim().length<3)return;
+     controls.querySelectorAll("button").forEach(b=>b.disabled=true);
+     try{
+      const {error}=await client.rpc("cg_record_emergent_c5po_verification",{p_contribution_id:item.contribution_id,p_passed:passed,p_evidence_sha256:latest.content_sha256,p_notes:notes.trim()});
+      if(error)throw error;
+      showMessage("emergent-feedback","C5PO "+(passed?"PASS":"FAIL")+" evidence recorded against version "+item.current_version+". Human approval remains separate.");
+      await loadState();
+     }catch(e){showMessage("emergent-feedback",e.message??"C5PO verification failed.");controls.querySelectorAll("button").forEach(b=>b.disabled=false);}
+    };
+    const pass=node("button","secondary","Record C5PO PASS");pass.type="button";pass.onclick=()=>recordVerification(true);
+    const fail=node("button","secondary","Record C5PO FAIL");fail.type="button";fail.onclick=()=>recordVerification(false);
+    controls.append(pass,fail);
+   }
+   if(["admin","educator"].includes(profile.role)&&item.status==="review"){
+    const approve=node("button","",passingVerification?"Approve verified version":"Awaiting C5PO verification");approve.type="button";approve.disabled=!passingVerification;approve.onclick=()=>transitionEmergent(item,"approved");controls.append(approve);
+   }
+   if(["admin","educator"].includes(profile.role)&&["approved","published"].includes(item.status)&&item.canonical_item_id){
+    card.append(node("p","small muted","Canonical TAAP item: "+item.canonical_item_id+(item.status==="published"?" · published":" · prepared for publication")));
+   }
+   if(["admin","educator"].includes(profile.role)&&item.status==="approved"){
+    card.append(node("p","small muted","Canonical release is disabled in this POC build. This approved contribution remains in CommonGround until the trusted Snowflake writer, projection rebuild and separate human publication gate are deployed and verified."));
+   }
+   if(item.status==="published"&&item.canonical_item_id){
+    card.append(node("p","small muted","Legacy publication record detected. This UI does not modify or re-finalise it; reconcile against the canonical Snowflake object/version before any further release action."));
+   }
+   card.append(controls);
+  }
+  host.append(card);
+ }
+}
+async function transitionEmergent(item,status){
+ const reason=window.prompt("Record the reason for this status change (minimum 5 characters).");
+ if(!reason||reason.trim().length<5)return;
+ try{const {error}=await client.rpc("cg_transition_emergent_contribution",{p_contribution_id:item.contribution_id,p_status:status,p_reason:reason});if(error)throw error;await loadState();}
+ catch(e){showMessage("emergent-feedback",e.message??"Status transition failed.");}
+}
+async function createEmergent(){
+ const title=$("emergent-title").value.trim(),type=$("emergent-type").value,content=$("emergent-content").value.trim();
+ if(title.length<3||content.length<10){showMessage("emergent-feedback","Add a title and at least 10 characters of context.");return;}
+ try{
+  const {briefJson,briefHash}=await buildC4POHandoff({title,type,content,version:1,change_note:"Original spontaneous contribution"});
+  const {error}=await client.rpc("cg_create_emergent_contribution_with_brief",{p_title:title,p_type:type,p_content:content,p_c4po_brief_json:briefJson,p_c4po_brief_sha256:briefHash});
+  if(error)throw error;
+  $("emergent-title").value="";$("emergent-content").value="";
+  showMessage("emergent-feedback","Captured with exact C4PO design-brief SHA-256 "+briefHash.slice(0,16)+"…. This is a design handoff, not a live C4PO execution or verified knowledge.");
+  await loadState();tab("emergent");
+ }catch(e){showMessage("emergent-feedback",e.message??"Could not capture the contribution.");}
+}
+
+function renderAssurance(){
+ const host=$("assurance-criteria");if(!host)return;
+ host.replaceChildren();
+ for(const c of (window.__cgAssuranceResult?.criteria??ASSURANCE_CRITERIA.map(([id,label,description])=>({id,label,description,status:"BLOCKED",detail:"No admissible metric supplied; NOT RUN is not PASS."})))){
+  const card=node("article","item","");
+  const heading=node("div","row","");heading.append(node("strong","",c.label),node("span","pill",c.status));
+  card.append(heading,node("p","small muted",c.description),node("p","small",c.detail??""));
+  host.append(card);
+ }
+ const summary=$("assurance-summary");
+ if(summary){
+  const result=window.__cgAssuranceResult;
+  summary.textContent=result?("Assessment: "+result.status+" · "+result.criteria.filter(x=>x.status==="PASS").length+" PASS · "+result.criteria.filter(x=>x.status==="FAIL").length+" FAIL · "+result.criteria.filter(x=>x.status==="BLOCKED").length+" BLOCKED. No release approval is granted."):
+   "Not evaluated. All 12 criteria remain BLOCKED until admissible evidence is supplied.";
+ }
+}
+function readAssuranceInput(){
+ const metrics=JSON.parse($("assurance-metrics").value.trim()||"{}");
+ const sourceRefs=JSON.parse($("assurance-source-refs").value.trim()||"[]");
+ return {metrics,sourceRefs};
+}
+function evaluateAssuranceInput(){
+ try{
+  const {metrics,sourceRefs}=readAssuranceInput();
+  window.__cgAssuranceMetrics=metrics;window.__cgAssuranceRefs=sourceRefs;
+  window.__cgAssuranceResult=evaluateAssuranceMetrics(metrics,sourceRefs);
+  renderAssurance();
+  showMessage("assurance-feedback","Local evaluation complete. Source references are declared, not authenticated; evidence remains UNVERIFIED and release is not approved.");
+ }catch(error){showMessage("assurance-feedback","Cannot evaluate evidence: "+error.message);}
+}
+async function loadAssuranceRuns(){
+ const host=$("assurance-runs");if(!host)return;
+ host.replaceChildren();
+ if(!client||!session||!profile||!["admin","educator"].includes(profile.role)){
+  host.append(node("p","small muted","Persisted assurance records are restricted to active educators and administrators."));
+  return;
+ }
+ try{
+  const {data,error}=await client.rpc("cg_assurance_list_my_runs");
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  if(!rows.length){host.append(node("p","small muted","No assurance records have been staged by this account."));return;}
+  for(const item of rows){
+   const card=node("article","item","");
+   card.append(node("strong","",item.status==="canonical_written_proposed"?"Canonical Snowflake object recorded":"Assurance run · "+item.status));
+   card.append(node("p","small muted","Evaluation "+item.evaluation_status+" · evidence "+item.evidence_status+" · release approval "+(item.release_approval?"true":"false")));
+   card.append(node("p","small","SHA-256 "+item.report_sha256));
+   if(item.canonical_object_id){
+    card.append(node("p","small","Knowledge Snowflake: "+item.canonical_object_id+" @ version "+item.canonical_version+" · PROPOSED, not published."));
+   }else{
+    card.append(node("p","small muted","Supabase outbox staging only; canonical Knowledge Snowflake write is pending."));
+   }
+   if(item.last_error_code)card.append(node("p","small muted","Worker status: "+item.last_error_code));
+   card.append(node("p","small muted","Recorded "+niceDate(item.created_at)));
+   host.append(card);
+  }
+ }catch(error){host.append(node("p","small muted","Could not load assurance records: "+(error?.message??"database error")));}
+}
+async function persistAssuranceRun(){
+ try{
+  if(!session||!profile||profile.status!=="active"||!["admin","educator"].includes(profile.role))
+   throw new Error("An active educator or administrator session is required.");
+  const {metrics,sourceRefs}=readAssuranceInput();
+  const local=evaluateAssuranceMetrics(metrics,sourceRefs);
+  const {data,error}=await client.rpc("cg_assurance_record_run",{
+   p_metrics:metrics,p_source_refs:sourceRefs,p_evaluator_version:ASSURANCE_EVALUATOR_VERSION
+  });
+  if(error)throw error;
+  window.__cgAssuranceResult=local;
+  renderAssurance();
+  showMessage("assurance-feedback","Saved to the restricted Supabase outbox · "+data.status+" · "+data.evaluation_status+". Evidence remains UNVERIFIED. This is not yet a canonical Snowflake write or release approval.");
+  await loadAssuranceRuns();
+ }catch(error){showMessage("assurance-feedback","Could not stage assurance record: "+(error?.message??"database error"));}
+}
+function validateAssuranceEvidenceInput(){
+ try{
+  const record=JSON.parse($("assurance-record").value||"{}");
+  const result=validateAssuranceEvidence(record);
+  showMessage("assurance-record-feedback",result.status+(result.errors.length?": "+result.errors.join(" "):". Classification validated; no evidence promotion or persistence performed."));
+ }catch(error){showMessage("assurance-record-feedback","Cannot validate evidence record: "+error.message);}
+}
+function exportAssuranceReport(){
+ let result=window.__cgAssuranceResult;
+ if(!result){try{const {metrics,sourceRefs}=readAssuranceInput();result=evaluateAssuranceMetrics(metrics,sourceRefs);}catch{result=evaluateAssuranceMetrics({},[]);}}
+ download("dingoos-assurance-report.json",{...result,created_at:new Date().toISOString(),
+  scope:"CommonGround authenticated workspace; operator-supplied assurance assessment",
+  limitations:[...(result.limitations??[]),"Export is not a canonical Knowledge Snowflake write.","PASS is not production release approval."]});
+}
+function render(){
+ renderList("offers-list",state.entries.filter(x=>x.kind==="offer"));
+ renderList("requests-list",state.entries.filter(x=>x.kind==="request"));
+ $("exchange-count").textContent=state.exchanges.filter(x=>x.status==="accepted").length;
+ $("library-count").textContent=state.notes.filter(x=>x.status==="published").length;
+ renderMatches();renderNotes();renderEmergent();renderAssurance();
+}
+function tab(name){
+ for(const x of ["board","matches","library","emergent","assurance"]){
+  $(x+"-view").classList.toggle("hidden",x!==name);
+  const b=document.querySelector('[data-tab="'+x+'"]');
+  b.setAttribute("aria-pressed",String(x===name));b.classList.toggle("secondary",x!==name);
+ }
+}
+async function showAccessState(){
+ try{
+  client=client??await getSupabase();
+  const {data:{session:activeSession},error}=await client.auth.getSession();
+  if(error)throw error;
+  session=activeSession;
+  const inviteToken=new URLSearchParams(window.location.search).get("cg_invite");
+  $("invite-panel").classList.toggle("hidden",!!session);
+  $("consent-panel").classList.add("hidden");$("pending-panel").classList.add("hidden");$("workspace").classList.add("hidden");
+  if(!session)return;
+  const {data:row,error:profileError}=await client.from("cg_profiles").select("role,status").eq("user_id",session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  profile=row;
+  const assuranceAllowed=["admin","educator"].includes(profile?.role);
+  const assuranceTab=document.querySelector('[data-tab="assurance"]');if(assuranceTab)assuranceTab.classList.toggle("hidden",!assuranceAllowed);
+  const assurancePersistButton=$("assurance-persist-button");if(assurancePersistButton)assurancePersistButton.classList.toggle("hidden",!assuranceAllowed);
+  if(profile?.status==="active"){
+   $("workspace").classList.remove("hidden");
+   $("session-identity").textContent=session.user.email+" · "+profile.role;
+   $("admin-invite-panel").classList.toggle("hidden",profile.role!=="admin");
+   window.history.replaceState({},document.title,window.location.pathname);
+   await loadState();
+  }else if(inviteToken){
+   $("consent-panel").classList.remove("hidden");
+  }else{
+   $("pending-panel").classList.remove("hidden");
+  }
+ }catch(error){
+  $("invite-panel").classList.remove("hidden");
+  showMessage("invite-feedback","Unable to verify access. "+(error?.message??"Contact your coordinator."));
+ }
+}
+async function signIn(){
+ const email=$("login-email").value.trim().toLowerCase();
+ if(!email||!email.includes("@")){showMessage("invite-feedback","Enter your invited email address.");return;}
+ try{
+  client=client??await getSupabase();
+  const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.href.split("?")[0] }});
+  if(error)throw error;
+  showMessage("invite-feedback","Secure sign-in email sent. Open it in this browser to continue.");
+ }catch(error){showMessage("invite-feedback",error?.message??"Sign-in could not be started.");}
+}
+async function acceptInvitation(){
+ const token=new URLSearchParams(window.location.search).get("cg_invite");
+ if(!token){showMessage("consent-feedback","Invitation token is missing. Reopen the invitation email.");return;}
+ if(!$("consent-check").checked){showMessage("consent-feedback","Read and accept the approved privacy notice and community terms.");return;}
+ try{
+  await invokeTAAP({action:"redeem_invitation",token,consent:true,consentVersion:CONSENT_VERSION});
+  showMessage("consent-feedback","Invitation accepted. Loading CommonGround.");
+  await showAccessState();
+ }catch(error){showMessage("consent-feedback",error?.message??"Invitation could not be redeemed. Privacy approval or invitation configuration may be outstanding.");}
+}
+async function signOut(){
+ try{client=client??await getSupabase();const {error}=await client.auth.signOut();if(error)throw error;session=null;profile=null;state.entries=[];state.exchanges=[];state.notes=[];state.emergent=[];state.emergentVersions=[];await showAccessState();}
+ catch(error){showMessage("workspace-feedback",error?.message??"Sign out failed.");}
+}
+async function publish(){
+ const owner=$("alias").value.trim(),topic=$("topic").value.trim(),detail=$("detail").value.trim(),kind=$("kind").value;
+ if(!owner||!topic||!detail){showMessage("publish-feedback","Add an alias, topic and short description.");return;}
+ if(owner.length>32||topic.length>60||detail.length>500){showMessage("publish-feedback","Please shorten the alias, topic or description.");return;}
+ try{
+  const {error}=await client.from("cg_entries").insert({owner_id:session.user.id,owner_alias:owner,kind,topic,detail});
+  if(error)throw error;
+  $("detail").value="";showMessage("publish-feedback","Saved to the shared CommonGround database.");await loadState();tab("board");
+ }catch(error){showMessage("publish-feedback",error?.message??"The entry could not be saved.");}
+}
+async function sendInvitation(){
+ const email=$("invite-email").value.trim().toLowerCase(),role=$("invite-role").value;
+ if(!email||!email.includes("@")){showMessage("invite-admin-feedback","Enter a valid email address.");return;}
+ try{
+  const {data,error}=await client.functions.invoke("taap-user-gateway",{body:{action:"invite",email,assignedRole:role}});
+  if(error)throw error;
+  $("invite-email").value="";
+  showMessage("invite-admin-feedback",data?.message??"Invitation request submitted.");
+ }catch(error){showMessage("invite-admin-feedback",error?.message??"Invitation failed. Admin MFA (AAL2), Edge Function deployment and DINGOOS_APP_ORIGIN must be configured.");}
+}
+async function saveNote(){
+ const exchangeId=$("note-exchange").value,topic=$("note-topic").value.trim(),content=$("knowledge-note").value.trim();
+ if(!exchangeId||!topic||!content){showMessage("note-feedback","Choose an agreed exchange and add a topic and note.");return;}
+ if(topic.length>60||content.length>1000){showMessage("note-feedback","Please shorten the topic or note.");return;}
+ try{
+  const {error}=await client.from("cg_learning_notes").insert({exchange_id:exchangeId,contributor_id:session.user.id,topic,content,status:"submitted"});
+  if(error)throw error;
+  $("knowledge-note").value="";showMessage("note-feedback","Note submitted for educator review.");await loadState();
+ }catch(error){showMessage("note-feedback",error?.message??"Note could not be saved.");}
+}
+function renderKnowledgeSearchResult(record) {
+ const card=node("article","item","");
+ card.append(node("strong","",record.title));
+ const meta=node("p","small muted","");
+ meta.textContent="Classification: "+record.classification+" · Origin: "+record.origin+" · Published: "+(record.createdAt?niceDate(record.createdAt):"date unavailable");
+ card.append(meta);
+ if(record.body)card.append(node("p","small",record.body.length>520?record.body.slice(0,520)+"…":record.body));
+ card.append(node("p","small","Canonical Knowledge Snowflake pointer: "+record.snowflakeObjectId+" @ version "+record.snowflakeObjectVersion));
+ card.append(node("p","small muted","CommonGround catalogue projection: "+record.itemId+" · projection version "+record.projectionVersion));
+ card.append(node("p","small muted","Projection content SHA-256: "+record.projectionSha256+" (not asserted to be the canonical Snowflake blob digest)"));
+ return card;
+}
+
+async function searchKnowledge({reset=false}={}) {
+ const form=$("knowledge-search-form"), queryInput=$("knowledge-search-query"), results=$("knowledge-search-results");
+ const searchButton=$("knowledge-search-button"), moreButton=$("knowledge-search-more");
+ if(!form||!queryInput||!results||!searchButton||!moreButton)return;
+ if(knowledgeSearchBusy||(knowledgeSearchExhausted&&!reset))return;
+ if(!client||!session||profile?.status!=="active"){
+  showMessage("knowledge-search-status","Sign in with an active CommonGround invitation to search published knowledge.");
+  return;
+ }
+ if(reset){
+  knowledgeSearchQuery=queryInput.value.trim();
+  knowledgeSearchOffset=0;
+  knowledgeSearchExhausted=false;
+  results.replaceChildren();
+ }
+ knowledgeSearchBusy=true;
+ searchButton.disabled=true;
+ moreButton.disabled=true;
+ try{
+  const {data,error}=await client.rpc("cg_encyclopaedia_search_snowflake",
+   buildKnowledgeSearchParams(knowledgeSearchQuery,KNOWLEDGE_SEARCH_PAGE_SIZE,knowledgeSearchOffset));
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  const mapped=mapKnowledgeSearchRows(rows);
+  for(const record of mapped.results)results.append(renderKnowledgeSearchResult(record));
+  knowledgeSearchOffset=nextSearchOffset(knowledgeSearchOffset,rows);
+  knowledgeSearchExhausted=!searchHasMore(rows,KNOWLEDGE_SEARCH_PAGE_SIZE);
+  if(rows.length===0&&knowledgeSearchOffset===0){
+   showMessage("knowledge-search-status","No published, Snowflake-linked knowledge records match this search. Drafts and unverified proposals are intentionally excluded.");
+  }else{
+   let message="Loaded "+mapped.results.length+" provenance-complete result"+(mapped.results.length===1?"":"s")+".";
+   if(mapped.rejected)message+=" Withheld "+mapped.rejected+" row(s) with incomplete source pointers or invalid projection digests.";
+   if(!knowledgeSearchExhausted)message+=" More results are available.";
+   showMessage("knowledge-search-status",message);
+  }
+  moreButton.classList.toggle("hidden",knowledgeSearchExhausted||rows.length===0);
+ }catch(error){
+  showMessage("knowledge-search-status","Knowledge search unavailable: "+(error?.message??"database request failed"));
+  moreButton.classList.add("hidden");
+ }finally{
+  knowledgeSearchBusy=false;
+  searchButton.disabled=false;
+  moreButton.disabled=false;
+ }
+}
+
+
+function init(){
+ $("join-button").onclick=signIn;$("login-email").onkeydown=e=>{if(e.key==="Enter")signIn();};
+ $("accept-invitation").onclick=acceptInvitation;$("logout-button").onclick=signOut;
+ $("knowledge-search-form").addEventListener("submit",event=>{event.preventDefault();void searchKnowledge({reset:true});});
+ $("knowledge-search-more").onclick=()=>void searchKnowledge();
+ $("publish-button").onclick=publish;$("refresh-button").onclick=loadState;$("save-note-button").onclick=saveNote;
+ $("send-invite-button").onclick=sendInvitation;$("emergent-create-button").onclick=createEmergent;$("assurance-evaluate-button").onclick=evaluateAssuranceInput;$("assurance-persist-button").onclick=persistAssuranceRun;$("assurance-refresh-button").onclick=loadAssuranceRuns;$("assurance-export-button").onclick=exportAssuranceReport;$("assurance-record-validate-button").onclick=validateAssuranceEvidenceInput;
+ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+ $("handoff-button").onclick=()=>{download("commonground-c4po-design-brief.json",makeC4POBrief(state));showMessage("handoff-status","Design brief exported with emergent-development versions and provenance; no live C4PO call was made.");};
+ $("approve-export").onchange=()=>$("export-button").disabled=!$("approve-export").checked;
+ $("export-button").onclick=()=>{if(!$("approve-export").checked)return;download("commonground-session-export.json",{schema:"DINGOOS-COMMONGROUND-SESSION-001",status:"USER_APPROVED_LOCAL_EXPORT",exported_at:new Date().toISOString(),deployment:{community:"education",priority:"knowledge",participation:"invitation"},entries:state.entries,exchanges:state.exchanges,knowledge_notes:state.notes,limitations:["Export includes only data visible to this authenticated user.","No learner profiling or inferred trust scores.","Export must be handled under the approved privacy and retention policy."]});showMessage("export-status","Approved local export prepared; no data uploaded.");};
+ client=null;showAccessState();
+}
+if(typeof document!=="undefined")init();
