@@ -1,0 +1,22 @@
+name: DingoOS Assurance Snowflake Persistence Tests
+
+on:
+  push:
+    branches:
+      - feature/assurance-snowflake-evidence-persistence
+  pull_request:
+    branches:
+      - commonground/taap-foundation-001
+
+jobs:
+  assurance-persistence:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run assurance persistence regression tests
+        run: python -m unittest discover -s services/assurance -p "test_*.py" -v
