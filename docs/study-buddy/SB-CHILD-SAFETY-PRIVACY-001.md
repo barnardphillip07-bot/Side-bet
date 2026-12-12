@@ -118,7 +118,7 @@ Connected project: `study-buddy-acceptance`, ref `kvonywoqyaylqsfpscfj`, region 
 - Rollback-only database tests using existing synthetic identities passed: participant owner INSERT and read-back; second participant cannot read that row; educator INSERT is denied; withdrawing the consent timestamp hides the existing row. Each test transaction was rolled back, leaving fixture data unchanged.
 - The earlier one-shot acceptance runner recorded live Auth/PostgREST checks for learner A, learner B and educator, including save/read, cross-learner denial and educator denial. The runner is now retired (HTTP 410) and must not be used to create more accounts.
 - The deployed isolated `commonground-app` Edge Function is version 5. Its environment-specific runtime adaptation normalises byte-for-byte to the PR #89 repository candidate; the acceptance URL/key injection remains isolated to that deployment.
-- The current Study Buddy Playwright suite starts a local static HTTP server. It does not exercise live CommonGround Auth, cloud-save API calls or the deployed browser journey. Authenticated browser replay remains NOT VERIFIED.
+- The existing Study Buddy browser POC suite starts a local static HTTP server and does not exercise live CommonGround Auth or cloud save. A separate authenticated Chromium suite and workflow have now been added to PR #89. It reuses the three existing synthetic accounts and is intentionally blocked until the six account credentials are configured as GitHub Actions secrets; no credentials were available to this execution. Therefore the live authenticated browser replay remains NOT VERIFIED.
 - Supabase still reports `auth_leaked_password_protection` disabled. The project is recorded as Free plan; Supabase documentation states leaked-password protection is available on Pro and above. No plan upgrade or billing change was authorised or performed. Treat this as a plan-gated security exception, not as a resolved control.
 - No production migration, grant, Auth setting, Edge Function, learner data or deployment was changed.
 
@@ -227,7 +227,7 @@ Until all gates below pass:
 
 - Product feature inventory: RETRIEVED FROM CURRENT SIDE-BET SOURCE; cloud-save implementation and isolated runtime configuration inspected.
 - Supabase isolated acceptance: RLS and least-privilege profile grants verified; owner INSERT/read-back, second-user denial, educator denial and consent-withdrawal visibility checks passed in rollback-only database tests. Security migration applied and source committed to PR #89 branch.
-- Authenticated browser journey: NOT VERIFIED; current Playwright suite is local/static and does not exercise live Auth or cloud save.
+- Authenticated browser journey: harness and workflow committed to PR #89; execution BLOCKED pending six existing synthetic-account GitHub Actions secrets. No credentials were printed or copied into source.
 - Supabase leaked-password protection: OPEN / PLAN-GATED (Free plan; Pro or above required per current Supabase documentation); no plan upgrade performed.
 - Supermetrics GA4: NOT_AUTHENTICATED; no analytics query performed.
 - Child safety risk assessment: PRELIMINARY; independent review NOT_RUN.
