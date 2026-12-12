@@ -45,6 +45,7 @@ class SupabaseRPCClient:
             data=json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8"),
             headers={
                 "apikey": self.api_key,
+                **({"Authorization": "Bearer " + self.api_key} if self.api_key.count(".") == 2 else {}),
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
