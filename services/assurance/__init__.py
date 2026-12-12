@@ -1,0 +1,1 @@
+"""DingoOS assurance persistence adapters."""
