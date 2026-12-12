@@ -74,7 +74,8 @@ jobs:
         run: echo "All six existing synthetic-account secrets are present; authenticated Chromium test executed." >> "$GITHUB_STEP_SUMMARY"
       - name: Authenticated browser acceptance — BLOCKED
         if: steps.authenticated_preflight.outputs.ready != 'true'
-        run: echo "BLOCKED: one or more existing synthetic-account secrets are missing. No authentication attempt was made." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "BLOCKED: one or more existing synthetic-account secrets are missing. No authentication attempt was made." >> "$GITHUB_STEP_SUMMARY"
       - name: Create and verify SHA-256 integrity manifest
         if: always()
         run: |
