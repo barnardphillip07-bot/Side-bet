@@ -11,7 +11,7 @@
 
 Treat Study Buddy as a service likely to be accessed by children for design and privacy assurance unless a documented, evidence-based scope assessment establishes otherwise. The school-age pathway is explicit product intent; the UI context selector is not age assurance and must not be used to infer a learner's age.
 
-No child-facing public launch, school deployment, production learner-data pilot, new analytics, new contact feature or cloud progress persistence is authorised by this document.
+No child-facing public launch, school deployment, production learner-data pilot, new analytics, new contact feature or production cloud progress persistence is authorised by this document. The isolated acceptance project uses synthetic test identities and does not authorise real learner-data processing.
 
 The immediate design direction is privacy-first and child-safe by default, with universal protections preferred where they avoid unnecessary age collection. Any future age-assurance method requires a separate necessity, proportionality and privacy assessment.
 
@@ -83,7 +83,7 @@ See `SB-ACCESSIBILITY-ASSURANCE-001`.
 
 ## 3. Live product and data-flow inventory — retrieved, not inferred
 
-The following inventory was checked against Side-bet PR #89 source and the connected Supabase project on 8 December 2026.
+The following inventory was reconciled against Side-bet PR #89 source and the isolated Supabase acceptance project on 12 December 2026. The acceptance project is separate from production and uses synthetic test identities only. Authenticated browser acceptance and independent review remain open.
 
 | Feature / flow | Observed behaviour | Data boundary / unresolved risk |
 |---|---|---|
@@ -94,7 +94,7 @@ The following inventory was checked against Side-bet PR #89 source and the conne
 | Local recovery consent | Separate localStorage preference key | Disabling removes the local checkpoint and preference |
 | Optional reflection | Text stays in the current page; is cleared at finish; excluded from local checkpoint/export and not sent to CommonGround | Browser/session memory only; do not enter sensitive personal disclosures |
 | JSON export | Explicit approval required; bounded lesson identifier, level and answer outcomes | File is downloaded to the user's device; user controls the file thereafter |
-| Cloud progress save | UI button is disabled and explicitly says not configured | No `cg_study_buddy_sessions` table exists in the inspected public schema; no cloud save write was attempted |
+| Cloud progress save | Enabled only in the isolated acceptance deployment; requires an authenticated CommonGround session, active participant profile, current recorded consent and a separate explicit approval after lesson completion | Writes a bounded lesson/outcome record to `cg_study_buddy_sessions`; RLS permits owner-only SELECT/INSERT. One synthetic resonance session exists. Retention/deletion, live browser replay and independent privacy review remain open; production is not enabled |
 | Human mentor request | Button is disabled and explicitly says no assigned mentor or request workflow exists | No operational human escalation is available in this POC |
 | Analytics | No GA4 query or analytics instrumentation was used in this assurance pass | Supermetrics GA4 source is NOT_AUTHENTICATED; no analytics data was accessed |
 
@@ -107,24 +107,28 @@ The current database definitions were inspected without reading learner rows:
 - The function has execute grants for `anon` and `authenticated`. The app itself requires authentication before invoking it; however, anonymous callers can invoke the RPC and table RLS restricts anonymous reads to `public` published knowledge. Authenticated table policy allows active-profile users to read permitted records; the RPC itself still restricts output to public/community published records. Do not describe the frontend login gate as a backend-only access boundary.
 - This inspection verifies policy definitions and function code at the time of review; it does not prove absence of log retention, backups, API gateway telemetry or downstream processor access. Those remain to be assessed.
 
-### Supabase read-only checkpoint
+### Supabase isolated acceptance checkpoint — 12 December 2026
 
-Connected project: `commonground-app-poc`, region `ap-southeast-2`, PostgreSQL 17, status `ACTIVE_HEALTHY`.
+Connected project: `study-buddy-acceptance`, ref `kvonywoqyaylqsfpscfj`, region `ap-southeast-2`, PostgreSQL 17.12, status `ACTIVE_HEALTHY`. This is the isolated acceptance environment, not production.
 
-- 12 public tables were enumerated read-only.
-- No Study Buddy session, learner, lesson-progress or checkpoint table was present.
-- Existing `cg_safety_reports`, `cg_moderation_actions` and `cg_safety_appeals` tables have RLS enabled; each reported zero rows.
-- 27 migrations were listed; no migration was applied.
-- Supabase security, performance and health check categories reported complete, with no warning-or-higher findings returned by the requested check.
-- No learner records, private row contents or production user data were queried.
+- Migration ledger contains the two acceptance migrations and the additional `tighten_cg_profiles_client_grants_001` security migration (version `20261212004555`).
+- Four synthetic Auth identities exist; three have profiles (two active participants and one active educator). One synthetic resonance progress row exists. This inventory records no email addresses, credentials or learner personal data.
+- `public.cg_profiles` has RLS enabled with self-read only. The new migration revokes all browser-client privileges from `anon` and `authenticated`, then grants `SELECT` only to `authenticated`. Effective privilege checks confirm: anonymous SELECT/INSERT denied; authenticated SELECT allowed; authenticated INSERT/UPDATE/DELETE/TRUNCATE denied.
+- `public.cg_study_buddy_sessions` has RLS enabled with owner SELECT/INSERT policies requiring the current authenticated user, an active participant profile and exact current consent version. The authenticated role has SELECT/INSERT only; no UPDATE/DELETE grant is present.
+- Rollback-only database tests using existing synthetic identities passed: participant owner INSERT and read-back; second participant cannot read that row; educator INSERT is denied; withdrawing the consent timestamp hides the existing row. Each test transaction was rolled back, leaving fixture data unchanged.
+- The earlier one-shot acceptance runner recorded live Auth/PostgREST checks for learner A, learner B and educator, including save/read, cross-learner denial and educator denial. The runner is now retired (HTTP 410) and must not be used to create more accounts.
+- The deployed isolated `commonground-app` Edge Function is version 5. Its environment-specific runtime adaptation normalises byte-for-byte to the PR #89 repository candidate; the acceptance URL/key injection remains isolated to that deployment.
+- The current Study Buddy Playwright suite starts a local static HTTP server. It does not exercise live CommonGround Auth, cloud-save API calls or the deployed browser journey. Authenticated browser replay remains NOT VERIFIED.
+- Supabase still reports `auth_leaked_password_protection` disabled. The project is recorded as Free plan; Supabase documentation states leaked-password protection is available on Pro and above. No plan upgrade or billing change was authorised or performed. Treat this as a plan-gated security exception, not as a resolved control.
+- No production migration, grant, Auth setting, Edge Function, learner data or deployment was changed.
 
-This is a point-in-time configuration inventory, not a full security assessment or proof of correct RLS policies.
+This is a point-in-time isolated-acceptance configuration and rollback-test record, not independent security acceptance or proof of production readiness.
 
 ## 4. Initial risk register
 
 | ID | Risk | Current exposure | Required control / release condition |
 |---|---|---|---|
-| CS-01 | Child personal information is collected or processed without a child-centred purpose and best-interests assessment | Authenticated CommonGround account/profile and search query exist; no Study Buddy cloud progress table | Complete Privacy Impact Assessment and final-Code applicability review; minimise data; document purposes, access, retention, deletion and child-friendly notices |
+| CS-01 | Child personal information is collected or processed without a child-centred purpose and best-interests assessment | Authenticated CommonGround account/profile, search query and bounded Study Buddy progress are technically supported in an isolated synthetic-only acceptance project; no production learner data is authorised | Complete Privacy Impact Assessment and final-Code applicability review; minimise data; document purposes, access, retention, deletion and child-friendly notices; independently review the cloud progress flow before any real learner data |
 | CS-02 | Age is inferred from a UI selector or excessive age assurance is introduced | Selector has School/University/Adult options | Keep selector as a presentation preference only; assess universal child protections before any age assurance; never infer age from learning level, language, behaviour or topic |
 | CS-03 | Local checkpoint is exposed on a shared device/browser profile | Optional localStorage checkpoint; off by default | Explain shared-profile exposure before opt-in; test clear/disable; assess expiry and browser-profile threat; do not store free text or sensitive information |
 | CS-04 | Search query contains sensitive personal information | Query is sent to an authenticated Supabase RPC | Add child-friendly instruction not to enter personal details; minimise query retention; assess service logs, backups, telemetry and processor access |
@@ -165,7 +169,8 @@ Until all gates below pass:
 - keep Study Buddy's four existing authored lessons and published-knowledge search as the only current instructional capabilities;
 - keep local recovery optional and off by default;
 - keep reflection ephemeral;
-- keep cloud save, mentor request and unimplemented pathways visibly disabled;
+- keep cloud save confined to the isolated synthetic acceptance environment behind authentication, active participant status, current consent and explicit learner approval; keep it disabled in production and for real learner data until the privacy, security and safeguarding gates pass;
+- keep mentor request and unimplemented pathways visibly disabled;
 - do not add learner chat, public profiles, peer messaging, social sharing, targeted ads, behavioural profiling, geolocation or voice recording;
 - do not connect GA4 or other analytics sources;
 - do not collect dates of birth or identity documents merely to choose an instructional style;
@@ -220,8 +225,10 @@ Until all gates below pass:
 
 ## 8. Current disposition
 
-- Product feature inventory: RETRIEVED FROM CURRENT SIDE-BET SOURCE.
-- Supabase configuration: READ-ONLY INSPECTED; no Study Buddy cloud progress table; no writes/migrations.
+- Product feature inventory: RETRIEVED FROM CURRENT SIDE-BET SOURCE; cloud-save implementation and isolated runtime configuration inspected.
+- Supabase isolated acceptance: RLS and least-privilege profile grants verified; owner INSERT/read-back, second-user denial, educator denial and consent-withdrawal visibility checks passed in rollback-only database tests. Security migration applied and source committed to PR #89 branch.
+- Authenticated browser journey: NOT VERIFIED; current Playwright suite is local/static and does not exercise live Auth or cloud save.
+- Supabase leaked-password protection: OPEN / PLAN-GATED (Free plan; Pro or above required per current Supabase documentation); no plan upgrade performed.
 - Supermetrics GA4: NOT_AUTHENTICATED; no analytics query performed.
 - Child safety risk assessment: PRELIMINARY; independent review NOT_RUN.
 - Privacy/legal applicability: NOT DETERMINED.
