@@ -1,5 +1,6 @@
 """Lease-based Supabase assurance outbox worker. Server-side only."""
 from __future__ import annotations
+from pathlib import Path
 from typing import Any, Mapping
 from .snowflake_assurance_writer import AssurancePayloadError, write_assurance_run
 class SupabaseAssuranceRPC:
@@ -46,3 +47,39 @@ class AssuranceOutboxWorker:
             try:failure=self.rpc.fail(run_id,token,code,retryable)
             except Exception:return {"status":"acknowledgement_uncertain","error_code":code}
             return {"status":"retryable" if retryable else "blocked","error_code":code,"failure_acknowledgement":failure}
+
+
+def build_worker_with_existing_store(
+    supabase_client: Any,
+    *,
+    store_root: str | Path,
+    project_id: str,
+    principal: str,
+    worker_id: str,
+    lease_seconds: int = 120,
+) -> AssuranceOutboxWorker:
+    """Bind only to the existing Knowledge Snowflake v0.11.0 store.
+
+    Refuses to create a database or substitute an empty store. The supplied
+    directory must already contain the canonical active store database. The
+    immutable recovered source archive must be retained separately.
+    """
+    root = Path(store_root).expanduser().resolve()
+    if not root.is_dir() or not (root / "snowflake.sqlite3").is_file():
+        raise FileNotFoundError(
+            "Existing Knowledge Snowflake store root with snowflake.sqlite3 is required; "
+            "the assurance worker will not create or initialise a replacement store"
+        )
+    try:
+        from services.encyclopaedia.snowflake_store_runtime import ClosingKnowledgeObjectStore
+        store = ClosingKnowledgeObjectStore(root)
+    except Exception as exc:
+        raise RuntimeError(
+            "Recovered Knowledge Snowflake v0.11.0 source package/runtime is unavailable"
+        ) from exc
+    if not callable(getattr(store, "policy_enforcer", None)):
+        raise RuntimeError("Canonical Knowledge Snowflake policy enforcer is unavailable")
+    return AssuranceOutboxWorker(
+        SupabaseAssuranceRPC(supabase_client), store, project_id=project_id,
+        principal=principal, worker_id=worker_id, lease_seconds=lease_seconds,
+    )
