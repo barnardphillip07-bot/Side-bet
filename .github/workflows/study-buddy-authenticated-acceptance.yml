@@ -1,0 +1,61 @@
+name: Study Buddy authenticated acceptance
+on:
+  pull_request:
+    paths:
+      - "apps/study-buddy/test_authenticated_browser.py"
+      - ".github/workflows/study-buddy-authenticated-acceptance.yml"
+      - "apps/study-buddy/session.js"
+      - "apps/study-buddy/app.js"
+      - "apps/commonground/supabase-client.js"
+      - "supabase/migrations/**"
+  workflow_dispatch:
+jobs:
+  authenticated-browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
+      STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
+      STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
+      STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
+      STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
+      STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
+      STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check existing synthetic-account credentials are configured
+        id: preflight
+        shell: bash
+        run: |
+          missing=()
+          for name in STUDY_BUDDY_LEARNER_A_EMAIL STUDY_BUDDY_LEARNER_A_PASSWORD STUDY_BUDDY_LEARNER_B_EMAIL STUDY_BUDDY_LEARNER_B_PASSWORD STUDY_BUDDY_EDUCATOR_EMAIL STUDY_BUDDY_EDUCATOR_PASSWORD; do
+            if [[ -z "${!name}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Authenticated Study Buddy browser acceptance: BLOCKED"
+              echo "Existing synthetic-account credentials are not configured as GitHub Actions secrets."
+              printf -- '- Missing secret: `%s`\n' "${missing[@]}"
+              echo "No account was created and no authentication attempt was made."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.preflight.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - name: Install browser test dependencies
+        if: steps.preflight.outputs.ready == 'true'
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m playwright install --with-deps chromium
+      - name: Run authenticated learner and educator browser acceptance
+        if: steps.preflight.outputs.ready == 'true'
+        run: python apps/study-buddy/test_authenticated_browser.py
+      - name: Record missing credential gate
+        if: steps.preflight.outputs.ready != 'true'
+        run: echo "Authenticated browser acceptance was not run. Configure the listed repository secrets, then rerun this workflow." >> "$GITHUB_STEP_SUMMARY"
