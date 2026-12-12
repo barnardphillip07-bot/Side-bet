@@ -10,7 +10,7 @@ from services.assurance.snowflake_assurance_writer import (
     AssurancePayloadError,
     write_assurance_run,
 )
-from services.assurance.snowflake_assurance_outbox_worker import AssuranceOutboxWorker
+from services.assurance.snowflake_assurance_outbox_worker import AssuranceOutboxWorker, build_assurance_worker_with_existing_store
 
 
 def make_run():
@@ -272,6 +272,29 @@ class AssuranceOutboxWorkerTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(rpc.failed[0][2:], ("configuration_missing", False))
         self.assertEqual(store.put_calls, 0)
+
+    def test_factory_uses_injected_existing_store_without_opening_a_root(self):
+        store = FakeStore()
+        class Client:
+            def rpc(self, *args, **kwargs):
+                raise AssertionError("factory must not invoke RPC")
+        worker = build_assurance_worker_with_existing_store(
+            Client(), store, project_id="kvonywoqyaylqsfpscfj",
+            principal="test-worker", worker_id="test-worker",
+        )
+        self.assertIs(worker.store, store)
+
+    def test_factory_rejects_store_without_policy_enforcer(self):
+        store = FakeStore()
+        store.policy_enforcer = None
+        class Client:
+            def rpc(self, *args, **kwargs):
+                raise AssertionError("factory must not invoke RPC")
+        with self.assertRaisesRegex(ValueError, "no policy enforcer"):
+            build_assurance_worker_with_existing_store(
+                Client(), store, project_id="kvonywoqyaylqsfpscfj",
+                principal="test-worker", worker_id="test-worker",
+            )
 
     def test_worker_idle_when_no_pending_runs(self):
         rpc = FakeRPC(None)
