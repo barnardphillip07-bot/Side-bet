@@ -53,3 +53,21 @@ Lesson answers remain in page memory during the session. An explicitly approved,
 ## Verification boundary
 
 The browser tests exercise the user journey in Chromium: lesson selection, retry feedback, worked-solution path, score semantics, explicit export approval, restart consent reset, invalid input, exact-rational equation solving, unsupported-equation rejection, and a narrow mobile layout check. Passing these tests demonstrates the tested flows only; it is not independent pedagogical review, accessibility certification, security assessment or integrated-system acceptance.
+
+
+## Authenticated acceptance (isolated synthetic accounts)
+
+The live Chromium acceptance suite is `apps/study-buddy/test_authenticated_browser.py`, run by `.github/workflows/study-buddy-authenticated-acceptance.yml`.
+
+It reuses the existing isolated synthetic learner A, learner B and educator accounts. It does not create accounts, print credentials or access production. The suite checks real Supabase Auth token issuance, the learner browser session, explicit save approval, owner save/read-back, reload/session persistence, second-learner read denial, cross-user write denial and educator write denial. It reuses an existing matching Newton test row on subsequent runs to avoid duplicate progress records.
+
+Configure these six GitHub Actions repository secrets before the authenticated workflow can run:
+
+- `STUDY_BUDDY_LEARNER_A_EMAIL`
+- `STUDY_BUDDY_LEARNER_A_PASSWORD`
+- `STUDY_BUDDY_LEARNER_B_EMAIL`
+- `STUDY_BUDDY_LEARNER_B_PASSWORD`
+- `STUDY_BUDDY_EDUCATOR_EMAIL`
+- `STUDY_BUDDY_EDUCATOR_PASSWORD`
+
+Use the existing Auth users whose IDs are recorded in the test file; do not create replacement accounts. The workflow reports BLOCKED and makes no authentication attempt if any secret is missing. Never put credentials in source, issue comments, logs or chat. This suite does not replace the separate independent accessibility, privacy, safeguarding or pedagogical reviews.
