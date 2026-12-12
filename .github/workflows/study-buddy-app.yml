@@ -53,7 +53,7 @@ jobs:
             {
               echo "### Authenticated Study Buddy browser acceptance: BLOCKED"
               echo "Existing synthetic-account credentials are not configured as GitHub Actions secrets."
-              printf -- '- Missing secret: `%s`\\n' "${missing[@]}"
+              for name in "${missing[@]}"; do echo "- Missing secret: $name" >> "$GITHUB_STEP_SUMMARY"; done
               echo "No account was created and no authentication attempt was made."
             } >> "$GITHUB_STEP_SUMMARY"
           else
