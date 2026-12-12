@@ -78,7 +78,6 @@ jobs:
             apps/study-buddy/local-resume.test.js \
             apps/study-buddy/test_browser.py \
             apps/study-buddy/test_authenticated_browser.py \
-            .github/workflows/study-buddy-authenticated-acceptance.yml \
             apps/study-buddy/mvp.html \
             apps/study-buddy/test_mvp_browser.py \
             apps/study-buddy/README.md \
