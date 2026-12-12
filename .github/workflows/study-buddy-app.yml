@@ -34,6 +34,7 @@ jobs:
       - name: Run browser end-to-end acceptance tests
         env:
           STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
+          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: "1"
           STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
           STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
           STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
