@@ -1,0 +1,36 @@
+name: Deploy Study Buddy iPhone preview
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Validated Study Buddy preview branch"
+        required: true
+        default: "study-buddy/iphone-preview-deploy-001"
+        type: string
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: study-buddy-iphone-preview
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out selected preview source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload browser app
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/study-buddy
+      - name: Publish iPhone preview
+        id: deployment
+        uses: actions/deploy-pages@v4
