@@ -11,6 +11,7 @@ on:
       - "services/encyclopaedia/**"
       - "services/commonground/**"
       - "services/assurance/**"
+      - "docs/assurance/**"
       - "services/governance/**"
       - "supabase/functions/taap-user-gateway/**"
       - "supabase/functions/commonground-app/**"
