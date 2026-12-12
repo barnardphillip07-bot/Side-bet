@@ -20,3 +20,7 @@ jobs:
           python-version: "3.12"
       - name: Run assurance persistence regression tests
         run: python -m unittest discover -s services/assurance -p "test_*.py" -v
+      - name: Run assurance evaluator tests
+        run: node --test apps/assurance/assurance.test.mjs
+      - name: Validate live Supabase app bundle
+        run: python scripts/check_assurance_bundle.py
