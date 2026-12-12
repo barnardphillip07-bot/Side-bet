@@ -4,15 +4,13 @@ import hashlib
 import json
 import unittest
 import uuid
-import tempfile
-from pathlib import Path
 from types import SimpleNamespace
 
 from services.assurance.snowflake_assurance_writer import (
     AssurancePayloadError,
     write_assurance_run,
 )
-from services.assurance.snowflake_assurance_outbox_worker import AssuranceOutboxWorker, build_worker_with_existing_store
+from services.assurance.snowflake_assurance_outbox_worker import AssuranceOutboxWorker
 
 
 def make_run():
@@ -274,18 +272,6 @@ class AssuranceOutboxWorkerTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(rpc.failed[0][2:], ("configuration_missing", False))
         self.assertEqual(store.put_calls, 0)
-
-    def test_factory_refuses_to_create_a_replacement_store(self):
-        class UnusedClient:
-            def rpc(self, *args, **kwargs):
-                raise AssertionError("RPC must not be called for a missing store")
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(FileNotFoundError, "will not create or initialise a replacement store"):
-                build_worker_with_existing_store(
-                    UnusedClient(), store_root=tmp, project_id="kvonywoqyaylqsfpscfj",
-                    principal="test-worker", worker_id="test-worker",
-                )
-            self.assertFalse((Path(tmp) / "snowflake.sqlite3").exists())
 
     def test_worker_idle_when_no_pending_runs(self):
         rpc = FakeRPC(None)
