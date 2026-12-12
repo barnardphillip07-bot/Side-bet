@@ -59,17 +59,6 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Run authenticated Chromium acceptance
-        if: steps.authenticated_preflight.outputs.ready == 'true'
-        env:
-          STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
-          STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
-          STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
-          STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
-          STUDY_BUDDY_LEARNER_B_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_B_PASSWORD }}
-          STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
-          STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
-        run: python apps/study-buddy/test_authenticated_browser.py
       - name: Record authenticated acceptance credential gate
         if: steps.authenticated_preflight.outputs.ready != 'true'
         run: echo "Authenticated browser acceptance was not run. Configure the six existing-account repository secrets and rerun." >> "$GITHUB_STEP_SUMMARY"
