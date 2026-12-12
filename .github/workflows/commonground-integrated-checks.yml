@@ -10,8 +10,10 @@ on:
       - "apps/index.html"
       - "services/encyclopaedia/**"
       - "services/commonground/**"
+      - "services/assurance/**"
       - "services/governance/**"
       - "supabase/functions/taap-user-gateway/**"
+      - "supabase/functions/commonground-app/**"
       - "supabase/functions/taap-ai-proposal/**"
       - "supabase/migrations/**"
       - ".github/workflows/commonground-integrated-checks.yml"
@@ -46,6 +48,9 @@ jobs:
         run: |
           node --check apps/commonground/app.js
           node --check apps/commonground/supabase-client.js
+          node --check apps/commonground/assurance.js
+          node --check apps/commonground/commonground/knowledge-search.js
+          node --check apps/commonground/commonground/supabase-client.js
           node --check apps/encyclopaedia/app.js
           node --check apps/encyclopaedia/search-contract.js
           node --test apps/encyclopaedia/search-contract.test.js
@@ -55,6 +60,8 @@ jobs:
           python -m py_compile services/encyclopaedia/local_read_server.py services/encyclopaedia/verify_snowflake_bridge.py services/encyclopaedia/snowflake_store_runtime.py services/encyclopaedia/test_snowflake_store_runtime.py services/commonground/snowflake_writer.py services/commonground/verify_snowflake_writer.py services/governance/policy_engine.py services/governance/test_policy_engine.py
           python -m unittest discover -s services/encyclopaedia -p 'test_*.py' -v
           python -m unittest discover -s services/commonground -p 'test_*.py' -v
+          python -m py_compile services/assurance/snowflake_assurance_writer.py services/assurance/snowflake_assurance_outbox_worker.py
+          python -m unittest discover -s services/assurance -p 'test_*.py' -v
           python -m unittest discover -s services/governance -p 'test_*.py' -v
       - name: Verify C4PO proposal staging boundary
         run: |
