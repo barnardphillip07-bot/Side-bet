@@ -117,6 +117,8 @@ def write_assurance_run(
     source_refs_json = _canonical_json(report["source_refs"])
     provenance = {
         "origin": "DINGOOS_ASSURANCE_ENGINE_OPERATOR_SUPPLIED",
+        "object_kind_status": "PROPOSED_UNADOPTED",
+        "canonical_evidence_mapping": "UNRETRIEVED",
         "source_system": "DingoOS Study Buddy Acceptance Supabase",
         "supabase_project_id": supabase_project_id,
         "supabase_run_id": run_id,
@@ -139,7 +141,7 @@ def write_assurance_run(
 
     if policy_enforcer is not None:
         try:
-            allowed = bool(policy_enforcer(principal, "metadata", {"object_id": object_id, "kind": "DINGOOS_ASSURANCE_RUN", "classification": "PROPOSED", "protected": False}))
+            allowed = bool(policy_enforcer(principal, "metadata", {"object_id": object_id, "kind": "DINGOOS_ASSURANCE_RUN", "kind_status": "PROPOSED_UNADOPTED", "classification": "PROPOSED", "protected": False}))
         except Exception:
             allowed = False
         if not allowed:
@@ -173,7 +175,7 @@ def write_assurance_run(
 
     if policy_enforcer is not None:
         try:
-            allowed = bool(policy_enforcer(principal, "write", {"object_id": object_id, "version": 1, "kind": "DINGOOS_ASSURANCE_RUN", "classification": "PROPOSED", "protected": False}))
+            allowed = bool(policy_enforcer(principal, "write", {"object_id": object_id, "version": 1, "kind": "DINGOOS_ASSURANCE_RUN", "kind_status": "PROPOSED_UNADOPTED", "classification": "PROPOSED", "protected": False}))
         except Exception:
             allowed = False
         if not allowed:
