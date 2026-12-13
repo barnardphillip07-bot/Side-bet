@@ -1,7 +1,7 @@
 # DingoOS assurance persistence: Supabase outbox → Knowledge Snowflake
 
 **Record:** DINGOOS-ASSURANCE-PERSISTENCE-001  
-**Status:** IMPLEMENTED IN REPOSITORY / LIVE RPC TRANSACTION PROBED / WORKER NOT DEPLOYED / CANONICAL WRITE NOT YET DEMONSTRATED
+**Status:** IMPLEMENTED IN REPOSITORY / SYNTHETIC E2E ROUND TRIP PASS / PERSISTENT CANONICAL RUNTIME NOT VERIFIED / WORKER NOT DEPLOYED
 
 ## Existing live implementation recovered
 
@@ -44,10 +44,12 @@ The deployed page's static evidence-boundary text was stale: it claimed the pane
 3. Earlier failed RPC/migration probes are visible in database logs. The function-fix and lease-recovery migrations were subsequently applied; the later transactional probe succeeded. These historical failures are retained as audit context, not erased.
 4. The inspected Knowledge Snowflake v0.11.0 interface supports immutable versioned `put`, exact `metadata`, verified `get`, dependency records and a policy callback. Its original archive hash remains `6672810b3874d1822a213ee838954566197808241212078473e79a1645bb4c58`. The earlier audit also identified 21 orphan blobs; they remain preserved and unresolved.
 
+5. **Synthetic end-to-end persistence round trip (2026-12-12).** The authenticated staging RPC, service-role claim RPC, writer/read-back against a temporary extraction of the recovered v0.11.0 archive, and service-role completion RPC all succeeded for run `4540bfc9-ce0e-4d44-bd41-edc724af2346`. The accepted object was `ASR-4540bfc9-ce0e-4d44-bd41-edc724af2346@1`, version 1, with SHA-256 `c4b65bd37016711f05c6b594460223812d09766ef094415717ef99bdd02af6a1`. A fresh read-only inspection of the acceptance project confirms one retained synthetic outbox receipt in `canonical_written_proposed`, matching pointer/version/hash, cleared report text and cleared lease. The evaluation remains `BLOCKED`, evidence `UNVERIFIED`, and release approval false. The Snowflake operation was performed only on the temporary archive extraction; the original archive remained byte-identical and its 21 pre-existing object-version rows were unchanged. See `DINGOOS-ASSURANCE-E2E-TEST-001.md` for the full record.
+
 ## Current gate
 
 **Implemented:** Supabase outbox schema, UI RPC staging/listing, exact-byte writer, service-role RPC adapter, lease worker, fail-closed policy check, idempotent receipt/read-back logic, regression suite, recovered migration source and CI integration.
 
-**Not demonstrated / not deployed:** a production worker invocation, the approved active Knowledge Snowflake instance and policy callback wired into that worker, a persistent canonical assurance object, the subsequent Supabase completion receipt, scheduler/operational monitoring, or independent C5PO/human acceptance.
+**Not demonstrated / not deployed:** a production worker invocation, the approved active Knowledge Snowflake instance and policy callback wired into that worker, a persistent canonical assurance object and matching receipt against that runtime, scheduler/operational monitoring, or independent C5PO/human acceptance. The synthetic Supabase completion receipt exists, but it acknowledges an object written in a temporary archive extraction, not the owner-designated persistent runtime.
 
 Do not describe the integration as operational or the report as verified until an actual worker run writes the canonical object, reads back the exact version, and completes the outbox lease with the matching receipt.
