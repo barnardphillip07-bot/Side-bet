@@ -1,0 +1,37 @@
+name: SW-ZPE-01 native SPICE harness
+
+on:
+  pull_request:
+    paths:
+      - "engineering/sw-zpe-01/spice/**"
+      - ".github/workflows/sw-zpe-01-native-spice.yml"
+  push:
+    branches:
+      - "sw-zpe-01/native-spice-qualification-001-mainline"
+    paths:
+      - "engineering/sw-zpe-01/spice/**"
+      - ".github/workflows/sw-zpe-01-native-spice.yml"
+
+jobs:
+  ngspice-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native ngspice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ngspice
+      - name: Verify revision manifest separation and parser contracts
+        working-directory: engineering/sw-zpe-01/spice
+        run: python3 -m unittest -v
+      - name: Run actual ngspice fixture simulation (not DUT qualification)
+        run: python3 engineering/sw-zpe-01/spice/run_ngspice.py --self-test
+      - name: Upload simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sw-zpe-01-ngspice-harness-evidence
+          path: engineering/sw-zpe-01/spice/artifacts/
+          if-no-files-found: warn
+          retention-days: 30

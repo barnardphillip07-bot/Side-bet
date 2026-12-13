@@ -1,0 +1,14 @@
+* Harness-only RC smoke fixture. NOT the SW-ZPE-01 DUT.
+* Purpose: verify native ngspice execution, .measure parsing and raw capture.
+Vin in 0 PULSE(0 1 0 1n 1n 20m 40m)
+R1 in out 1k
+C1 out 0 1u
+.control
+set noaskquit
+tran 1u 10m
+meas tran vout_final FIND v(out) AT=10m
+write output.raw all
+wrdata output.dat v(in) v(out)
+quit
+.endc
+.end
