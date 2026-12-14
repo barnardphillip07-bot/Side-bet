@@ -6,11 +6,14 @@ on:
       - dingoos/recovery-engine-adopted-requirements
       - feature/pete-repeats-pre-response-guard
       - feature/pete-repeats-unverified-coverage-fail-closed
+      - feature/pete-repeats-executable-release-gate
   pull_request:
     branches:
       - main
       - dingoos/recovery-engine-adopted-requirements
       - feature/pete-repeats-pre-response-guard
+      - feature/pete-repeats-unverified-coverage-fail-closed
+      - feature/pete-repeats-executable-release-gate
 
 jobs:
   contract-tests:

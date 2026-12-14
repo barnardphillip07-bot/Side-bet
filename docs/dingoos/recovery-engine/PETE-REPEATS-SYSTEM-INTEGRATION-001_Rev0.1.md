@@ -103,3 +103,24 @@ G. **Rollout:** enable by domain behind existing configuration/feature controls;
 - The accessible Horizon repo explicitly describes its UI as a standalone GitHub Pages frontend POC with local mock data. Its available root is a large README plus docs; this is not authenticated evidence of a production C2PO/DDEP response service.
 - The canonical private DingoOS source repository is inaccessible to the current connected GitHub identity. The writable Side-bet Recovery Engine package contains no authenticated live C2PO/DDEP response-generation or SF-01 response-release call site.
 - Consequently, CI proves the Recovery Engine component, not end-to-end DingoOS enforcement. Domain adapters, live prior-exposure retrieval, canonical report persistence, independent C5PO/SEARM acceptance and deployment remain NOT VERIFIED. No existing HOLD/release/scientific gate has been altered.
+
+
+## 10. Executable release-gate increment (2026-12-14)
+
+The Recovery Engine now contains a shared pre-release adapter at `src/dingoos_recovery/release_gate.py`, alongside the original deterministic screen. It reuses existing authorities through explicit interfaces: CC-01/SC-01/DW-01 context retrieval, RE-001 receipt verification, and DR-01/RE-005 audit writing. It adds no separate archive, database, coordinator, task registry or incident ledger.
+
+**Release rule:** only R0/ALLOW with a durable audit reference can pass. R1–R4 are blocked and must be reviewed, revised, or re-anchored. Context, verifier or audit-writer failures fail closed. Semantic retrieval is advisory. Audit reports bind response ID, candidate hash, task/scope and source references; raw response content is not copied into the event.
+
+### Existing-service reconciliation
+
+- The connected Supabase projects include a CommonGround/DingoOS research schema with an existing append-only `dingoos_research.audit_events` object and a separate CommonGround private audit path. The database metadata exposes no verified PETE-specific DR-01/RE-005 writer or deployed release hook.
+- The current `taap-user-gateway` is an authenticated governance/API gateway, not an identified C2PO/DDEP response-generation service. It is not repurposed for answer release.
+- No PETE table, new Supabase project, migration, RPC, Edge Function or client grant was created. The Python adapter requires the existing approved audit writer to be injected; it does not call a generic security-definer function directly.
+- Supermetrics account connectivity was verified, but the platform has no role in this execution gate. No campaign, audience, marketing dataset or dashboard was read or modified.
+
+### Current qualification
+
+- Code and regression tests are added to the existing Recovery Engine branch.
+- The Recovery Engine Actions workflow is configured to exercise this feature branch.
+- Unit/CI success is necessary, not sufficient. Live DDEP/SF-01 invocation, authenticated history retrieval, durable writer binding, bypass/adversarial tests, C5PO/SEARM review and owner acceptance remain NOT VERIFIED.
+- The private `-cell` canonical runtime and GitHub Project V2 settings remain inaccessible to this connector; no claim is made that those sources or boards have been updated.
