@@ -159,8 +159,21 @@ def critical_angle_rad(n_incident: float, n_transmitted: float) -> float | None:
 def snell_angle_rad(n_incident: float, n_transmitted: float, incidence_angle_rad: float) -> float | None:
     n1, n2 = _positive_index("n_incident", n_incident), _positive_index("n_transmitted", n_transmitted)
     theta_i = _incidence_angle(incidence_angle_rad)
+    critical = critical_angle_rad(n1, n2)
+    if critical is not None:
+        if theta_i > critical:
+            return None
+        if theta_i == critical:
+            # The critical boundary is grazing transmission, not strict TIR.
+            return math.pi / 2.0
+
     sine_t = (n1/n2)*math.sin(theta_i)
-    return None if sine_t >= 1.0 else math.asin(sine_t)
+    # Round-off can push a sub-critical value to 1.0 at machine precision.
+    # Keep that boundary on the transmissive side; strict supercritical
+    # incidence was handled by the angle comparison above.
+    if sine_t >= 1.0:
+        sine_t = math.nextafter(1.0, 0.0)
+    return math.asin(sine_t)
 
 
 def fresnel_power(n_incident: float, n_transmitted: float, incidence_angle_rad: float) -> FresnelPower:

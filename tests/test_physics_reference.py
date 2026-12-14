@@ -64,6 +64,28 @@ class OpticsTests(unittest.TestCase):
         self.assertAlmostEqual(critical_angle_rad(1.5, 1), math.asin(2/3))
         self.assertIsNone(critical_angle_rad(1, 1.5))
 
+    def test_critical_angle_is_grazing_transmission(self):
+        critical = critical_angle_rad(1.5, 1.0)
+        self.assertIsNotNone(critical)
+
+        at_boundary = snell_angle_rad(1.5, 1.0, critical)
+        self.assertEqual(at_boundary, math.pi / 2.0)
+        boundary_result = fresnel_power(1.5, 1.0, critical)
+        self.assertFalse(boundary_result.total_internal_reflection)
+        self.assertEqual(boundary_result.transmitted_angle_rad, math.pi / 2.0)
+        self.assertAlmostEqual(boundary_result.reflected_unpolarized, 1.0)
+        self.assertAlmostEqual(boundary_result.transmitted_unpolarized, 0.0)
+
+        just_below = math.nextafter(critical, 0.0)
+        below_result = snell_angle_rad(1.5, 1.0, just_below)
+        self.assertIsNotNone(below_result)
+        self.assertLess(below_result, math.pi / 2.0)
+
+        just_above = math.nextafter(critical, math.inf)
+        self.assertIsNone(snell_angle_rad(1.5, 1.0, just_above))
+        above_result = fresnel_power(1.5, 1.0, just_above)
+        self.assertTrue(above_result.total_internal_reflection)
+
     def test_total_internal_reflection(self):
         result = fresnel_power(1.5, 1, math.radians(70))
         self.assertTrue(result.total_internal_reflection)
