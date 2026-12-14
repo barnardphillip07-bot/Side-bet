@@ -1,0 +1,14 @@
+DINGOOS-AUDIT-MANIFEST-001-Rev0.2.json  4a8d8c1c12460638447854907e0f74a95204a7c76bf56cd962472fec2530bd4a
+build_audit_manifest_rev02.py  998c4bacdb0259050ceb90137fb32708c2405b0805b19a822a6aefbe1e753491
+DINGOOS_AUDIT_SOURCE_SNAPSHOT_Rev0.2.zip  c2deace6b561c1a578910cd2c22eb3cb25819e05a04b476a26701df0895cbdd1
+
+Snapshot: ChatGPT Library /DingoOS/
+Files: 71
+Folders: 12
+Historical baseline: DINGOOS-MFR-REC-001 Rev0.1, 2026-11-27, count-only 67
+Count delta: +4 (exact path/hash delta unavailable)
+ZIP members: 78 (71 source files + 7 audit/build inputs)
+ZIP CRC: PASS
+High-confidence secret-pattern detector hits: 0 (not general DLP certification)
+Builder self-test: PASS
+Manifest CLI exit: 2 (expected fail-closed; exact historical 67-path/hash roster unavailable)
