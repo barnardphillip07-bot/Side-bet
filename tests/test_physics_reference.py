@@ -64,8 +64,20 @@ class OpticsTests(unittest.TestCase):
         self.assertAlmostEqual(critical_angle_rad(1.5, 1), math.asin(2/3))
         self.assertIsNone(critical_angle_rad(1, 1.5))
 
-    def test_total_internal_reflection(self):
-        result = fresnel_power(1.5, 1, math.radians(70))
+    def test_critical_angle_is_grazing_transmission_not_tir(self):
+        theta_c = critical_angle_rad(1.5, 1.0)
+        self.assertIsNotNone(theta_c)
+        theta_t = snell_angle_rad(1.5, 1.0, theta_c)
+        self.assertAlmostEqual(theta_t, math.pi / 2, places=7)
+        result = fresnel_power(1.5, 1.0, theta_c)
+        self.assertFalse(result.total_internal_reflection)
+        self.assertAlmostEqual(result.transmitted_angle_rad, math.pi / 2, places=7)
+        self.assertAlmostEqual(result.reflected_s, 1.0, places=12)
+        self.assertAlmostEqual(result.reflected_p, 1.0, places=12)
+
+    def test_total_internal_reflection_is_strictly_above_critical_angle(self):
+        theta_c = critical_angle_rad(1.5, 1.0)
+        result = fresnel_power(1.5, 1.0, theta_c + 1e-7)
         self.assertTrue(result.total_internal_reflection)
         self.assertEqual(result.reflected_s, 1)
         self.assertEqual(result.reflected_p, 1)

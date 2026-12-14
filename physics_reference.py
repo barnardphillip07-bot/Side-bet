@@ -160,7 +160,14 @@ def snell_angle_rad(n_incident: float, n_transmitted: float, incidence_angle_rad
     n1, n2 = _positive_index("n_incident", n_incident), _positive_index("n_transmitted", n_transmitted)
     theta_i = _incidence_angle(incidence_angle_rad)
     sine_t = (n1/n2)*math.sin(theta_i)
-    return None if sine_t >= 1.0 else math.asin(sine_t)
+    # Equality is the grazing-transmission boundary, not total internal
+    # reflection. Clamp only round-off-sized overshoot at that boundary.
+    if sine_t > 1.0:
+        if math.isclose(sine_t, 1.0, rel_tol=0.0, abs_tol=8.0*math.ulp(1.0)):
+            sine_t = 1.0
+        else:
+            return None
+    return math.asin(sine_t)
 
 
 def fresnel_power(n_incident: float, n_transmitted: float, incidence_angle_rad: float) -> FresnelPower:
