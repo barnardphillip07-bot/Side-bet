@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DingoOS Product Design and Research Studio — local prototype">
+  <title>DingoOS Product Design Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="DingoOS Studio home"><span class="brand-mark">D</span><span><strong>DingoOS</strong><small>PRODUCT STUDIO</small></span></a>
+      <p class="nav-label">WORKSPACE</p>
+      <nav>
+        <a class="nav-link active" href="#overview" aria-current="page"><span aria-hidden="true">▦</span> Overview</a>
+        <a class="nav-link" href="#intake"><span aria-hidden="true">＋</span> Customer requests</a>
+        <a class="nav-link" href="#research"><span aria-hidden="true">⌕</span> Research & evidence</a>
+        <a class="nav-link" href="#analytics"><span aria-hidden="true">▥</span> Analytics</a>
+        <a class="nav-link" href="#delivery"><span aria-hidden="true">◇</span> Product delivery</a>
+        <a class="nav-link" href="#safety"><span aria-hidden="true">◎</span> Youth protection</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="workspace-tag"><span class="status-dot"></span><span><strong>Prototype workspace</strong><small>Local demonstration data</small></span></div>
+        <p class="sidebar-foot">DingoOS · governed product lifecycle</p>
+      </div>
+    </aside>
+
+    <main id="main" class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">PRODUCT DEVELOPMENT / WORKSPACE</p><h1>Product Design Studio</h1></div>
+        <div class="top-actions"><span class="read-only-pill">DEMO · NO LIVE CONNECTIONS</span><button class="avatar" type="button" aria-label="Demo user profile">P</button></div>
+      </header>
+
+      <section id="overview" class="welcome">
+        <div><p class="eyebrow">YOUR PRODUCT PIPELINE</p><h2>Turn a good idea into a verified product.</h2><p>Research, define, design and test customer-requested products through one evidence-aware workflow.</p></div>
+        <a class="primary-button" href="#intake">＋ New product request</a>
+      </section>
+
+      <section class="metrics" aria-label="Workspace summary">
+        <article class="metric-card"><span>Active product</span><strong>01</strong><small>Study Buddy · demonstration</small></article>
+        <article class="metric-card"><span>Workflow stages</span><strong>14</strong><small>Canonical stages · illustrative only</small></article>
+        <article class="metric-card"><span>Evidence items</span><strong>03</strong><small>Seeded reference records</small></article>
+        <article class="metric-card"><span>Live analytics</span><strong class="metric-muted">Not connected</strong><small>Customer authorisation required</small></article>
+      </section>
+
+      <section id="delivery" class="panel lifecycle-panel">
+        <div class="section-heading"><div><p class="eyebrow">CANONICAL GOVERNED WORKFLOW</p><h2>Product lifecycle</h2></div><span class="status-chip neutral">ILLUSTRATIVE · NOT EXECUTING</span></div>
+        <ol class="lifecycle" aria-label="Canonical fourteen-stage product lifecycle">
+          <li><span class="step-icon">00</span><strong>Recover</strong><small>Existing work</small></li>
+          <li><span class="step-icon">01</span><strong>Intake</strong><small>Authority & consent</small></li>
+          <li><span class="step-icon">02</span><strong>Classify</strong><small>Product & risk</small></li>
+          <li><span class="step-icon">03</span><strong>Research</strong><small>Evidence & claims</small></li>
+          <li><span class="step-icon">04</span><strong>Analytics</strong><small>Optional / consented</small></li>
+          <li><span class="step-icon">05</span><strong>Requirements</strong><small>Needs & measures</small></li>
+          <li><span class="step-icon">06</span><strong>Alternatives</strong><small>Options & trade-offs</small></li>
+          <li><span class="step-icon">07</span><strong>Governance</strong><small>Safety & privacy</small></li>
+          <li><span class="step-icon">08</span><strong>Prototype</strong><small>Approved scope</small></li>
+          <li><span class="step-icon">09</span><strong>Reproduce</strong><small>Controlled test</small></li>
+          <li><span class="step-icon">10</span><strong>Verify</strong><small>Independent replay</small></li>
+          <li><span class="step-icon">11</span><strong>Accept</strong><small>Customer approval</small></li>
+          <li><span class="step-icon">12</span><strong>Release</strong><small>Pilot & monitoring</small></li>
+          <li><span class="step-icon">13</span><strong>Improve</strong><small>Change control</small></li>
+        </ol>
+        <p class="workflow-note"><b>Static workflow illustration:</b> this prototype does not advance stages or record approvals. Each future transition must be backed by versioned evidence and a scoped authorisation. <b>DingoOS roles:</b> α Generation · β Assessment · γ Governance · Σ Synthesis. <b>C2PO</b> owns authority/orchestration boundaries; <b>C3PO</b> coordinates knowledge synthesis; <b>C4PO</b> is an optional specialist reasoning role only when verified; <b>C5PO</b> is independent verification and cannot approve release.
+      </section>
+
+      <div class="content-grid">
+        <section id="intake" class="panel intake-panel">
+          <div class="section-heading"><div><p class="eyebrow">START WITH THE CUSTOMER</p><h2>Product request</h2></div><span class="demo-label">SYNTHETIC EXAMPLE</span></div>
+          <form id="request-form">
+            <label for="product-name">Product or project name</label>
+            <input id="product-name" name="productName" value="Study Buddy English / LOTE" required maxlength="100">
+            <label for="problem">What problem should this product solve?</label>
+            <textarea id="problem" name="problem" rows="3" required maxlength="1200">Help language learners build durable recall, construct accurate sentences and understand register in real contexts.</textarea>
+            <div class="form-row">
+              <div><label for="audience">Primary audience</label><input id="audience" name="audience" value="English and LOTE learners" maxlength="120"></div>
+              <div><label for="product-type">Product type</label><select id="product-type" name="productType"><option>Education / software</option><option>Software / AI</option><option>Physical product</option><option>Electronics</option><option>Service</option><option>Other</option></select></div>
+            </div>
+            <label for="constraints">Important constraints</label>
+            <textarea id="constraints" name="constraints" rows="2" maxlength="800">Local-first retrieval scheduling; preserve learner attempts; language variety aware; Auslan treated as a signed language; privacy and safeguarding by design.</textarea>
+            <div class="form-actions"><p>Demo only. This form does not transmit or save customer data.</p><button class="primary-button" type="submit">Update product brief</button></div>
+            <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="panel brief-panel">
+          <div class="section-heading"><div><p class="eyebrow">LIVE LOCAL PREVIEW</p><h2>Product brief</h2></div><span class="status-chip neutral">DRAFT</span></div>
+          <div class="brief-content" aria-live="polite">
+            <h3 id="brief-title">Study Buddy English / LOTE</h3>
+            <p id="brief-problem">Help language learners build durable recall, construct accurate sentences and understand register in real contexts.</p>
+            <dl><div><dt>Audience</dt><dd id="brief-audience">English and LOTE learners</dd></div><div><dt>Type</dt><dd id="brief-type">Education / software</dd></div><div><dt>Constraints</dt><dd id="brief-constraints">Local-first retrieval scheduling; preserve learner attempts; language variety aware; Auslan treated as a signed language; privacy and safeguarding by design.</dd></div></dl>
+          </div>
+          <div class="brief-footer"><span class="status-dot"></span>Unsaved local preview · no backend</div>
+        </section>
+      </div>
+
+      <div class="content-grid lower-grid">
+        <section id="research" class="panel research-panel">
+          <div class="section-heading"><div><p class="eyebrow">SOURCE-FIRST DISCOVERY</p><h2>Research evidence capture</h2></div><span class="status-chip neutral" id="evidence-count">0 SESSION RECORDS</span></div>
+          <p class="research-intro">Capture a source and the claims you intend to use. Each record follows the existing PR #24 DingoOS Research Resource schema. New records start <strong>UNREVIEWED</strong>.</p>
+          <form id="evidence-form" class="evidence-form">
+            <div class="form-row"><div><label for="ev-title">Source title *</label><input id="ev-title" required minlength="3" maxlength="240"></div><div><label for="ev-organisation">Organisation / publisher *</label><input id="ev-organisation" required minlength="2" maxlength="160"></div></div>
+            <div class="form-row"><div><label for="ev-type">Resource type *</label><select id="ev-type"><option>PAPER</option><option>DOCUMENTATION</option><option>OPEN_SOURCE</option><option>DATASET</option><option>STANDARD</option><option>CASE_STUDY</option><option>COURSE</option><option>PRODUCT_TECHNICAL_REFERENCE</option></select></div><div><label for="ev-class">Source class *</label><select id="ev-class"><option>UNVERIFIED</option><option>PRIMARY_OFFICIAL</option><option>PEER_REVIEWED</option><option>SECONDARY</option><option>COMMUNITY</option></select></div></div>
+            <label for="ev-url">Source URL *</label><input id="ev-url" type="url" inputmode="url" placeholder="https://…" required>
+            <div class="form-row"><div><label for="ev-publication">Publication date</label><input id="ev-publication" type="date"></div><div><label for="ev-revision">Revision / hash</label><input id="ev-revision" maxlength="180" placeholder="Version, DOI, commit or hash"></div></div>
+            <label for="ev-rights">Licence or rights</label><input id="ev-rights" maxlength="240" placeholder="e.g. CC BY 4.0, terms of use, unknown">
+            <label for="ev-claim">Claim summary</label><textarea id="ev-claim" rows="2" maxlength="1200"></textarea>
+            <label for="ev-method">Method summary</label><textarea id="ev-method" rows="2" maxlength="1200"></textarea>
+            <label for="ev-limitations">Limitations (one per line)</label><textarea id="ev-limitations" rows="2" maxlength="1200"></textarea>
+            <div class="form-row"><div><label for="ev-data-code">Data / code availability</label><select id="ev-data-code"><option>UNKNOWN</option><option>BOTH</option><option>DATA_ONLY</option><option>CODE_ONLY</option><option>NEITHER</option></select></div><div><label>Reproduction status</label><p class="muted-note">NOT_ATTEMPTED — source capture does not execute or verify a reproduction. Record attempts separately.</p></div></div>
+            <label for="ev-mapping">DingoOS mapping * (one or more; separate with commas)</label><input id="ev-mapping" required placeholder="e.g. DPR-001, Study Buddy, AC-KERNEL-003">
+            <label for="ev-related">Related work IDs (comma separated)</label><input id="ev-related" placeholder="e.g. DPR-001, SW-ZPE-01">
+            <label for="ev-notes">Notes (one per line)</label><textarea id="ev-notes" rows="2" maxlength="1200"></textarea>
+            <div class="form-actions"><p>* Required by the source resource contract.</p><button class="primary-button" type="submit">Capture evidence record</button></div>
+            <p id="evidence-status" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="evidence-records"><div class="records-heading"><h3>Captured this session</h3><button id="export-evidence" class="secondary-button" type="button" disabled>Show JSON export</button></div><div id="evidence-list" aria-live="polite"><p class="empty-evidence">No evidence captured yet.</p></div><label for="evidence-json">Schema-shaped JSON export</label><textarea id="evidence-json" rows="8" readonly placeholder="Capture a record to prepare a JSON export."></textarea><small class="muted-note">Export is generated locally. Copy the JSON manually if you want to retain it. Nothing is uploaded or saved.</small></div>
+          <section class="review-workflow" aria-labelledby="review-heading">
+            <div class="section-heading"><div><p class="eyebrow">SEPARATE ASSESSMENT RECORD</p><h3 id="review-heading">Source review</h3></div><span class="status-chip neutral">LOCAL REVIEW EVENT</span></div>
+            <p class="review-explainer">Review an already captured source without editing its PR #24 resource record. This prototype records a self-attested review event only; it does not authenticate reviewers or certify findings.</p>
+            <form id="review-form" class="review-form">
+              <label for="review-resource">Captured source *</label>
+              <select id="review-resource" required disabled><option value="">Capture a source first</option></select>
+              <div class="form-row"><div><label for="reviewer-id">Reviewer identifier *</label><input id="reviewer-id" required maxlength="120" placeholder="Your name or reviewer ID"></div><div><label for="reviewer-role">Reviewer role *</label><select id="reviewer-role"><option value="SELF_ATTESTED_RESEARCHER">Self-attested researcher</option><option value="DOMAIN_REVIEWER">Domain reviewer (self-attested)</option><option value="CUSTOMER_REVIEWER">Customer reviewer (self-attested)</option></select></div></div>
+              <label for="review-outcome">Assessment outcome *</label>
+              <select id="review-outcome"><option value="SUPPORTS_CLAIM">Evidence appears to support the stated claim</option><option value="MIXED_OR_INSUFFICIENT">Mixed or insufficient evidence</option><option value="DOES_NOT_SUPPORT">Evidence does not support the stated claim</option><option value="SOURCE_UNAVAILABLE">Source could not be accessed</option></select>
+              <div class="claim-evidence-builder">
+                <h4>Claim-to-evidence assessment *</h4>
+                <p>Break the review into individual claims. Enter the exact source location and the passage, table, figure or data identifier you manually inspected. This prototype does not retrieve or verify source content.</p>
+                <label for="claim-text">Claim being assessed *</label>
+                <textarea id="claim-text" rows="2" maxlength="1200" placeholder="State one precise, testable claim." ></textarea>
+                <div class="form-row"><div><label for="claim-location">Source locator *</label><input id="claim-location" maxlength="240" placeholder="e.g. p. 8, §2.1, Table 3, dataset row ID"></div><div><label for="claim-evidence-kind">Evidence type *</label><select id="claim-evidence-kind"><option value="TEXT_PASSAGE">Text passage</option><option value="TABLE">Table</option><option value="FIGURE">Figure / chart</option><option value="DATASET">Dataset / data record</option><option value="CODE">Code / implementation</option><option value="METHOD">Methods / protocol</option><option value="OTHER">Other</option></select></div></div>
+                <label for="claim-excerpt">Evidence excerpt or data description *</label>
+                <textarea id="claim-excerpt" rows="3" maxlength="1200" placeholder="Enter a short excerpt or describe the exact data/result inspected. Do not paste extensive copyrighted material."></textarea>
+                <label for="claim-relation">Relationship to claim *</label>
+                <select id="claim-relation"><option value="SUPPORTS">Supports</option><option value="PARTIALLY_SUPPORTS">Partially supports</option><option value="CONTRADICTS">Contradicts</option><option value="CONTEXT_ONLY">Context only</option><option value="NOT_ASSESSED">Not assessed / unclear</option></select>
+                <button class="secondary-button" id="add-claim-evidence" type="button">＋ Add claim/evidence item</button>
+                <p id="claim-evidence-status" class="form-status" role="status" aria-live="polite"></p>
+                <div id="claim-evidence-list" class="claim-evidence-list" aria-live="polite"><p class="empty-evidence">No claim/evidence items added yet.</p></div>
+              </div>
+              <label for="review-rationale">Review rationale *</label>
+              <textarea id="review-rationale" rows="3" required maxlength="1800" placeholder="Explain your review method, cross-checks, and why the recorded claim/evidence relationships support this overall assessment."></textarea>
+              <label for="review-issues">Open issues / limitations (one per line)</label>
+              <textarea id="review-issues" rows="2" maxlength="1200"></textarea>
+              <div class="form-actions"><p>Review events are separate from PR #24 resources.</p><button class="primary-button" type="submit" disabled id="save-review">Record review event</button></div>
+              <p id="review-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="review-events">
+              <div class="records-heading"><h4>Review event history</h4><button id="export-reviews" class="secondary-button" type="button" disabled>Show review JSON</button></div>
+              <div id="review-list" aria-live="polite"><p class="empty-evidence">No review events recorded.</p></div>
+              <label for="review-json">Proposed review-event JSON (not part of PR #24 schema)</label>
+              <textarea id="review-json" rows="8" readonly placeholder="Review events will appear here."></textarea>
+            </div>
+            <section class="qualification-workflow" aria-labelledby="qualification-heading">
+            <div class="section-heading"><div><p class="eyebrow">REPRODUCIBILITY GATE</p><h3 id="qualification-heading">Reproduction run record</h3></div><span class="status-chip neutral">LOCAL EXPERIMENT RECORD</span></div>
+            <p class="review-explainer">Record a specific attempt to reproduce a claim. Hashes, commands and results are manually entered; this prototype does not execute code, upload artifacts or verify hashes.</p>
+            <form id="reproduction-form" class="review-form">
+              <label for="reproduction-resource">Research resource *</label><select id="reproduction-resource" required disabled><option value="">Capture a source first</option></select>
+              <label for="reproduction-review">Related source review event *</label><select id="reproduction-review" required disabled><option value="">Record a source review first</option></select>
+              <div class="form-row"><div><label for="experimenter-id">Experimenter identifier *</label><input id="experimenter-id" required maxlength="120" placeholder="Self-attested person / team"></div><div><label for="protocol-version">Protocol / procedure version *</label><input id="protocol-version" required maxlength="160" placeholder="Protocol ID, revision or commit"></div></div>
+              <label for="run-environment">Execution environment *</label><textarea id="run-environment" rows="2" required maxlength="1200" placeholder="OS, runtime, hardware, dependency versions and configuration"></textarea>
+              <label for="run-command">Command / procedure actually executed *</label><textarea id="run-command" rows="2" required maxlength="1800" placeholder="Exact command, steps or laboratory procedure"></textarea>
+              <div class="form-row"><div><label for="input-hashes">Input / dataset hashes *</label><textarea id="input-hashes" rows="2" required maxlength="1200" placeholder="Algorithm and digest, one per line"></textarea></div><div><label for="output-hashes">Output / result hashes *</label><textarea id="output-hashes" rows="2" required maxlength="1200" placeholder="Algorithm and digest, one per line"></textarea></div></div>
+              <label for="expected-result">Expected result and acceptance criterion *</label><textarea id="expected-result" rows="2" required maxlength="1200"></textarea>
+              <label for="observed-result">Observed result and comparison *</label><textarea id="observed-result" rows="2" required maxlength="1200"></textarea>
+              <div class="form-row"><div><label for="run-status">Submitter-reported outcome (unverified) *</label><select id="run-status"><option value="NO_RESULT_REPORTED">No result reported</option><option value="SELF_REPORTED_SUCCESS">Submitter reports success</option><option value="SELF_REPORTED_PARTIAL">Submitter reports partial result</option><option value="SELF_REPORTED_FAILURE">Submitter reports failure</option><option value="SELF_REPORTED_INCONCLUSIVE">Submitter reports inconclusive result</option></select></div><div><label for="run-artifacts">Raw artifact references *</label><input id="run-artifacts" required maxlength="1200" placeholder="Repository paths, immutable URLs or lab record IDs"></div></div>
+              <label for="run-limitations">Uncertainty, deviations and limitations *</label><textarea id="run-limitations" rows="2" required maxlength="1600"></textarea>
+              <div class="form-actions"><p>Manual evidence record only; no execution or artifact verification.</p><button class="primary-button" id="save-reproduction" type="submit" disabled>Record reproduction attempt</button></div>
+              <p id="reproduction-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="review-events"><div class="records-heading"><h4>Reproduction attempt history</h4><button id="export-reproductions" class="secondary-button" type="button" disabled>Show run JSON</button></div><div id="reproduction-list" aria-live="polite"><p class="empty-evidence">No reproduction attempts recorded.</p></div><label for="reproduction-json">Separate reproduction-event JSON</label><textarea id="reproduction-json" rows="8" readonly></textarea></div>
+            <div class="section-heading verification-heading"><div><p class="eyebrow">SEPARATE REVIEWER GATE</p><h3>Independent verification record</h3></div><span class="status-chip neutral">C5PO NOT CONNECTED</span></div>
+            <p class="review-explainer">A proposed verification event must reference a source review and reproduction attempt. The verifier identifier must differ from both the source reviewer and experimenter. Identity is self-attested only; this is not authenticated independence or C5PO execution.</p>
+            <form id="verification-form" class="review-form">
+              <label for="verification-review">Source review event *</label><select id="verification-review" required disabled><option value="">Record a source review first</option></select>
+              <label for="verification-run">Reproduction attempt *</label><select id="verification-run" required disabled><option value="">Record a reproduction attempt first</option></select>
+              <div class="form-row"><div><label for="verifier-id">Independent verifier identifier *</label><input id="verifier-id" required maxlength="120" placeholder="Must differ from reviewer and experimenter"></div><div><label for="verifier-role">Verifier role *</label><select id="verifier-role"><option value="DOMAIN_VERIFIER">Domain verifier (self-attested)</option><option value="METHODS_VERIFIER">Methods verifier (self-attested)</option><option value="CUSTOMER_APPOINTED_VERIFIER">Customer-appointed verifier (self-attested)</option></select></div></div>
+              <label for="verification-method">Independent challenge / verification method *</label><textarea id="verification-method" rows="2" required maxlength="1600"></textarea>
+              <label for="verification-outcome">Verifier assessment *</label><select id="verification-outcome"><option value="CONSISTENT_WITH_RECORDED_RESULT">Consistent with the recorded result</option><option value="PARTIALLY_CONSISTENT">Partially consistent</option><option value="NOT_REPRODUCED">Not reproduced</option><option value="INCONCLUSIVE">Inconclusive</option><option value="CONFLICT_OF_INTEREST">Conflict of interest / independence not established</option></select>
+              <label for="verification-rationale">Rationale and evidence examined *</label><textarea id="verification-rationale" rows="3" required maxlength="1800"></textarea>
+              <label for="verification-issues">Unresolved issues (one per line)</label><textarea id="verification-issues" rows="2" maxlength="1200"></textarea>
+              <div class="form-actions"><p>Self-attested local event; cannot certify or release.</p><button class="primary-button" id="save-verification" type="submit" disabled>Record verifier assessment</button></div>
+              <p id="verification-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="review-events"><div class="records-heading"><h4>Independent assessment history</h4><button id="export-verifications" class="secondary-button" type="button" disabled>Show verification JSON</button></div><div id="verification-list" aria-live="polite"><p class="empty-evidence">No independent assessment events recorded.</p></div><label for="verification-json">Separate verification-event JSON</label><textarea id="verification-json" rows="8" readonly></textarea></div>
+            <div class="independent-gate" role="note"><strong>C5PO execution and scientific certification: NOT PERFORMED</strong><p>These session-only forms document proposed reproducibility and verifier assessments. They do not execute experiments, validate artifacts or hashes, authenticate independence, invoke C5PO, establish scientific truth, change PR #24 review_status, or approve release.</p></div>
+          </section>
+          <div class="independent-gate" role="note"><strong>Release authority: NOT GRANTED</strong><p>Customer approval and governed release controls remain separate and are not implemented in this prototype.</p></div>
+          </section>
+          <p class="schema-note">Contract source: Side-bet PR #24 · <code>research-resource.schema.json</code>. Review states are not interchangeable: capture sets UNREVIEWED; this prototype does not claim technical or independent review.</p>
+        </section>
+
+        <section id="analytics" class="panel analytics-panel">
+          <div class="section-heading"><div><p class="eyebrow">OPTIONAL CUSTOMER DATA</p><h2>Analytics connection</h2></div><span class="status-chip neutral">DISCONNECTED</span></div>
+          <div class="connection-icon" aria-hidden="true">GA</div>
+          <h3>Google Analytics 4</h3>
+          <p>Use customer-authorised, read-only analytics to understand product journeys and identify improvement opportunities.</p>
+          <ul><li>Customer selects the GA4 property.</li><li>Explicit permission and reporting window.</li><li>Metric definitions and source timestamps retained.</li><li>Revocation stops future access.</li></ul>
+          <button class="secondary-button" type="button" disabled aria-disabled="true">Connection not configured</button>
+          <small class="muted-note">No Google account, property, credential or analytics data is connected in this prototype.</small>
+        </section>
+      </div>
+
+      <section id="safety" class="panel safety-panel">
+        <div class="section-heading"><div><p class="eyebrow">CROSS-CUTTING CONTROL PLANE</p><h2>Youth Protection Layer</h2></div><span class="status-chip neutral">DESIGN REVIEW REQUIRED</span></div>
+        <p class="safety-intro">The YPL applies across intake, research, design, build, testing and release. It combines safe defaults, contextual detection, proportionate intervention, support, human safeguarding, appeal and continuous review. This local prototype does not moderate content or provide safeguarding operations.</p>
+        <div class="safety-controls">
+          <article><strong>Prevent</strong><p>Age-appropriate defaults, privacy minimisation, safer interaction design and abuse-resistant onboarding.</p></article>
+          <article><strong>Detect</strong><p>Context-aware checks for harassment, hate, threats, exploitation indicators and other defined harms.</p></article>
+          <article><strong>Intervene</strong><p>Proportionate restrictions for clear harms; human review for ambiguous, contextual or high-impact cases.</p></article>
+          <article><strong>Support</strong><p>Accessible explanations, reporting, user controls, trusted-adult or educator support where appropriate.</p></article>
+          <article><strong>Escalate & appeal</strong><p>Accountable human safeguarding response, documented incident paths and meaningful appeals.</p></article>
+        </div>
+        <p class="safety-note"><strong>Australian release gate:</strong> classify the actual service and user-to-user features; complete a documented risk assessment under the amended Online Safety Act; check the registered Children’s Online Privacy Code and applicable state/territory duties; obtain privacy, safeguarding and legal review. Education-related exclusions from the social media minimum-age scheme must not be treated as a general privacy or safety exemption.</p>
+      </section>
+
+      <footer class="page-footer"><span>DingoOS Product Design & Research Studio · UI shell POC</span><span>Local-only demo · no persistence · no deployment</span></footer>
+    </main>
+  </div>
+</body>
+</html>
