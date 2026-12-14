@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Study Buddy Bayesian Mastery DAG",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "curriculum_id",
+    "version",
+    "skills"
+  ],
+  "properties": {
+    "curriculum_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skill"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "skill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill_id",
+        "description",
+        "prerequisites",
+        "bkt",
+        "unlock_policy"
+      ],
+      "properties": {
+        "skill_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "bkt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p_initial",
+            "p_learn",
+            "p_guess",
+            "p_slip"
+          ],
+          "properties": {
+            "p_initial": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "p_learn": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "p_guess": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "p_slip": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1
+            }
+          }
+        },
+        "unlock_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mastery_threshold",
+            "minimum_transfer_attempts"
+          ],
+          "properties": {
+            "mastery_threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minimum_transfer_attempts": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "retention_half_life_days": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

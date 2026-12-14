@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DingoOS Credit Ledger Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "contribution_id",
+    "amount",
+    "currency",
+    "timestamp",
+    "previous_hash",
+    "event_hash",
+    "adjudication_ref"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "CREDIT_PENDING",
+        "CREDIT_RELEASED",
+        "CREDIT_ESCROWED",
+        "CREDIT_TRANSFERRED",
+        "CREDIT_REVERSED",
+        "CREDIT_EXPIRED",
+        "ADJUSTMENT_REVIEWED"
+      ]
+    },
+    "contribution_id": {
+      "type": "string"
+    },
+    "recipient_id": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "currency": {
+      "const": "DINGOOS_INTERNAL_CREDIT"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "previous_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "event_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "adjudication_ref": {
+      "type": "string"
+    },
+    "escrow_until": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
