@@ -75,3 +75,10 @@ Configure these six GitHub Actions repository secrets before the authenticated w
 - `STUDY_BUDDY_EDUCATOR_PASSWORD`
 
 Use the existing Auth users whose IDs are recorded in the test file; do not create replacement accounts. The existing `study-buddy-app.yml` workflow sets `STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE=1` and is the only workflow that runs the live authenticated test. The broader CommonGround education preview intentionally skips that test to prevent parallel writes. The workflow reports BLOCKED and makes no authentication attempt if any secret is missing. Never put credentials in source, issue comments, logs or chat. This suite does not replace the separate independent accessibility, privacy, safeguarding or pedagogical reviews.
+
+
+## Integrated learner pathways (ages 12–15)
+
+The Study Buddy learner workspace includes four existing academic lesson modules (linear equations, Newton's second law, density and a clearly labelled provisional cantilever-resonance model) and three personal-development pathway presentations (boys', girls', and shared/inclusive) across the 12–13 and 14–15 cohorts. Seven capability areas are authored for both cohorts and all three pathway presentations.
+
+Personal-development activities now include a learner response surface for demonstration, reflection and transfer. Demonstration and transfer require a substantive response before the learner can continue. Responses are held in page memory only, are not automatically graded, and are not sent to CommonGround, analytics or advertising. This is a usable interaction loop, not a mastery assessment or approved youth deployment. Academic local recovery and the existing explicitly approved CommonGround progress boundary remain separate.

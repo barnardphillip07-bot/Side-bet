@@ -4,10 +4,12 @@ on:
     branches:
       - study-buddy/working-poc-app-001
       - study-buddy/production-resume-poc-001
+      - study-buddy/usable-learner-app-001
   workflow_dispatch:
   pull_request:
     paths:
       - "apps/study-buddy/**"
+      - "supabase/functions/commonground-app/index.ts"
       - "requirements-test.txt"
       - ".github/workflows/study-buddy-app.yml"
 concurrency:
@@ -94,6 +96,8 @@ jobs:
             apps/study-buddy/solver.test.js \
             apps/study-buddy/local-resume.js \
             apps/study-buddy/local-resume.test.js \
+            apps/study-buddy/development-pathways.js \
+            supabase/functions/commonground-app/index.ts \
             apps/study-buddy/test_browser.py \
             apps/study-buddy/test_authenticated_browser.py \
             apps/study-buddy/mvp.html \

@@ -4,7 +4,7 @@ import { saveApprovedProgress } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
 import { solveLinearEquation } from "./solver.js";
 import { clearLocalCheckpoint, loadLocalCheckpoint, localResumeEnabled, saveLocalCheckpoint, setLocalResumeEnabled } from "./local-resume.js";
-import { createDevelopmentActivity } from "./development-pathways.js";
+import { createDevelopmentActivity, developmentResponseRequirement, isDevelopmentResponseReady } from "./development-pathways.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -141,6 +141,8 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 const $ = id => document.getElementById(id);
 let developmentActivity = null;
 let developmentStep = 0;
+// Personal-development responses are deliberately held in memory only for this page session.
+let developmentResponses = Object.create(null);
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
   firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false,
@@ -310,14 +312,37 @@ function updateLearnerScaffold() {
   $("learner-scaffold-text").textContent = guidance[selectedLearnerContext()];
 }
 
+function updateDevelopmentResponseStatus() {
+  const requirement = developmentResponseRequirement(developmentStep);
+  const response = developmentResponses[developmentStep] || "";
+  const ready = isDevelopmentResponseReady(developmentStep, response);
+  $("development-response-status").textContent = requirement
+    ? (ready
+      ? "Response captured in this page session. It is not graded, uploaded or saved."
+      : "Add at least " + requirement.minLength + " characters to make your thinking visible before continuing.")
+    : "Reflection is optional. Your text remains in this page session only.";
+  $("development-next-button").disabled = !ready;
+}
+
 function renderDevelopmentStep() {
   if (!developmentActivity) return;
   const stage = developmentActivity.stages[developmentStep];
   $("development-stage-count").textContent = "Step " + (developmentStep + 1) + " of " + developmentActivity.stages.length + " · " + stage.label;
   $("development-stage-title").textContent = stage.label;
   $("development-stage-content").textContent = stage.content;
+  const responseStage = developmentStep >= 3;
+  $("development-response-panel").hidden = !responseStage;
+  $("development-response-label").textContent = developmentStep === 3
+    ? "Demonstrate your thinking"
+    : developmentStep === 4 ? "Reflection (optional)" : "Transfer: apply the capability in a new situation";
+  $("development-response").value = developmentResponses[developmentStep] || "";
+  $("development-response").placeholder = developmentStep === 3
+    ? "Describe what you would do, why, and the evidence or considerations behind your choice…"
+    : developmentStep === 4 ? "What worked? What would you change next time?"
+    : "Explain how you would use this capability in a different situation…";
   $("development-previous-button").disabled = developmentStep === 0;
-  $("development-next-button").textContent = developmentStep === developmentActivity.stages.length - 1 ? "Close activity" : "Next step";
+  $("development-next-button").textContent = developmentStep === developmentActivity.stages.length - 1 ? "Finish activity" : "Next step";
+  updateDevelopmentResponseStatus();
 }
 
 function startDevelopmentActivity() {
@@ -328,6 +353,7 @@ function startDevelopmentActivity() {
       focus: $("development-focus").value
     });
     developmentStep = 0;
+    developmentResponses = Object.create(null);
     $("development-activity-title").textContent = developmentActivity.title;
     $("development-pathway-framing").textContent = developmentActivity.pathwayLabel + " · " + developmentActivity.ageBand + " learning cohort. " + developmentActivity.pathwayFraming;
     $("development-assessment-boundary").textContent = developmentActivity.assessmentBoundary;
@@ -346,10 +372,13 @@ function moveDevelopmentStep(direction) {
   const nextStep = developmentStep + direction;
   if (nextStep < 0) return;
   if (nextStep >= developmentActivity.stages.length) {
+    const demonstrated = !!(developmentResponses[3] || "").trim();
+    const transferred = !!(developmentResponses[5] || "").trim();
     developmentActivity = null;
     developmentStep = 0;
+    developmentResponses = Object.create(null);
     $("development-activity").hidden = true;
-    $("development-pathway-status").textContent = "Activity preview closed. No learner response or progress was recorded or saved.";
+    $("development-pathway-status").textContent = "Activity finished. Demonstration response: " + (demonstrated ? "submitted in this page session" : "not submitted") + "; transfer attempt: " + (transferred ? "submitted in this page session" : "not submitted") + ". No response was graded, uploaded or saved.";
     $("start-development-activity").focus();
     return;
   }
@@ -789,6 +818,10 @@ function init() {
   $("start-development-activity").addEventListener("click", startDevelopmentActivity);
   $("development-previous-button").addEventListener("click", () => moveDevelopmentStep(-1));
   $("development-next-button").addEventListener("click", () => moveDevelopmentStep(1));
+  $("development-response").addEventListener("input", () => {
+    developmentResponses[developmentStep] = $("development-response").value;
+    updateDevelopmentResponseStatus();
+  });
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);

@@ -166,6 +166,17 @@ const ACTIVITIES = {
   }
 };
 
+export function developmentResponseRequirement(stageIndex) {
+  if (stageIndex === 3) return Object.freeze({ minLength: 30, purpose: "demonstration" });
+  if (stageIndex === 5) return Object.freeze({ minLength: 30, purpose: "transfer" });
+  return null;
+}
+
+export function isDevelopmentResponseReady(stageIndex, response) {
+  const requirement = developmentResponseRequirement(stageIndex);
+  return !requirement || String(response ?? "").trim().length >= requirement.minLength;
+}
+
 export function createDevelopmentActivity({ pathway, ageBand, focus } = {}) {
   const selectedPathway = DEVELOPMENT_PATHWAYS[pathway];
   if (!selectedPathway) throw new Error("Choose a supported development pathway.");

@@ -140,6 +140,12 @@
         <p id="development-stage-count" class="epistemic-title" role="status" aria-live="polite">Step 1 of 6 · Goal</p>
         <h4 id="development-stage-title" tabindex="-1"></h4>
         <p id="development-stage-content" class="development-stage-content"></p>
+        <div id="development-response-panel" class="response-panel" hidden>
+          <label id="development-response-label" for="development-response">Your response</label>
+          <textarea id="development-response" maxlength="2000" rows="5" aria-describedby="development-response-status" placeholder="Explain your thinking in your own words…"></textarea>
+          <p id="development-response-status" class="note" role="status" aria-live="polite"></p>
+          <p class="small muted">Your response is used only to support this activity in the current page session. It is not sent to an AI grader, CommonGround, analytics or advertising.</p>
+        </div>
         <div class="actions">
           <button id="development-previous-button" type="button" class="secondary" disabled>Previous step</button>
           <button id="development-next-button" type="button">Next step</button>
