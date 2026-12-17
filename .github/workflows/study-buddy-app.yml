@@ -10,6 +10,8 @@ on:
     paths:
       - "apps/study-buddy/**"
       - "supabase/functions/commonground-app/index.ts"
+      - "supabase/functions/study-buddy-poc/**"
+      - "scripts/generate_commonground_bundle.py"
       - "requirements-test.txt"
       - ".github/workflows/study-buddy-app.yml"
 concurrency:
@@ -36,6 +38,8 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - name: Run deterministic lesson tests
         run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
+      - name: Verify generated Edge bundles match canonical sources
+        run: python scripts/generate_commonground_bundle.py --check
       - name: Run browser end-to-end acceptance tests
         env:
           STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
@@ -98,6 +102,9 @@ jobs:
             apps/study-buddy/local-resume.test.js \
             apps/study-buddy/development-pathways.js \
             supabase/functions/commonground-app/index.ts \
+            supabase/functions/study-buddy-poc/index.ts \
+            supabase/functions/study-buddy-poc/route-resolver.js \
+            scripts/generate_commonground_bundle.py \
             apps/study-buddy/test_browser.py \
             apps/study-buddy/test_authenticated_browser.py \
             apps/study-buddy/mvp.html \
