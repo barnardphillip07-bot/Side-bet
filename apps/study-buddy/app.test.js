@@ -208,10 +208,10 @@ test("PR81/PR89 authenticated acceptance remains explicitly opt-in on the preser
   const workflow = readFileSync(new URL("../../.github/workflows/study-buddy-app.yml", import.meta.url), "utf8");
   const authenticatedTest = readFileSync(new URL("./test_authenticated_browser.py", import.meta.url), "utf8");
 
-  assert.match(workflow, /workflow_dispatch:[\\s\\S]*authenticated_acceptance:[\\s\\S]*default: false[\\s\\S]*type: boolean/);
+  assert.match(workflow, /workflow_dispatch:[\s\S]*authenticated_acceptance:[\s\S]*default: false[\s\S]*type: boolean/);
   assert.ok(workflow.includes("inputs.authenticated_acceptance == true && '1' || '0'"));
-  assert.doesNotMatch(workflow, /STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE:\\s*["']1["']/);
-  assert.ok(workflow.includes("group: study-buddy-authenticated-${{ github.ref }}"));
+  assert.doesNotMatch(workflow, /STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE:\s*[\"']1[\"']/);
+  assert.ok(workflow.includes("group: study-buddy-authenticated-" + "${{" + " github.ref }}"));
   assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch'"));
 
   assert.ok(authenticatedTest.includes('os.environ.get("STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE") == "1"'));
@@ -222,5 +222,5 @@ test("PR81/PR89 authenticated acceptance remains explicitly opt-in on the preser
     "STUDY_BUDDY_LEARNER_B_PASSWORD",
     "STUDY_BUDDY_EDUCATOR_EMAIL",
     "STUDY_BUDDY_EDUCATOR_PASSWORD",
-  ]) assert.ok(authenticatedTest.includes(name), `Missing authenticated fixture guard: ${name}`);
+  ]) assert.ok(authenticatedTest.includes(name), "Missing authenticated fixture guard: " + name);
 });
