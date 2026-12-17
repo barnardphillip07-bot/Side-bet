@@ -137,8 +137,13 @@ class ModelComparisonTests(unittest.TestCase):
 
     def test_default_scientific_catalogue_is_quarantined(self):
         registry = default_model_registry()
-        self.assertEqual(len(registry), 12)
+        self.assertEqual(len(registry), 13)
         self.assertTrue(all(not model.executable for model in registry))
+        ac_kernel = next(m for m in registry if m.model_id == "DINGOOS-AC-KERNEL-003")
+        self.assertEqual(ac_kernel.provenance_class, ProvenanceClass.DERIVED)
+        self.assertEqual(ac_kernel.source_authentication, SourceAuthentication.UNVERIFIED)
+        self.assertEqual(ac_kernel.adapter_status, AdapterStatus.NOT_IMPLEMENTED)
+        self.assertFalse(ac_kernel.executable)
         bif = next(model for model in registry if model.model_id == "BIF-ORIGINAL")
         self.assertEqual(bif.provenance_class, ProvenanceClass.ORIGINAL)
         self.assertEqual(bif.source_authentication, SourceAuthentication.UNRETRIEVED)
@@ -236,7 +241,6 @@ class ModelComparisonTests(unittest.TestCase):
             "E-REP-1", cluster="SITE-A", kind=EvidenceKind.REPRODUCED,
             independently_replicated=True,
         ))
-        first = self.engine.compare("P-A", "P-B", "E-REP-1") if False else None
         second_evidence = EvidenceRecord(**{
             **evidence("E-REP-2", cluster="SITE-B", kind=EvidenceKind.REPRODUCED,
                        independently_replicated=True).__dict__,
