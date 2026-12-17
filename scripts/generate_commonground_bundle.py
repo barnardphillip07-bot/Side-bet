@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Deterministically build the complete CommonGround Edge application bundle."""
+"""Deterministically build the CommonGround and Study Buddy POC Edge bundles."""
 from __future__ import annotations
 import argparse, json, re, sys
 from pathlib import Path
 
-ASSETS_RE = re.compile(r"(?m)^const ASSETS = (\{.*\});$")
+ASSETS_RE = re.compile(r"(?m)^const ASSETS = (\\{.*\\});$")
 ROUTES = {
     "/": ("apps/commonground/index.html", "text/html; charset=utf-8"),
     "/index.html": ("apps/commonground/index.html", "text/html; charset=utf-8"),
@@ -47,23 +47,41 @@ def render_bundle(index_source: str, root: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail when the committed bundle is stale")
+    parser.add_argument("--check", action="store_true", help="fail when either committed bundle is stale")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    index_path = root / "supabase/functions/commonground-app/index.ts"
-    original = index_path.read_text(encoding="utf-8")
+    common_path = root / "supabase/functions/commonground-app/index.ts"
+    poc_path = root / "supabase/functions/study-buddy-poc/index.ts"
+    common_resolver = root / "supabase/functions/commonground-app/route-resolver.js"
+    poc_resolver = root / "supabase/functions/study-buddy-poc/route-resolver.js"
+    original = common_path.read_text(encoding="utf-8")
     generated = render_bundle(original, root)
+    common_resolver_text = common_resolver.read_text(encoding="utf-8")
+    poc_resolver_generated = common_resolver_text.replace(
+        'const functionRoot = "/commonground-app";',
+        'const functionRoot = "/study-buddy-poc";'
+    )
+    if poc_resolver_generated == common_resolver_text:
+        raise ValueError("could not derive Study Buddy POC route resolver")
+    checks = {
+        "CommonGround Edge bundle": generated == original,
+        "Study Buddy POC Edge bundle": poc_path.is_file() and poc_path.read_text(encoding="utf-8") == generated,
+        "Study Buddy POC route resolver": poc_resolver.is_file() and poc_resolver.read_text(encoding="utf-8") == poc_resolver_generated,
+    }
     if args.check:
-        if generated != original:
-            print("CommonGround Edge bundle is stale; run scripts/generate_commonground_bundle.py", file=sys.stderr)
+        failed = [name for name, ok in checks.items() if not ok]
+        if failed:
+            print("Stale generated artifacts: " + ", ".join(failed), file=sys.stderr)
             return 1
-        print("Complete CommonGround Edge bundle matches all canonical application sources.")
+        print("CommonGround and Study Buddy POC Edge bundles match canonical application sources.")
         return 0
     if generated != original:
-        index_path.write_text(generated, encoding="utf-8", newline="")
-        print("Updated complete CommonGround Edge application bundle.")
-    else:
-        print("CommonGround Edge bundle is already current.")
+        common_path.write_text(generated, encoding="utf-8", newline="")
+    if not poc_path.is_file() or poc_path.read_text(encoding="utf-8") != generated:
+        poc_path.write_text(generated, encoding="utf-8", newline="")
+    if not poc_resolver.is_file() or poc_resolver.read_text(encoding="utf-8") != poc_resolver_generated:
+        poc_resolver.write_text(poc_resolver_generated, encoding="utf-8", newline="")
+    print("Updated deterministic CommonGround and Study Buddy POC Edge bundles.")
     return 0
 
 if __name__ == "__main__":
