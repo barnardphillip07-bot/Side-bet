@@ -51,6 +51,10 @@ jobs:
           STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
           STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Test deployed Study Buddy learner journey (read-only)
+        env:
+          STUDY_BUDDY_DEPLOYED_URL: https://aoddewfkyzpmljxhzzca.supabase.co/functions/v1/study-buddy-poc/study-buddy/
+        run: python -m unittest discover -s apps/study-buddy -p 'test_deployed_smoke.py' -v
       - name: Check existing synthetic-account credentials
         id: authenticated_preflight
         shell: bash
