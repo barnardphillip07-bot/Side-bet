@@ -519,13 +519,17 @@ class StudyBuddyBrowserTests(unittest.TestCase):
           // through this test wrapper can lose its Web IDL receiver and throw
           // "Illegal invocation", masking the reduced-motion assertion.
           Element.prototype.scrollIntoView = function(options) {
-            window.__studyBuddyScrollOptions.push(options || {});
+            window.__studyBuddyScrollOptions.push({
+              target: this.id || this.className || this.tagName,
+              options: options || {}
+            });
           };
         """)
         self.page.get_by_role("button", name="Start development activity").click()
-        options = self.page.evaluate("window.__studyBuddyScrollOptions")
-        self.assertTrue(options, "Expected the activity panel to be brought into view.")
-        self.assertEqual(options[0].get("behavior"), "auto")
+        calls = self.page.evaluate("window.__studyBuddyScrollOptions")
+        activity_calls = [call for call in calls if call["target"] == "development-activity"]
+        self.assertTrue(activity_calls, "Expected the development activity panel to be brought into view.")
+        self.assertEqual(activity_calls[-1]["options"].get("behavior"), "auto")
 
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
