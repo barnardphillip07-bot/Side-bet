@@ -35,7 +35,7 @@ The result is algebraic and conditional. It does not calibrate the coefficient, 
 
 ## 5. Explicit unresolved assumptions
 
-- A: physical identity/unit of \(\Psi_{\rm AC}\), phase-index relation, meaning of \(\Delta\phi\), field dynamics and multidimensional domain.
+- A: physical identity and unit of the complex field amplitude, phase-index relation, meaning of the phase-difference argument, field dynamics and multidimensional domain.
 - B: transported quantity, potential \(\mu\), field unit, calibrated \(\alpha\), conductivity/resource coefficient, continuity equation and boundary conditions.
 - C: definition/normalisation of \(P_0\), integration measure/domain, local coherence, \(\beta\), and the observable predicted by the score.
 - D: meaning/unit of \(V_{\rm sys}\), physical meaning of \(E_i\), graph/edge-counting convention, coefficient calibration, isolation semantics, first-law and entropy balances.
