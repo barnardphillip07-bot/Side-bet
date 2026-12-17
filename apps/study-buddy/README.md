@@ -24,6 +24,10 @@ Open http://localhost:8000/apps/study-buddy/.
 ## Included
 
 - Topic selection (Newton's second law, linear equations and density).
+- Personal and practical development activities for boys, girls and a shared/inclusive pathway across the 12–13 and 14–15 cohorts.
+- Seven authored capability areas: learning/research, judgement, practical independence, relationships/boundaries, resilience/help-seeking, financial/digital literacy, and leadership/contribution.
+- A six-step activity flow (goal, model, practise, demonstrate, reflect and transfer). Pathway framing changes the context, not the shared capability outcomes.
+- Development-pathway choices and activity navigation stay in page memory only. No learner response, gender/age profile, score or development progress is recorded, exported or sent to Supabase.
 - Three explanation levels, learning objective, concept explanation and worked example.
 - Diagnostic question followed by a guided-practice question.
 - Unit-aware deterministic numeric checking.
