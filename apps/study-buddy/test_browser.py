@@ -197,6 +197,27 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertTrue(self.page.locator("#derivation-transfer-button").is_visible())
         self.assertEqual(self.page.locator("#derivation-transfer-button").inner_text(), "Continue to next equation")
 
+    def test_problem_intake_routes_equation_to_local_solver_without_cloud_write(self):
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
+        before = len(requests)
+        self.page.locator("#problem-intake-input").fill("3x + 5 = 20")
+        self.page.get_by_role("button", name="Check supported equation locally").click()
+        self.assertIn("Solution: x = 5", self.page.locator("#math-solver-answer").inner_text())
+        self.assertIn("does not send your text to CommonGround", self.page.locator("#problem-intake-status").inner_text())
+        self.assertFalse(any("/rest/v1/" in url or "/rpc/" in url for url in requests[before:]))
+
+    def test_problem_intake_requires_explicit_choice_and_rejects_blank_input(self):
+        status = self.page.locator("#problem-intake-status")
+        self.page.get_by_role("button", name="Check supported equation locally").click()
+        self.assertIn("Enter a maths or science problem first", status.inner_text())
+        self.page.locator("#problem-intake-input").fill("Why does increasing mass reduce acceleration for the same force?")
+        self.assertIn("stays on this page until you choose", self.page.locator("#problem-intake-privacy-note").inner_text())
+        self.page.get_by_role("button", name="Search published sources").click()
+        self.assertEqual(self.page.locator("#study-knowledge-query").input_value(),
+                         "Why does increasing mass reduce acceleration for the same force?")
+        self.assertIn("Sending this query to CommonGround", status.inner_text())
+
     def test_exact_rational_equation_solver_shows_steps_and_substitution(self):
         self.page.locator("#math-equation").fill("3x + 5 = 20")
         self.page.get_by_role("button", name="Solve equation").click()
