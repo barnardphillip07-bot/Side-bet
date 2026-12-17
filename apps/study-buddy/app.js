@@ -587,6 +587,30 @@ async function saveProgressToCommonGround() {
   }
 }
 
+function submitProblemToLocalSolver() {
+  const query = $("problem-intake-input").value.trim();
+  const status = $("problem-intake-status");
+  if (!query) {
+    status.textContent = "Enter a maths or science problem first. Nothing was sent or solved.";
+    return;
+  }
+  $("math-equation").value = query;
+  status.textContent = "Checking locally with the restricted linear-equation solver. This action does not send your text to CommonGround.";
+  $("math-solver-form").requestSubmit();
+}
+
+function submitProblemToPublishedSearch() {
+  const query = $("problem-intake-input").value.trim();
+  const status = $("problem-intake-status");
+  if (!query) {
+    status.textContent = "Enter a topic or problem first. Nothing was sent.";
+    return;
+  }
+  $("study-knowledge-query").value = query;
+  status.textContent = "Sending this query to CommonGround for published-source search, as described above.";
+  $("study-knowledge-search").requestSubmit();
+}
+
 async function runKnowledgeSearch(event) {
   event.preventDefault();
   const query = $("study-knowledge-query").value;
@@ -823,6 +847,8 @@ function init() {
     updateDevelopmentResponseStatus();
   });
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
+  $("problem-intake-solve").addEventListener("click", submitProblemToLocalSolver);
+  $("problem-intake-search").addEventListener("click", submitProblemToPublishedSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
   $("derivation-transfer-button").addEventListener("click", loadDerivationTransfer);
