@@ -29,18 +29,9 @@ The Library contains the complete `AC-KERNEL-003_Rev0.1.0.zip` archive (33,392 b
 
 ## 4. Existing mathematical result for Equation B
 
-For a scalar complex field \(\Psi_{\rm AC}=\rho e^{i\theta}\):
+The existing private/library phase-current resolution derives the scalar-field phase-bracket identity and establishes the conditional coefficient requirement for a real-valued phase contribution. The derivation and exact expression remain in the Library source record and are not reproduced in this public Side-bet document.
 
-\[
-\Psi_{\rm AC}^{*}\nabla\Psi_{\rm AC}
--
-\Psi_{\rm AC}\nabla\Psi_{\rm AC}^{*}
-=2i\rho^2\nabla\theta
-\]
-
-The bracket is purely imaginary. A real-valued phase contribution under the ordinary real-current interpretation requires a purely imaginary \(\alpha\), subject to compatible units and a defined transported quantity. This is a conditional algebraic result, not a calibrated physical current.
-
-The existing phase-current resolution specifies E-B1 through E-B5: identity/grid convergence; complex-alpha sweep; dimensional calibration; continuity/balance test; and null/confound tests. Their execution status must be checked against exact run artefacts before being marked performed.
+The result is algebraic and conditional. It does not calibrate the coefficient, identify the transported physical quantity, establish a continuity law, or validate a physical current. The existing resolution specifies E-B1 through E-B5; the archived AC-KERNEL-003 test suite does not execute that complete experimental programme.
 
 ## 5. Explicit unresolved assumptions
 
