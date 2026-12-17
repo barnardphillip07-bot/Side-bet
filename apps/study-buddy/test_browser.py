@@ -197,6 +197,27 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertTrue(self.page.locator("#derivation-transfer-button").is_visible())
         self.assertEqual(self.page.locator("#derivation-transfer-button").inner_text(), "Continue to next equation")
 
+    def test_problem_intake_routes_equation_to_local_solver_without_cloud_write(self):
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
+        before = len(requests)
+        self.page.locator("#problem-intake-input").fill("3x + 5 = 20")
+        self.page.get_by_role("button", name="Check supported equation locally").click()
+        self.assertIn("Solution: x = 5", self.page.locator("#math-solver-answer").inner_text())
+        self.assertIn("does not send your text to CommonGround", self.page.locator("#problem-intake-status").inner_text())
+        self.assertFalse(any("/rest/v1/" in url or "/rpc/" in url for url in requests[before:]))
+
+    def test_problem_intake_requires_explicit_choice_and_rejects_blank_input(self):
+        status = self.page.locator("#problem-intake-status")
+        self.page.get_by_role("button", name="Check supported equation locally").click()
+        self.assertIn("Enter a maths or science problem first", status.inner_text())
+        self.page.locator("#problem-intake-input").fill("Why does increasing mass reduce acceleration for the same force?")
+        self.assertIn("stays on this page until you choose", self.page.locator("#problem-intake-privacy-note").inner_text())
+        self.page.get_by_role("button", name="Search published sources").click()
+        self.assertEqual(self.page.locator("#study-knowledge-query").input_value(),
+                         "Why does increasing mass reduce acceleration for the same force?")
+        self.assertIn("Sending this query to CommonGround", status.inner_text())
+
     def test_exact_rational_equation_solver_shows_steps_and_substitution(self):
         self.page.locator("#math-equation").fill("3x + 5 = 20")
         self.page.get_by_role("button", name="Solve equation").click()
@@ -318,6 +339,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Start development activity").click()
 
         self.assertTrue(self.page.locator("#development-activity").is_visible())
+        self.assertTrue(self.page.locator("#development-activity-title").evaluate("el => el === document.activeElement"), "Activity start must move keyboard focus to its heading.")
         self.assertIn("Manage a week of competing commitments", self.page.locator("#development-activity-title").inner_text())
         self.assertIn("Boys' pathway", self.page.locator("#development-pathway-framing").inner_text())
         self.assertIn("14-15 learning cohort", self.page.locator("#development-pathway-framing").inner_text())
@@ -325,6 +347,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Goal")
 
         self.page.get_by_role("button", name="Next step").click()
+        self.assertTrue(self.page.locator("#development-stage-title").evaluate("el => el === document.activeElement"), "Moving activity stages must move focus to the new heading.")
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Learn and model")
         self.page.get_by_role("button", name="Next step").click()
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Practise")
@@ -337,14 +360,32 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Start development activity").click()
         self.assertIn("Respect boundaries and ask for help", self.page.locator("#development-activity-title").inner_text())
         self.assertIn("Girls' pathway", self.page.locator("#development-pathway-framing").inner_text())
-        self.assertIn("trusted adult", self.page.locator("#development-assessment-boundary").inner_text())
+        boundary = self.page.locator("#development-assessment-boundary").inner_text()
+        self.assertIn("trusted adult", boundary)
+        self.assertIn("immediate danger", boundary)
+        self.assertIn("local emergency services", boundary)
+        self.assertIn("Do not share identifying details", boundary)
 
-        for _ in range(5):
+        # Demonstration and transfer require an actual learner response; text stays in page memory only.
+        for _ in range(3):
             self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Demonstrate")
+        self.assertTrue(self.page.get_by_role("button", name="Next step").is_disabled())
+        self.page.get_by_label("Demonstrate your thinking").fill(
+            "I would state the boundary clearly, explain the reason and ask a trusted adult for support."
+        )
+        self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Reflect")
+        self.page.get_by_label("Reflection (optional)").fill("I would review whether the response was respectful and safe.")
+        self.page.get_by_role("button", name="Next step").click()
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Transfer")
-        self.page.get_by_role("button", name="Close activity").click()
+        self.assertTrue(self.page.get_by_role("button", name="Finish activity").is_disabled())
+        self.page.get_by_label("Transfer: apply the capability in a new situation").fill(
+            "I would apply the same boundary and help-seeking approach in a different group situation."
+        )
+        self.page.get_by_role("button", name="Finish activity").click()
         self.assertFalse(self.page.locator("#development-activity").is_visible())
-        self.assertIn("No learner response or progress was recorded or saved",
+        self.assertIn("Demonstration response: submitted in this page session; transfer attempt: submitted in this page session",
                       self.page.locator("#development-pathway-status").inner_text())
         self.assertEqual(
             self.page.evaluate("Object.keys(localStorage).filter(key => key.includes('development')).length"),
@@ -467,6 +508,28 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         css = self.page.locator("style").first.inner_text()
         self.assertIn("@media(forced-colors:active)", css)
         self.assertIn("prefers-reduced-motion:reduce", css)
+
+
+    def test_reduced_motion_uses_non_animated_programmatic_scrolling(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.evaluate("""
+          window.__studyBuddyScrollOptions = [];
+          // Spy on the options supplied by the application. Do not invoke the
+          // browser-native method here: forwarding a native prototype method
+          // through this test wrapper can lose its Web IDL receiver and throw
+          // "Illegal invocation", masking the reduced-motion assertion.
+          Element.prototype.scrollIntoView = function(options) {
+            window.__studyBuddyScrollOptions.push({
+              target: this.id || this.className || this.tagName,
+              options: options || {}
+            });
+          };
+        """)
+        self.page.get_by_role("button", name="Start development activity").click()
+        calls = self.page.evaluate("window.__studyBuddyScrollOptions")
+        activity_calls = [call for call in calls if call["target"] == "development-activity"]
+        self.assertTrue(activity_calls, "Expected the development activity panel to be brought into view.")
+        self.assertEqual(activity_calls[-1]["options"].get("behavior"), "auto")
 
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
