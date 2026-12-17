@@ -111,6 +111,7 @@ jobs:
             scripts/generate_commonground_bundle.py \
             apps/study-buddy/test_browser.py \
             apps/study-buddy/test_authenticated_browser.py \
+            apps/study-buddy/test_deployed_smoke.py \
             apps/study-buddy/mvp.html \
             apps/study-buddy/test_mvp_browser.py \
             apps/study-buddy/README.md \
