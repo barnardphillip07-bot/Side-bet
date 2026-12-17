@@ -5,6 +5,20 @@ import argparse, json, re, sys
 from pathlib import Path
 
 ASSETS_RE = re.compile(r"(?m)^const ASSETS = (\{.*\});$")
+REQUIRED_EDGE_RUNTIME_MARKERS = (
+    "const SECURITY_HEADERS = {",
+    "Deno.serve((req: Request) => {",
+    "const responseHeaders = new Headers({",
+    'const responseBody = req.method === "HEAD"',
+    "new Blob([body], { type: asset.type })",
+    'response.headers.set("content-type", asset.type);',
+)
+
+def validate_edge_runtime(source: str) -> None:
+    missing = [marker for marker in REQUIRED_EDGE_RUNTIME_MARKERS if marker not in source]
+    if missing:
+        raise ValueError("Edge runtime source is incomplete; missing: " + ", ".join(missing))
+
 ROUTES = {
     "/": ("apps/commonground/index.html", "text/html; charset=utf-8"),
     "/index.html": ("apps/commonground/index.html", "text/html; charset=utf-8"),
@@ -29,6 +43,7 @@ ROUTES = {
 }
 
 def render_bundle(index_source: str, root: Path) -> str:
+    validate_edge_runtime(index_source)
     matches = list(ASSETS_RE.finditer(index_source))
     if len(matches) != 1:
         raise ValueError(f"expected exactly one ASSETS declaration, found {len(matches)}")
