@@ -111,6 +111,8 @@ class ModelSpec:
     assumptions: tuple[str, ...]
     declared_scope: str
     limitations: tuple[str, ...] = ()
+    adapter_id: str | None = None
+    adapter_revision: str | None = None
 
     def validate(self) -> None:
         for field in ("model_id", "revision", "name", "family", "declared_scope"):
@@ -128,6 +130,8 @@ class ModelSpec:
         if self.adapter_status == AdapterStatus.VERIFIED:
             if not self.adapter_locator or not self.adapter_sha256:
                 raise ValueError("verified adapter requires locator and SHA-256")
+            if not self.adapter_id or not self.adapter_revision:
+                raise ValueError("verified adapter requires adapter_id and adapter_revision")
         if self.provenance_class == ProvenanceClass.ORIGINAL:
             if self.source_authentication != SourceAuthentication.AUTHENTICATED:
                 if self.formalism_status == FormalismStatus.INDEPENDENTLY_REVIEWED:
@@ -151,6 +155,7 @@ class ModelSpec:
             and bool(self.source_locator and self.source_sha256)
             and bool(self.formalism_locator and self.formalism_sha256)
             and bool(self.adapter_locator and self.adapter_sha256)
+            and bool(self.adapter_id and self.adapter_revision)
         )
 
     def public_record(self) -> dict:
@@ -266,6 +271,8 @@ class ComparisonResult:
     scientific_inference_eligible: bool
     independence_cluster_id: str
     preregistration_sha256: str
+    outcome_space_id: str
+    protocol_sha256: str
     limitations: tuple[str, ...]
 
     def payload(self) -> dict:
@@ -295,11 +302,13 @@ class ComparisonEngine:
     """Pairwise preregistered prediction comparison with fail-closed provenance."""
 
     def __init__(self, models: Iterable[ModelSpec]):
-        self.models = {m.model_id: m for m in models}
-        if not self.models:
+        model_list = list(models)
+        if not model_list:
             raise ValueError("at least one model is required")
-        if len(self.models) != len(list(self.models.values())):
+        model_ids = [model.model_id for model in model_list]
+        if len(model_ids) != len(set(model_ids)):
             raise ValueError("duplicate model_id")
+        self.models = {m.model_id: m for m in model_list}
         for model in self.models.values():
             model.validate()
         self.predictions: dict[str, ModelPrediction] = {}
@@ -315,6 +324,10 @@ class ComparisonEngine:
             raise ValueError(f"model is not executable: provenance/formalism/adapter gate closed for {model.model_id}")
         if prediction.model_revision != model.revision:
             raise ValueError("prediction model revision does not match registered model")
+        if prediction.adapter_id != model.adapter_id:
+            raise ValueError("prediction adapter_id does not match registered adapter")
+        if prediction.adapter_revision != model.adapter_revision:
+            raise ValueError("prediction adapter_revision does not match registered adapter")
         if prediction.adapter_sha256 != model.adapter_sha256:
             raise ValueError("prediction adapter hash does not match registered adapter")
         if prediction.prediction_id in self.predictions:
@@ -379,7 +392,7 @@ class ComparisonEngine:
             and evidence.preregistered and evidence.blinded
         )
         ordered_pair = f"{a.model_id}::{b.model_id}"
-        group_key = (ordered_pair, a.experiment_id, a.observable_id,
+        group_key = (ordered_pair, a.observable_id, a.outcome_space_id,
                      evidence.independence_cluster_id)
         if group_key in self._counted_groups:
             raise ValueError("dependent evidence cluster already counted for this model pair")
@@ -400,6 +413,8 @@ class ComparisonEngine:
             scientific_inference_eligible=eligible,
             independence_cluster_id=evidence.independence_cluster_id,
             preregistration_sha256=evidence.preregistration_sha256,
+            outcome_space_id=a.outcome_space_id,
+            protocol_sha256=evidence.protocol_sha256,
             limitations=(
                 "A pairwise likelihood ratio is not a posterior model probability.",
                 "No prior model probabilities or complete model set are assumed.",
@@ -416,11 +431,23 @@ class ComparisonEngine:
         if not values:
             raise ValueError("at least one comparison result is required")
         first = values[0]
-        pair = (first.model_a, first.model_b, first.experiment_id, first.observable_id)
+        comparison_basis = (
+            first.model_a, first.model_b, first.observable_id,
+            first.outcome_space_id, first.protocol_sha256,
+            first.preregistration_sha256,
+        )
         seen: set[str] = set()
         for result in values:
-            if (result.model_a, result.model_b, result.experiment_id, result.observable_id) != pair:
-                raise ValueError("only the same ordered model pair and observable can be aggregated")
+            candidate_basis = (
+                result.model_a, result.model_b, result.observable_id,
+                result.outcome_space_id, result.protocol_sha256,
+                result.preregistration_sha256,
+            )
+            if candidate_basis != comparison_basis:
+                raise ValueError(
+                    "aggregation requires the same ordered model pair, observable, "
+                    "outcome space, protocol and preregistration"
+                )
             if not result.scientific_inference_eligible:
                 raise ValueError("non-replicated, simulated or otherwise ineligible evidence cannot be aggregated")
             if result.independence_cluster_id in seen:
@@ -432,6 +459,11 @@ class ComparisonEngine:
             "model_b": first.model_b,
             "independent_comparison_count": len(values),
             "independence_clusters": sorted(seen),
+            "experiment_ids": sorted({item.experiment_id for item in values}),
+            "observable_id": first.observable_id,
+            "outcome_space_id": first.outcome_space_id,
+            "protocol_sha256": first.protocol_sha256,
+            "preregistration_sha256": first.preregistration_sha256,
             "aggregate_log_bayes_factor_a_over_b": total,
             "interpretation": (
                 "aggregate_predictive_support_for_model_a" if total > 0 else
