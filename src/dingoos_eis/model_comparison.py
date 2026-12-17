@@ -517,6 +517,26 @@ def default_model_registry() -> list[ModelSpec]:
     """Conservative catalogue. No live scientific adapter is supplied or executable."""
     return [
         ModelSpec(
+            "DINGOOS-AC-KERNEL-003", "0.1.0", "DingoOS four-equation AC research kernel",
+            "OWNER_SUPPLIED_EQUATIONS_DERIVED_IMPLEMENTATION", ProvenanceClass.DERIVED,
+            EvidenceStatus.INSUFFICIENT_EVIDENCE, SourceAuthentication.UNVERIFIED,
+            None, None, FormalismStatus.RECOVERED_UNREVIEWED, None, None,
+            AdapterStatus.NOT_IMPLEMENTED, None, None, (),
+            (
+                "Equations A-D are owner-supplied forms preserved in AC-KERNEL-003 Rev 0.1.0.",
+                "The software implementation is derived and is not authenticated canonical Beta/Sigma source.",
+                "Dimensional conventions are conditional engineering assumptions, not calibrated physical constants.",
+            ),
+            "Four-equation research kernel: ambient coherence, resource/information current, probability weaving, and thermodynamic circulation.",
+            (
+                "Physical field identity and amplitude unit remain unresolved.",
+                "The B phase-current coefficient and transported quantity remain uncalibrated.",
+                "C is an unnormalised weighted score, not a calibrated probability law.",
+                "D is not a complete first-law or entropy balance.",
+                "No empirical physical validation is claimed; adapter remains disabled.",
+            ),
+        ),
+        ModelSpec(
             "BIF-ORIGINAL", "UNRETRIEVED", "BIF original foundational source",
             "BIF", ProvenanceClass.ORIGINAL, EvidenceStatus.UNKNOWN,
             SourceAuthentication.UNRETRIEVED, None, None,
