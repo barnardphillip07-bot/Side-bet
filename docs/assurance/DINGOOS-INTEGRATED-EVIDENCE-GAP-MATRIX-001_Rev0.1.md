@@ -1,0 +1,118 @@
+# DINGOOS-INTEGRATED-EVIDENCE-GAP-MATRIX-001
+
+**Revision:** 0.1  
+**Checkpoint:** 2026-12-18  
+**Status:** SOURCE-LINKED BASELINE / RECONCILIATION IN PROGRESS / RELEASE HOLD  
+**Repository scope:** public-safe records in `barnardphillip07-bot/Side-bet`  
+**Authority:** additive evidence crosswalk under issues #54, #56, #91, #93 and #100  
+**Purpose:** one linked gap matrix; not a new ledger, authority registry, project board, architecture or replacement for domain-owned acceptance.
+
+## 1. Executive disposition
+
+DingoOS is an integrated human-centred intelligence and innovation environment. Study Buddy is the primary learner-facing product and the first practical demonstration; it is not the whole DingoOS programme. The P0 delivery spine remains:
+
+**Knowledge Snowflake (canonical objects, versions, provenance and dependencies) → Encyclopaedia (discovery and navigation) → CommonGround (governed exchange) → Study Buddy (learning experience).**
+
+The architecture, product requirements and multiple runnable proof-of-concept components exist in the public development workspace. The full system is not integrated or accepted. Current release decision remains **HOLD**.
+
+This matrix consolidates the currently inspectable public repository evidence, live PR metadata, exact commit comparisons, workflow results and controlling issue requirements. It does not certify inaccessible private sources, protected `-cell` repositories, live production configuration, legal compliance, educational efficacy or scientific validity.
+
+## 2. Status model
+
+Do not collapse these independent axes:
+
+- **Delivery:** NOT_STARTED / PARTIAL / IN_PROGRESS / READY_FOR_REVIEW / COMPLETE_FOR_DECLARED_SCOPE.
+- **Evidence:** UNRETRIEVED / SOURCE_LINKED / REPRODUCIBLE / INDEPENDENTLY_REVIEWED / VALIDATED_FOR_DECLARED_SCOPE.
+- **Decision:** NOT_ASSESSED / HOLD / ACCEPTED_FOR_DECLARED_SCOPE / RELEASED.
+
+Use **UNVERIFIED** where source or runtime evidence is unavailable. NOT_RUN is not PASS. A passing test proves only the test's declared scope. A source hash proves byte identity, not correctness, ownership or truth. A simulation is not an observation, reproduction or experiment.
+
+## 3. Integrated capability and evidence matrix
+
+| Workstream / authority | What is evidenced now | Material gap | Delivery | Evidence | Decision |
+|---|---|---|---|---|---|
+| DingoOS integrated architecture — #91 | Target separation of DingoOS UI/Horizon, C2PO, C3PO, C4PO, Study Buddy, C5PO/SEARM, Knowledge Snowflake, DDEP and governance is documented. | Architecture remains PROPOSED / NOT RATIFIED. Canonical source, interfaces, owners, call paths and runtime integration must be reconciled. | PARTIAL | SOURCE_LINKED | HOLD |
+| Platform capability integration — #93 | Standards-led capability scope exists for systems engineering, simulation, engineering adapters, V&V/UQ, experimental data, agent execution, AI evaluation, software assurance and observability. | Capability-by-capability implementation and tool qualification are not demonstrated. Reuse existing contracts and domain boards. | PARTIAL | SOURCE_LINKED | HOLD |
+| Public platform / Horizon — #100 | Public/private projection boundary and Horizon role are defined. Public board and Horizon branch records are referenced. | The accessible public baseline is not the protected canonical DingoOS runtime. Branch/contract reconciliation and an accepted executable Horizon slice remain outstanding. | PARTIAL | SOURCE_LINKED | HOLD |
+| Study Buddy browser POC — PR #109 | Runnable browser POC; four authored academic lessons; algebra derivation; device-local recovery; 42 personal-development pathway/cohort/capability combinations; interactive demonstration/reflection/transfer. | Not the fully integrated canonical-source learner environment. Curriculum, accessibility, youth safety and independent pedagogical acceptance remain open. | IN_PROGRESS | REPRODUCIBLE (local scope) | HOLD |
+| Study Buddy exact-head CI — PR #109 | At head `0b19d3b346ac9b0ef38d9c21e08dbdd50eef6758`, all three workflows completed SUCCESS: runs 50033129414, 50033129710 and 50033129299. | Authenticated browser acceptance skipped; deployed smoke test skipped. Green CI is not authenticated/deployed acceptance. | COMPLETE_FOR_DECLARED_CI_SCOPE | REPRODUCIBLE | HOLD |
+| Study Buddy authenticated journey | Existing test exercises learner A/B and educator roles, owner save/read-back, reload and cross-role isolation when credentials are configured. | Workflow log shows all six existing synthetic-account secrets empty; authenticated test skipped with BLOCKED reason. No authentication attempt occurred. | BLOCKED | UNVERIFIED | HOLD |
+| Study Buddy deployed rendering | Earlier exact-head checks recorded HTTP 200 with `Content-Type: text/plain`; Chromium displayed source rather than the page. Source MIME fix was committed to PR #109 (12e0ff… and 430daa…). | The source fix was not deployed. The current workflow makes deployed smoke testing manual-dispatch-only, so latest green PR CI does not prove the live route renders correctly. Re-run read-only smoke against the deployed route after an authorised deployment. | PARTIAL | SOURCE-LINKED / NOT RE-VERIFIED LIVE | HOLD |
+| Study Buddy / CommonGround source discovery | Browser adapter calls the authenticated RLS-filtered `cg_encyclopaedia_search_snowflake` RPC and displays source pointers, projection digest and explicit warning that canonical blobs were not fetched. | No end-to-end canonical blob retrieval, exact-version byte read-back or canonical digest verification in the learner runtime. The projection is not the canonical store. | PARTIAL | SOURCE-LINKED | HOLD |
+| Knowledge Snowflake archive / G1 — #54, PR #51/#53 | Issue #54 records recovered v0.11.0 archive SHA, 146/146 internal manifest checks, 111 original tests, 21 object versions, 4 dependency edges and 21 orphan blobs; bounded temporary-copy G1 read replay preserved objects and orphan blobs and appended one expected audit event. | Archive-backed replay from a clean CI workspace, current writer-to-discovery replay and persistent owner-designated runtime integration remain outstanding. Historical issue evidence must be refreshed against current source. | PARTIAL | REPRODUCIBLE (bounded local archive scope) | HOLD |
+| CommonGround / Encyclopaedia integration — #54, PR #51/#63 | Deterministic discovery, invitation/role contracts, TAAP boundaries, G1 verifier and application POC code exist. PR #63 recorded four workflow passes on its historical exact head. | Current-head integrated replay, populated canonical-source projection, administrator bootstrap, live synthetic multi-role journey, operational C4PO/C5PO boundary and independent security/privacy review remain outstanding. | PARTIAL | SOURCE_LINKED / HISTORICAL CI | HOLD |
+| C2PO / DDEP / ResearchLedger / EPC / EvidenceGraph / SEARM — #1 | Source recovery scope explicitly covers owners, symbols, mutation functions, call sites, durable boundaries, transaction scopes, idempotency, receipts, retry/replay and restart semantics. | Canonical private runtime source is inaccessible to this connection; write-path recovery is incomplete. No guessed dispatcher, registry, ledger or event store may be created. | IN_PROGRESS | UNRETRIEVED / PARTIAL | HOLD |
+| C4PO / C5PO independence — #91/#54 | Responsibilities and design boundaries are documented; AI self-certification is prohibited. | Authenticated live handoff, independent verifier service, evidence binding and human disposition are not demonstrated as one operational path. | PARTIAL | SOURCE_LINKED | HOLD |
+| Human Agency / YPL — #73/#80 | Consent, refusal, withdrawal, privacy, anti-manipulation, user control, youth protection and accountability requirements are recorded. | Operational moderation/reporting/appeals, staffed safeguarding, abuse-case tests, privacy retention/deletion, independent review and owner sign-off are not evidenced as effective runtime controls. | PARTIAL | SOURCE_LINKED | HOLD |
+| Accessibility — PR #89 and assurance documents | Keyboard, skip-link, focus, reduced-motion, forced-colors and selected mobile checks are included. | Actual 200%/400% zoom, screen-reader/assistive-technology testing, independent WCAG 2.2 AA review and remediation acceptance remain open. | PARTIAL | REPRODUCIBLE (automated subset) | HOLD |
+| Learning efficacy — PR #76 | Independent evaluation protocol and synthetic harness are specified. | No real learner recruitment, ethics review, intervention, randomized evaluation, retention or transfer results. Candidate forms are not psychometrically equated. | NOT_STARTED | PROPOSED | HOLD |
+| Mathematics / BIF / AC — #92 and domain records | Mathematical audit and equation registers exist; the reciprocal constitutive relation is a bounded derived result. | Original BIF source authentication, AC-3/AC-4 recovery, alpha dimensional proof, relationship between distinct potentials and original GR/QM recovery proofs remain unverified. | IN_PROGRESS | UNRETRIEVED / RECONSTRUCTED WHERE LABELLED | HOLD |
+| Physics / SW-ZPE-01 | Defined engineering baseline, virtual-first model and separate verification gates exist. | Authenticated source decks and acceptance limits, actual simulator runs, independent model credibility and physical measurements remain outstanding. Simulation must not be represented as measured energy output. | IN_PROGRESS | SOURCE-LINKED / SIMULATION NOT ESTABLISHED HERE | HOLD |
+| ZPE-006 / wider invention portfolio | Distinct programme and related engineering portfolio are recorded. | Source-by-source invention/IP audit, subsystem interfaces, evidence and qualification remain to be reconciled under existing domain authorities. | PARTIAL | SOURCE-LINKED | HOLD |
+| Product Design & Research Studio — #85, PRs #86–#88 | Architecture, 14-stage workflow, contract drafts, deterministic workflow engine and UI shell are recorded as draft work. | Current branch/source reconciliation, operational integration, user research evidence, analytics consent and independent product acceptance remain open. | PARTIAL | SOURCE-LINKED | HOLD |
+| Supermetrics / marketing research | Existing connector and approved research use case are recorded. | At last recorded check Google Ads, Meta Ads and GA4 were not authenticated; no query or live dashboard evidence. Refresh connector state before any use. Aggregate research only; never export learner data to advertising audiences. | BLOCKED | UNVERIFIED | HOLD |
+| Australian constraint lock — #105 | AUD $0, approved-stack, residency, minimisation and anti-drift requirements are explicit. | Runtime/CI policy enforcement, per-service data-flow and subprocessor map, residency verification, cost gate and bypass tests are not demonstrated. | PARTIAL | SOURCE_LINKED | HOLD |
+| Organisation / GitHub Projects — #22, #46 | Five-level operating model and independent delivery/evidence/decision axes are specified. | Organisational authority and permissions, PR #21 ratification, live Projects inventory/configuration and board acceptance are outstanding. | NOT_STARTED / PARTIAL | SOURCE_LINKED | HOLD |
+| Conversation continuity / audit — #56 | Historical conversation audit is an explicit P0 package and selected summaries/artifacts are available. | Complete transcript retrieval coverage is not guaranteed; source-backed decision/assistant-claim/artifact/commit/test crosswalk and independent review are incomplete. Do not claim all conversations audited. | IN_PROGRESS | PARTIAL COVERAGE | HOLD |
+| Whole-system evolution — #45 | Change lifecycle EV-0 through EV-8 and evidence-state discipline are documented. | Portfolio-wide adoption, exact-source change records, independent reviewer assignment, runtime enforcement and rollback demonstration are incomplete. | PARTIAL | SOURCE_LINKED | HOLD |
+
+## 4. Study Buddy branch and PR reconciliation
+
+Live PR metadata and commit comparisons on 2026-12-18 establish:
+
+- PR #109 head: `0b19d3b346ac9b0ef38d9c21e08dbdd50eef6758`, branch `study-buddy/usable-learner-app-001`; base is PR #89's branch at `8b42726293108d40b12c739aa06ee439c4f40b91`. PR #109 is open, draft and unmerged.
+- PR #109 is 22 commits ahead of its exact base and 0 behind.
+- PR #89 base is `c620542285e04389a7a0ca3e6f1ed2356aa3f460`; its head is `8b42726293108d40b12c739aa06ee439c4f40b91`.
+- PR #81's live head metadata reports `661c7ec1de578a490a88539cf04bba589ef56e95`, while its body records an earlier checkpoint at `c620542...`. Comparing #81's live head with PR #89's base shows 9 commits ahead.
+- Comparing PR #81's live head with PR #89's head reports 81 commits ahead and 9 behind (diverged). The workflow and authenticated-browser test files are not byte-identical between those branch tips.
+- PR #109 therefore stacks cleanly on PR #89, but the overall PR #81 → #89 lineage is not a simple linear ancestry chain. Treat the familiar #77 → #81 → #89 → #109 sequence as a programme dependency map, not proof of a fully reconciled Git ancestry.
+- Do not blindly merge, rebase, force-push, close or cherry-pick these branches. Reconcile the two differing shared files and the 9-commit delta with a merge-tree/file-level review, preserving both histories and exact test evidence.
+
+## 5. Exact-head CI and deployed-state distinction
+
+For PR #109 exact head `0b19d3b...`:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Study Buddy browser POC tests | 50033129414 | SUCCESS |
+| CommonGround education MVP preview | 50033129710 | SUCCESS |
+| CommonGround integrated MVP checks | 50033129299 | SUCCESS |
+
+The Study Buddy job ran 34 tests and reported 4 skipped. Its authenticated test was explicitly skipped because the six existing synthetic-account credentials were unavailable as Actions secrets. The workflow's deployed smoke test was skipped because it is only run on manual dispatch. These skips are acceptance blockers, not successful test results.
+
+Earlier PR #109 comments recorded the deployed MIME defect and the source-only remediation. The latest workflow's local success must not be used to imply that the deployed learner page has been repaired. The live route requires a separately authorised deployment and read-only smoke replay.
+
+## 6. Critical path and dependency order
+
+1. **Preserve and reconcile sources.** Keep protected `-cell` untouched. Reconcile public branch ancestry, exact source files, PRs and current exact-head evidence. Refresh stale issue checkpoints.
+2. **Complete Knowledge Snowflake runtime contract recovery.** Identify the owner-designated persistent runtime, authentication model, read/write contract and authority boundary from actual source. Do not create another store or infer credentials/endpoints.
+3. **Prove canonical retrieval.** Implement only against recovered interfaces. Demonstrate exact object/version retrieval, byte-for-byte read-back, canonical digest, provenance, dependency and audit behaviour, with negative tests.
+4. **Connect learner content to canonical sources.** Show which explanations are authored, established, derived or source-verified. Do not label projection pointers as canonical-byte verification. Preserve a useful honest fallback when no admissible source exists.
+5. **Complete the browser learner journey.** Test lesson/problem intake, guided reasoning, feedback, comprehension and transfer, opt-in recovery and resume, accessible navigation and user-controlled progress.
+6. **Enforce human protection.** Prove consent/refusal/withdrawal, privacy/data minimisation, anti-targeting, child-safe escalation, retention/deletion, accessibility and abuse-case controls. No learner data to advertising/analytics.
+7. **Complete isolated authenticated and deployed verification.** Reuse existing synthetic identities only. Never put credentials in chat or source. Re-run the six-secret authenticated test when configured; separately verify deployed MIME/rendering and route behaviour after authorised deployment.
+8. **Independent reviews and owner disposition.** Obtain independent accessibility, privacy/security, safeguarding, curriculum/learning and technical review. Record unresolved defects. Human owner alone decides acceptance and release.
+9. **Extend DingoOS platform capabilities.** Continue PDS, Horizon, C4PO/C5PO, mathematics/physics, engineering, PETE-REPEATS, Supermetrics and Projects through their existing domain authorities after P0 dependencies are satisfied.
+
+## 7. Non-negotiable execution boundaries
+
+- No protected `phillipbarnard07-cell/DingoOS` modification or private-source substitution.
+- No merge, deployment, production write, migration, data transfer, public publication, paid commitment or secret/configuration change without the applicable explicit authorisation.
+- No new database, memory store, evidence ledger, dispatcher, authority registry, duplicate project board or replacement test suite.
+- No learner data, raw answers, private reflections or identifiers supplied to advertising audiences or analytics.
+- No original mathematical or scientific claim without authenticated provenance and appropriate proof/evidence.
+- No claim of Australian legal compliance, child-safety readiness, accessibility certification, educational efficacy, scientific validation or production acceptance from specifications or CI alone.
+- Preserve original artifacts, orphan blobs, failed results, unresolved contradictions and all historical provenance.
+
+## 8. Acceptance definition for this matrix
+
+This matrix is a usable baseline only when:
+
+- Every row has an exact controlling source, branch/commit, implementation artifact, test/run, owner, dependency and decision authority.
+- Historical or issue-body claims are refreshed against source and exact-head evidence before promotion.
+- Unknown and inaccessible items remain UNRETRIEVED / UNVERIFIED.
+- Domain-owned acceptance criteria remain authoritative.
+- The critical path is closed with reproducible evidence and independent review.
+- A human owner records explicit acceptance or release disposition.
+
+**Current overall disposition: SOURCE-LINKED BASELINE CREATED / RECONCILIATION IN PROGRESS / P0 DELIVERY IN PROGRESS / RELEASE HOLD.**
