@@ -4,6 +4,7 @@ import { saveApprovedProgress } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
 import { solveLinearEquation } from "./solver.js";
 import { clearLocalCheckpoint, loadLocalCheckpoint, localResumeEnabled, saveLocalCheckpoint, setLocalResumeEnabled } from "./local-resume.js";
+import { createDevelopmentActivity } from "./development-pathways.js";
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -138,6 +139,8 @@ export function createProgressRecord({ lessonId, level, answers, approved, times
 }
 
 const $ = id => document.getElementById(id);
+let developmentActivity = null;
+let developmentStep = 0;
 const state = {
   lessonId: "newton", level: "beginner", answers: [null, null], attempts: [0, 0],
   firstAttemptCorrect: [null, null], hintsUsed: [false, false], current: 0, completed: false, progressSaved: false, started: false,
@@ -305,6 +308,54 @@ function updateLearnerScaffold() {
     adult: "Connect the concept to a goal or familiar situation. Identify what you already know, then practise the next useful step."
   };
   $("learner-scaffold-text").textContent = guidance[selectedLearnerContext()];
+}
+
+function renderDevelopmentStep() {
+  if (!developmentActivity) return;
+  const stage = developmentActivity.stages[developmentStep];
+  $("development-stage-count").textContent = "Step " + (developmentStep + 1) + " of " + developmentActivity.stages.length + " · " + stage.label;
+  $("development-stage-title").textContent = stage.label;
+  $("development-stage-content").textContent = stage.content;
+  $("development-previous-button").disabled = developmentStep === 0;
+  $("development-next-button").textContent = developmentStep === developmentActivity.stages.length - 1 ? "Close activity" : "Next step";
+}
+
+function startDevelopmentActivity() {
+  try {
+    developmentActivity = createDevelopmentActivity({
+      pathway: $("development-pathway").value,
+      ageBand: $("development-age-band").value,
+      focus: $("development-focus").value
+    });
+    developmentStep = 0;
+    $("development-activity-title").textContent = developmentActivity.title;
+    $("development-pathway-framing").textContent = developmentActivity.pathwayLabel + " · " + developmentActivity.ageBand + " learning cohort. " + developmentActivity.pathwayFraming;
+    $("development-assessment-boundary").textContent = developmentActivity.assessmentBoundary;
+    $("development-activity").hidden = false;
+    $("development-pathway-status").textContent = "Activity selected for this page session only. No learner response or progress is recorded or saved.";
+    renderDevelopmentStep();
+    $("development-activity").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("development-activity-title").focus();
+  } catch (error) {
+    $("development-pathway-status").textContent = String(error?.message || "The selected activity could not be opened.");
+  }
+}
+
+function moveDevelopmentStep(direction) {
+  if (!developmentActivity) return;
+  const nextStep = developmentStep + direction;
+  if (nextStep < 0) return;
+  if (nextStep >= developmentActivity.stages.length) {
+    developmentActivity = null;
+    developmentStep = 0;
+    $("development-activity").hidden = true;
+    $("development-pathway-status").textContent = "Activity preview closed. No learner response or progress was recorded or saved.";
+    $("start-development-activity").focus();
+    return;
+  }
+  developmentStep = nextStep;
+  renderDevelopmentStep();
+  $("development-stage-title").focus();
 }
 
 function renderLesson() {
@@ -735,6 +786,9 @@ function init() {
       updateLearnerScaffold();
     });
   });
+  $("start-development-activity").addEventListener("click", startDevelopmentActivity);
+  $("development-previous-button").addEventListener("click", () => moveDevelopmentStep(-1));
+  $("development-next-button").addEventListener("click", () => moveDevelopmentStep(1));
   $("study-knowledge-search").addEventListener("submit", runKnowledgeSearch);
   $("math-solver-form").addEventListener("submit", solveMathQuestion);
   $("derivation-check-button").addEventListener("click", checkDerivation);
