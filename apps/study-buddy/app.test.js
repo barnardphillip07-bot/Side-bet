@@ -127,3 +127,58 @@ test("UI labels the current experience as a guided POC, not a live C4PO mentor",
   assert.doesNotMatch(html, /C4PO · STUDY MENTOR ROLE/);
   assert.match(html, /No canonical C4PO runtime/);
 });
+
+
+test("development activities cover both age cohorts across boys, girls and shared pathways", async () => {
+  const { createDevelopmentActivity, DEVELOPMENT_PATHWAYS, DEVELOPMENT_AGE_BANDS, DEVELOPMENT_FOCI } =
+    await import("./development-pathways.js");
+  let combinations = 0;
+  for (const pathway of Object.keys(DEVELOPMENT_PATHWAYS)) {
+    for (const ageBand of DEVELOPMENT_AGE_BANDS) {
+      for (const focus of DEVELOPMENT_FOCI) {
+        const activity = createDevelopmentActivity({ pathway, ageBand, focus: focus.id });
+        assert.equal(activity.pathway, pathway);
+        assert.equal(activity.ageBand, ageBand);
+        assert.equal(activity.stages.length, 6);
+        assert.ok(activity.title && activity.objective && activity.model && activity.practise &&
+          activity.demonstrate && activity.reflect && activity.transfer);
+        combinations += 1;
+      }
+    }
+  }
+  assert.equal(combinations, 42);
+});
+
+test("pathway framing differs without changing shared activity outcomes", async () => {
+  const { createDevelopmentActivity } = await import("./development-pathways.js");
+  const boys = createDevelopmentActivity({ pathway: "boys", ageBand: "14-15", focus: "leadership-and-contribution" });
+  const girls = createDevelopmentActivity({ pathway: "girls", ageBand: "14-15", focus: "leadership-and-contribution" });
+  const shared = createDevelopmentActivity({ pathway: "shared", ageBand: "14-15", focus: "leadership-and-contribution" });
+  assert.notEqual(boys.pathwayFraming, girls.pathwayFraming);
+  assert.equal(boys.objective, girls.objective);
+  assert.equal(girls.objective, shared.objective);
+  assert.match(boys.pathwayFraming, /not dominance/i);
+  assert.match(girls.pathwayFraming, /no activity assumes/i);
+});
+
+test("development activity choices reject unsupported pathway, age or focus", async () => {
+  const { createDevelopmentActivity } = await import("./development-pathways.js");
+  assert.throws(() => createDevelopmentActivity({ pathway: "unknown", ageBand: "12-13", focus: "practical-independence" }), /pathway/);
+  assert.throws(() => createDevelopmentActivity({ pathway: "boys", ageBand: "11-12", focus: "practical-independence" }), /12–13 or 14–15/);
+  assert.throws(() => createDevelopmentActivity({ pathway: "girls", ageBand: "14-15", focus: "unknown" }), /focus/);
+});
+
+test("development workflow is goal-to-transfer and does not record learner responses", async () => {
+  const { createDevelopmentActivity } = await import("./development-pathways.js");
+  const activity = createDevelopmentActivity({ pathway: "shared", ageBand: "12-13", focus: "resilience-and-help-seeking" });
+  assert.deepEqual(activity.stages.map(stage => stage.label), ["Goal", "Learn and model", "Practise", "Demonstrate", "Reflect", "Transfer"]);
+  assert.match(activity.assessmentBoundary, /not a score.*mastery assessment/i);
+  assert.match(activity.assessmentBoundary, /No response is recorded or saved/);
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(html, /id="development-pathway"/);
+  assert.match(html, /id="development-activity"/);
+  assert.match(app, /startDevelopmentActivity/);
+  assert.match(app, /moveDevelopmentStep/);
+  assert.doesNotMatch(app.slice(app.indexOf("function startDevelopmentActivity"), app.indexOf("function renderLesson")), /localStorage|sessionStorage|saveApprovedProgress/);
+});
