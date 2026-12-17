@@ -40,6 +40,8 @@ def executable_model(model_id, author):
         adapter_status=AdapterStatus.VERIFIED,
         adapter_locator=f"fixture://{model_id}/adapter",
         adapter_sha256=HASH_C,
+        adapter_id=f"adapter-{model_id}",
+        adapter_revision="1",
         authors=(author,),
         assumptions=("Synthetic software-test fixture; not a scientific model.",),
         declared_scope="Unit tests only",
@@ -105,6 +107,25 @@ class ModelComparisonTests(unittest.TestCase):
             "P-B", "MODEL-B", "author-b",
             probs={"yes": 0.4, "no": 0.6},
         ))
+
+    def test_duplicate_model_ids_are_rejected(self):
+        model = executable_model("DUPLICATE", "author-a")
+        with self.assertRaisesRegex(ValueError, "duplicate model_id"):
+            ComparisonEngine([model, model])
+
+    def test_prediction_adapter_identity_and_revision_must_match_registry(self):
+        bad_id = ModelPrediction(**{
+            **prediction("P-BAD-ID", "MODEL-A", "author-a").__dict__,
+            "adapter_id": "different-adapter",
+        })
+        with self.assertRaisesRegex(ValueError, "adapter_id"):
+            self.engine.add_prediction(bad_id)
+        bad_revision = ModelPrediction(**{
+            **prediction("P-BAD-REV", "MODEL-A", "author-a").__dict__,
+            "adapter_revision": "2",
+        })
+        with self.assertRaisesRegex(ValueError, "adapter_revision"):
+            self.engine.add_prediction(bad_revision)
 
     def test_pairwise_log_bayes_factor_is_deterministic(self):
         self.engine.add_evidence(evidence())
@@ -204,10 +225,42 @@ class ModelComparisonTests(unittest.TestCase):
         second = self.engine.compare("P-A", "P-B", "E-002")
         combined = ComparisonEngine.aggregate_independent([first, second])
         self.assertEqual(combined["independent_comparison_count"], 2)
+        self.assertEqual(combined["experiment_ids"], ["EXP-001"])
         self.assertAlmostEqual(
             combined["aggregate_log_bayes_factor_a_over_b"],
             first.log_bayes_factor_a_over_b + second.log_bayes_factor_a_over_b,
         )
+
+    def test_aggregate_allows_independent_replications_with_distinct_experiment_ids(self):
+        self.engine.add_evidence(evidence(
+            "E-REP-1", cluster="SITE-A", kind=EvidenceKind.REPRODUCED,
+            independently_replicated=True,
+        ))
+        first = self.engine.compare("P-A", "P-B", "E-REP-1") if False else None
+        second_evidence = EvidenceRecord(**{
+            **evidence("E-REP-2", cluster="SITE-B", kind=EvidenceKind.REPRODUCED,
+                       independently_replicated=True).__dict__,
+            "experiment_id": "EXP-002",
+        })
+        self.engine.add_evidence(second_evidence)
+        self.engine.add_prediction(ModelPrediction(**{
+            **prediction("P-A-REP2", "MODEL-A", "author-a").__dict__,
+            "experiment_id": "EXP-002",
+        }))
+        self.engine.add_prediction(ModelPrediction(**{
+            **prediction("P-B-REP2", "MODEL-B", "author-b",
+                         probs={"yes": 0.4, "no": 0.6}).__dict__,
+            "experiment_id": "EXP-002",
+        }))
+        second = self.engine.compare("P-A-REP2", "P-B-REP2", "E-REP-2")
+        # Build the first result with predictions bound to the first experiment.
+        self.engine.add_prediction(prediction("P-A-REP1", "MODEL-A", "author-a"))
+        self.engine.add_prediction(prediction("P-B-REP1", "MODEL-B", "author-b",
+                                              probs={"yes": 0.4, "no": 0.6}))
+        first = self.engine.compare("P-A-REP1", "P-B-REP1", "E-REP-1")
+        combined = ComparisonEngine.aggregate_independent([first, second])
+        self.assertEqual(combined["experiment_ids"], ["EXP-001", "EXP-002"])
+        self.assertEqual(combined["independent_comparison_count"], 2)
 
     def test_aggregate_rejects_test_fixtures(self):
         self.engine.add_evidence(evidence())
