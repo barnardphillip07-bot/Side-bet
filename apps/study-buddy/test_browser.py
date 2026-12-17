@@ -339,12 +339,26 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("Girls' pathway", self.page.locator("#development-pathway-framing").inner_text())
         self.assertIn("trusted adult", self.page.locator("#development-assessment-boundary").inner_text())
 
-        for _ in range(5):
+        # Demonstration and transfer require an actual learner response; text stays in page memory only.
+        for _ in range(3):
             self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Demonstrate")
+        self.assertTrue(self.page.get_by_role("button", name="Next step").is_disabled())
+        self.page.get_by_label("Demonstrate your thinking").fill(
+            "I would state the boundary clearly, explain the reason and ask a trusted adult for support."
+        )
+        self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Reflect")
+        self.page.get_by_label("Reflection (optional)").fill("I would review whether the response was respectful and safe.")
+        self.page.get_by_role("button", name="Next step").click()
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Transfer")
-        self.page.get_by_role("button", name="Close activity").click()
+        self.assertTrue(self.page.get_by_role("button", name="Finish activity").is_disabled())
+        self.page.get_by_label("Transfer: apply the capability in a new situation").fill(
+            "I would apply the same boundary and help-seeking approach in a different group situation."
+        )
+        self.page.get_by_role("button", name="Finish activity").click()
         self.assertFalse(self.page.locator("#development-activity").is_visible())
-        self.assertIn("No learner response or progress was recorded or saved",
+        self.assertIn("Demonstration response: submitted in this page session; transfer attempt: submitted in this page session",
                       self.page.locator("#development-pathway-status").inner_text())
         self.assertEqual(
             self.page.evaluate("Object.keys(localStorage).filter(key => key.includes('development')).length"),
