@@ -15,6 +15,10 @@ DEPLOYED_URL = os.environ.get(
 )
 
 
+@unittest.skipUnless(
+    os.environ.get("STUDY_BUDDY_DEPLOYED_URL"),
+    "Deployed smoke checks run only when an explicit deployment URL is supplied.",
+)
 class DeployedStudyBuddySmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
