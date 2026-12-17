@@ -339,6 +339,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Start development activity").click()
 
         self.assertTrue(self.page.locator("#development-activity").is_visible())
+        self.assertTrue(self.page.locator("#development-activity-title").evaluate("el => el === document.activeElement"), "Activity start must move keyboard focus to its heading.")
         self.assertIn("Manage a week of competing commitments", self.page.locator("#development-activity-title").inner_text())
         self.assertIn("Boys' pathway", self.page.locator("#development-pathway-framing").inner_text())
         self.assertIn("14-15 learning cohort", self.page.locator("#development-pathway-framing").inner_text())
@@ -346,6 +347,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Goal")
 
         self.page.get_by_role("button", name="Next step").click()
+        self.assertTrue(self.page.locator("#development-stage-title").evaluate("el => el === document.activeElement"), "Moving activity stages must move focus to the new heading.")
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Learn and model")
         self.page.get_by_role("button", name="Next step").click()
         self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Practise")
@@ -358,7 +360,11 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Start development activity").click()
         self.assertIn("Respect boundaries and ask for help", self.page.locator("#development-activity-title").inner_text())
         self.assertIn("Girls' pathway", self.page.locator("#development-pathway-framing").inner_text())
-        self.assertIn("trusted adult", self.page.locator("#development-assessment-boundary").inner_text())
+        boundary = self.page.locator("#development-assessment-boundary").inner_text()
+        self.assertIn("trusted adult", boundary)
+        self.assertIn("immediate danger", boundary)
+        self.assertIn("local emergency services", boundary)
+        self.assertIn("Do not share identifying details", boundary)
 
         # Demonstration and transfer require an actual learner response; text stays in page memory only.
         for _ in range(3):
@@ -502,6 +508,22 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         css = self.page.locator("style").first.inner_text()
         self.assertIn("@media(forced-colors:active)", css)
         self.assertIn("prefers-reduced-motion:reduce", css)
+
+
+    def test_reduced_motion_uses_non_animated_programmatic_scrolling(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.evaluate("""
+          window.__studyBuddyScrollOptions = [];
+          const original = Element.prototype.scrollIntoView;
+          Element.prototype.scrollIntoView = function(options) {
+            window.__studyBuddyScrollOptions.push(options || {});
+            return original.call(this, { block: "nearest", behavior: "auto" });
+          };
+        """)
+        self.page.get_by_role("button", name="Start development activity").click()
+        options = self.page.evaluate("window.__studyBuddyScrollOptions")
+        self.assertTrue(options, "Expected the activity panel to be brought into view.")
+        self.assertEqual(options[0].get("behavior"), "auto")
 
     def test_subject_hub_semantics_keyboard_and_narrow_mobile_reflow(self):
         self.assertEqual(self.page.locator("main").count(), 1)
