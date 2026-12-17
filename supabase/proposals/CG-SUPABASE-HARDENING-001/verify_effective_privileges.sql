@@ -38,7 +38,7 @@ select
     from pg_policies pol
     where pol.schemaname = 'public'
       and pol.tablename = t.table_name
-      and 'anon' = any(pol.roles)
+      and ('anon' = any(pol.roles) or 'public' = any(pol.roles))
   ) as no_anon_rls_policy,
   string_agg(p.privilege_type, ', ' order by p.privilege_type) filter (
     where has_table_privilege(
