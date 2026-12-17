@@ -251,12 +251,17 @@ This is a conflict-free source-level candidate, not an accepted release:
 
 ## 9. Candidate verification history — 18 December 2026
 
-- Candidate branch was created at the corrected PR #109 baseline, then received an additive regression test and this reconciliation record.
-- A candidate-only push trigger was added to `.github/workflows/study-buddy-app.yml` so the branch can receive exact-head push CI without altering PR #109 or main.
-- First candidate CI exposed an incorrectly escaped regular expression in the new regression test. This was a test-authoring defect, not a learner-interface or workflow defect. The assertion was corrected to use JavaScript regex whitespace/newline classes and the latest head is `b5f1e1cafd78bfe6c9544874a93e22a29c693b18`.
-- On the latest head, the CommonGround integrated MVP checks completed SUCCESS (run `50112971848`). Study Buddy deterministic lesson tests and generated Edge bundle parity check completed SUCCESS before its browser end-to-end suite started (run `50112971723`). CommonGround education preview and branch-push browser workflow were still running at the time this revision was prepared.
-- The candidate-specific authenticated acceptance remains unselected; no authenticated account login or progress write is initiated by these runs.
-- This verification history is provisional until all three latest-head PR workflows and the branch-push workflow finish.
+- Candidate branch was created from the corrected PR #109 learner baseline `b6f44616edcb85ed7e3148c85e8ec441677cb1c6`. The learner-facing HTML, JavaScript, pathway content, solver and Edge bundles were preserved.
+- A candidate-only workflow push trigger and a static regression test were added. The regression test asserts that authenticated acceptance stays opt-in, defaults false, retains concurrency protection, and requires the six synthetic-account secrets before any authenticated browser acceptance.
+- The earlier candidate head `b5f1e1cafd78bfe6c9544874a93e22a29c693b18` passed the corrected test and browser suite; the reconciliation report was subsequently advanced to candidate head `337e8991f3e9db94482f01c1a83d2888c97995b2`.
+- On exact head `337e8991f3e9db94482f01c1a83d2888c97995b2`, all three pull-request workflows completed SUCCESS:
+  - CommonGround integrated MVP checks: run `50113247779`.
+  - CommonGround education MVP preview: run `50113247697`.
+  - Study Buddy browser POC tests: run `50113247663`.
+- The Study Buddy run executed 34 deterministic/static Node tests with 34 passed and 0 failed; generated CommonGround/Study Buddy Edge bundles matched their canonical application sources; the Python browser suite ran 36 tests and completed `OK (skipped=4)`; the SHA-256 integrity-manifest steps completed successfully.
+- The four Python skips were deliberate: the authenticated cross-role save/reload test was not opted into and the six existing synthetic-account secrets were unavailable; three deployed smoke tests were skipped because no deployment URL was supplied. The authenticated workflow flag remained `0`; no authenticated test login or learner progress write was attempted.
+- An additional branch-push invocation of the browser workflow (run `50113236769`) remained at Chromium installation while the three exact-head PR workflows had completed. It is a duplicate trigger, not a failed test. The next report-only commit will cause exact-head CI to run again and must be verified at its new SHA.
+- The candidate remains a draft and unmerged. Authenticated save/reload, deployed smoke testing, independent review and owner acceptance remain open; CI success does not constitute live learner acceptance or release approval.
 
 ## 10. Candidate file boundary
 
