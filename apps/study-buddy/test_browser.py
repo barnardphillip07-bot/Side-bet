@@ -311,6 +311,50 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("questions, scoring and saved progress remain unchanged", self.page.locator("#learner-context-note").inner_text())
 
 
+    def test_personal_and_practical_development_pathways_are_session_only(self):
+        self.page.get_by_label("Pathway").select_option("boys")
+        self.page.get_by_label("Learning cohort").select_option("14-15")
+        self.page.get_by_label("Capability focus").select_option("practical-independence")
+        self.page.get_by_role("button", name="Start development activity").click()
+
+        self.assertTrue(self.page.locator("#development-activity").is_visible())
+        self.assertIn("Manage a week of competing commitments", self.page.locator("#development-activity-title").inner_text())
+        self.assertIn("Boys' pathway", self.page.locator("#development-pathway-framing").inner_text())
+        self.assertIn("14-15 learning cohort", self.page.locator("#development-pathway-framing").inner_text())
+        self.assertIn("Step 1 of 6", self.page.locator("#development-stage-count").inner_text())
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Goal")
+
+        self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Learn and model")
+        self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Practise")
+        self.page.get_by_role("button", name="Previous step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Learn and model")
+
+        self.page.get_by_label("Pathway").select_option("girls")
+        self.page.get_by_label("Learning cohort").select_option("12-13")
+        self.page.get_by_label("Capability focus").select_option("relationships-and-boundaries")
+        self.page.get_by_role("button", name="Start development activity").click()
+        self.assertIn("Respect boundaries and ask for help", self.page.locator("#development-activity-title").inner_text())
+        self.assertIn("Girls' pathway", self.page.locator("#development-pathway-framing").inner_text())
+        self.assertIn("trusted adult", self.page.locator("#development-assessment-boundary").inner_text())
+
+        for _ in range(5):
+            self.page.get_by_role("button", name="Next step").click()
+        self.assertEqual(self.page.locator("#development-stage-title").inner_text(), "Transfer")
+        self.page.get_by_role("button", name="Close activity").click()
+        self.assertFalse(self.page.locator("#development-activity").is_visible())
+        self.assertIn("No learner response or progress was recorded or saved",
+                      self.page.locator("#development-pathway-status").inner_text())
+        self.assertEqual(
+            self.page.evaluate("Object.keys(localStorage).filter(key => key.includes('development')).length"),
+            0
+        )
+        self.assertEqual(
+            self.page.evaluate("Object.keys(sessionStorage).filter(key => key.includes('development')).length"),
+            0
+        )
+
     def test_context_sensitive_scaffolding_is_session_only_and_does_not_change_lesson_content(self):
         self.start_lesson(topic="algebra", level="intermediate")
         original = {
