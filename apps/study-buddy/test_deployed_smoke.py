@@ -51,11 +51,16 @@ class DeployedStudyBuddySmokeTests(unittest.TestCase):
             response.status, 200,
             "Deployed Study Buddy learner route did not return HTTP 200.",
         )
+        home_heading = self.page.get_by_role(
+            "heading", name="Choose what you want to learn"
+        )
         self.assertTrue(
-            self.page.get_by_role(
-                "heading", name="Choose what you want to learn"
-            ).is_visible(),
-            "The deployed learner home screen did not render.",
+            home_heading.is_visible(),
+            "The deployed learner home screen did not render. "
+            + "url=" + self.page.url
+            + "; title=" + self.page.title()
+            + "; content-type=" + response.headers.get("content-type", "<missing>")
+            + "; body=" + self.page.locator("body").inner_text()[:700],
         )
 
     def tearDown(self):
