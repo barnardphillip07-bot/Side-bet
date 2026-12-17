@@ -9,54 +9,9 @@
 
 Make the existing four-equation DingoOS research kernel visible to the provenance-gated model-comparison work without reconstructing its equations, changing its implementation, or implying physical validation. The catalogue entry is deliberately non-executable until the exact repository/source revision, formalism, physical observables and adapter are independently reviewed.
 
-## 2. Owner-supplied equations — exact recorded forms
+## 2. Owner-supplied equation source boundary
 
-### A — Ambient Coherence
-
-\[
-\Psi_{\rm AC}(\mathbf r,t)=
-\sum_n A_n e^{i(\mathbf k_n\cdot\mathbf r-\omega_nt+\phi_n)}
-\mathcal C(\Delta\phi)
-\]
-
-\[
-\mathcal C(\Delta\phi)=
-\frac{1}{N^2}
-\left|\sum_j e^{i\phi_j}\right|^2
-\]
-
-### B — DingoOS resource/information current
-
-\[
-\mathbf J_{\rm Dingo}=
--\sigma_{\rm res}\nabla\mu+
-\alpha(\Psi_{\rm AC}^{*}\nabla\Psi_{\rm AC}
--\Psi_{\rm AC}\nabla\Psi_{\rm AC}^{*})
-\]
-
-### C — Probability Weaving
-
-\[
-\mathcal S(A\leftrightarrow B)=
-\int_\Omega P_0(\mathbf x,t)
-e^{\beta\mathcal C_{\rm local}}
-\,d\mathbf x\,dt
-\]
-
-### D — Thermodynamic Circulation
-
-\[
-\frac{dV_{\rm sys}}{dt}=
-\eta_{\rm circ}
-\sum_{\langle i,j\rangle}
-\mathcal C_{ij}(E_i+E_j)
--
-\Gamma_{\rm hoard}
-\sum_i
-\left(\frac{\partial E_i}{\partial t}\right)_{\rm isolated}
-\]
-
-These forms are transcribed from the recovered AC-KERNEL-003 Rev 0.1.0 README record. They are owner-supplied equations in that record; this does not authenticate them as the unretrieved protected original BIF source.
+The four owner-supplied equations A-D are preserved in the existing AC-KERNEL-003 Rev 0.1.0 source archive in the user's Library. Their expressions are intentionally not reproduced in this public Side-bet record. This document records only their identifiers, provenance, implementation status and audit findings. Public publication of the mathematical expressions requires an explicit owner-approved disclosure decision.
 
 ## 3. Existing implementation and evidence boundary
 
