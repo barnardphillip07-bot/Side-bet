@@ -1,6 +1,6 @@
 # DINGOOS-INTEGRATED-EVIDENCE-GAP-MATRIX-001
 
-**Revision:** 0.1  
+**Revision:** 0.2  
 **Checkpoint:** 2026-12-18  
 **Status:** SOURCE-LINKED BASELINE / RECONCILIATION IN PROGRESS / RELEASE HOLD  
 **Repository scope:** public-safe records in `barnardphillip07-bot/Side-bet`  
@@ -118,3 +118,43 @@ This matrix is a usable baseline only when:
 - A human owner records explicit acceptance or release disposition.
 
 **Current overall disposition: SOURCE-LINKED BASELINE CREATED / RECONCILIATION IN PROGRESS / P0 DELIVERY IN PROGRESS / RELEASE HOLD.**
+
+
+## 9. Current exact-source refresh — 2026-12-18
+
+This addendum supersedes the older PR #109 head and workflow identifiers in sections 3–5 where they differ. Historical results remain preserved as historical evidence.
+
+### 9.1 Study Buddy exact current head
+
+- PR #109 remains OPEN / DRAFT / UNMERGED, head `75ccd05a7355f61ac7504d03af564b2d535e8254`, on `study-buddy/usable-learner-app-001`, based on `study-buddy/multi-subject-ia-001`.
+- All three GitHub Actions workflows completed SUCCESS on that exact head:
+  - CommonGround integrated MVP checks — run 50107168663.
+  - CommonGround education MVP preview — run 50107168842.
+  - Study Buddy browser POC tests — run 50107168743.
+- Browser suite: 36 tests ran; 4 explicitly skipped. The authenticated learner-A/learner-B/educator save, reload and cross-role isolation test was skipped because the six existing synthetic-account GitHub Actions secrets were unavailable. No authentication attempt or account creation occurred.
+- Three deployed-smoke checks were not run because the workflow had no explicitly supplied deployment URL. Local/preview CI success does not establish a successful deployed learner journey.
+- The earlier head `0b19d3b346ac9b0ef38d9c21e08dbdd50eef6758` and its run IDs in this matrix are historical and must not be used as the current PR #109 status.
+
+### 9.2 Production function/source reconciliation
+
+- Production `study-buddy-poc` remains ACTIVE v2. The latest branch bundle and deployed bundle each contain 20 paths; 17 embedded asset bodies match, while exactly three differ: `/study-buddy/`, `/study-buddy/index.html` and `/study-buddy/app.js`. The deployed route resolver matches the branch resolver.
+- Production `public.cg_study_buddy_sessions` is absent. Production `public.cg_knowledge_items` exists with RLS enabled and zero rows. No production Study Buddy cloud persistence is available.
+- Production function logs for synthetic browser requests on 17 December show HTTP 200 responses with `Content-Type: text/plain`, not HTML. The logged `x-sb-edge-region` values include `us-east-1`, `us-east-2` and `us-west-2`; the associated synthetic test traffic originated in the United States. This is not evidence that real learner data was processed, but it proves the deployed function is not currently constrained to Australia for every invocation.
+- Supabase's current Regional Invocations documentation states that Edge Functions execute by default in the region closest to the caller; callers can request a region using the invocation region option or `x-region`, and the actual region can be checked via `x-sb-edge-region`. The Sydney database region alone does not enforce Australian Edge execution. An approved runtime and CI control must fail closed when the actual function region is outside `ap-southeast-2` for protected learner processing.
+- The acceptance project remains isolated: its session table has RLS and one synthetic fixture; the assurance outbox still reports BLOCKED / UNVERIFIED / release_approval=false. Acceptance Auth leaked-password protection remains a warning requiring an owner-controlled configuration change.
+- No production migration, data write, deployment, secret change, Auth change or region setting change was made during this refresh.
+
+### 9.3 Supermetrics research connector status
+
+- Current live Supermetrics discovery reports Google Ads (`AW`), Meta/Facebook Ads (`FA`), Google Analytics 4 (`GAWA`) and Meta Ad Library (`MAL`) as NOT_AUTHENTICATED.
+- The team currently has no saved Studio dashboards and no saved team business context. No account-level marketing data has been queried in this checkpoint.
+- Meta Ad Library (`MAL`) is discoverable and supports public ad-transparency searches by keyword or Page IDs, with country, ad-category and active-status settings; its demographic-breakdown report is also listed. It is separate from authenticated campaign-performance reporting and is currently not authorised.
+- Supermetrics product updates dated 11 December 2026 list Campaign Benchmarks and Campaign Planner (Beta), BigQuery/Snowflake/Databricks warehouse connectors (Beta), Supermetrics Audiences (Beta), the Meta Ad Library connector and general availability of Connector Builder. These are candidate research/integration capabilities, not claims that this Side-bet environment has them configured.
+- Marketing use is limited to aggregate, authorised product/market research. Do not send learner identities, prompts, answers, progress, private reflections or protected source material to advertising systems, audience syncs or ad-targeting workflows. No audience sync, campaign write or marketing activation is authorised.
+
+### 9.4 DingoOS workspace boundary and programme disposition
+
+- Side-bet remains the public planning/build/reconciliation workspace. Protected `phillipbarnard07-cell/DingoOS` remains a separate, protected integration target; no source, repository, branch, settings, data or release state there was accessed or changed.
+- This document is an additive programme evidence crosswalk, not an implementation of the DingoOS runtime, not an authority registry or ledger, and not an approval to merge or deploy.
+- PR #113 remains a documentation-only DRAFT / UNMERGED review candidate. No workflow runs were returned for its current pre-refresh documentation head. The refreshed documentation itself still requires owner review; no DingoOS acceptance/release state is promoted.
+
