@@ -22,10 +22,18 @@ Deno.serve((req: Request) => {
   }
   const asset = ASSETS[route.assetPath];
   if (!asset) return new Response("Not found", { status: 404, headers: SECURITY_HEADERS });
-  const headers = new Headers({
+  const responseHeaders = {
     ...SECURITY_HEADERS,
-    "Content-Type": asset.type,
-    "Cache-Control": asset.type.startsWith("text/html") ? "no-store" : "public, max-age=300",
+    "content-type": asset.type,
+    "cache-control": asset.type.startsWith("text/html") ? "no-store" : "public, max-age=300",
+  };
+  const responseBody = req.method === "HEAD"
+    ? null
+    : new Blob([asset.body], { type: asset.type });
+  const response = new Response(responseBody, {
+    status: 200,
+    headers: responseHeaders,
   });
-  return new Response(req.method === "HEAD" ? null : asset.body, { status: 200, headers });
+  response.headers.set("content-type", asset.type);
+  return response;
 });
