@@ -200,5 +200,5 @@ test("development activity responses are explicitly page-session-only and not gr
   assert.match(html, /id="development-response"/);
   assert.match(app, /developmentResponses = Object.create(null)/);
   assert.match(app, /not graded, uploaded or saved/i);
-  assert.match(app, /development-response").addEventListener("input"/);
+  assert.ok(app.includes('$("development-response").addEventListener("input"'));
 });
