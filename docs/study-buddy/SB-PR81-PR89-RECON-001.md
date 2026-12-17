@@ -247,3 +247,22 @@ This is a conflict-free source-level candidate, not an accepted release:
 - Candidate must remain draft/unmerged pending candidate CI, independent review and owner acceptance.
 
 **Disposition:** PR #89 feature work is inherited; PR #81 acceptance intent is reconciled through the safer PR #109 workflow and harness; no source conflict remains to be merged. Candidate-specific verification is outstanding.
+
+
+## 9. Candidate verification history — 18 December 2026
+
+- Candidate branch was created at the corrected PR #109 baseline, then received an additive regression test and this reconciliation record.
+- A candidate-only push trigger was added to `.github/workflows/study-buddy-app.yml` so the branch can receive exact-head push CI without altering PR #109 or main.
+- First candidate CI exposed an incorrectly escaped regular expression in the new regression test. This was a test-authoring defect, not a learner-interface or workflow defect. The assertion was corrected to use JavaScript regex whitespace/newline classes and the latest head is `b5f1e1cafd78bfe6c9544874a93e22a29c693b18`.
+- On the latest head, the CommonGround integrated MVP checks completed SUCCESS (run `50112971848`). Study Buddy deterministic lesson tests and generated Edge bundle parity check completed SUCCESS before its browser end-to-end suite started (run `50112971723`). CommonGround education preview and branch-push browser workflow were still running at the time this revision was prepared.
+- The candidate-specific authenticated acceptance remains unselected; no authenticated account login or progress write is initiated by these runs.
+- This verification history is provisional until all three latest-head PR workflows and the branch-push workflow finish.
+
+## 10. Candidate file boundary
+
+Relative to PR #109 corrected head, the candidate changes exactly three paths:
+- `.github/workflows/study-buddy-app.yml`: one branch name added to the push-trigger list solely for candidate-branch verification.
+- `apps/study-buddy/app.test.js`: one static contract regression test; no runtime learner code changed.
+- `docs/study-buddy/SB-PR81-PR89-RECON-001.md`: reconciliation evidence.
+
+No learner-facing `index.html`, `app.js`, `development-pathways.js`, lesson source, solver, generated Edge bundle, Supabase migration, function deployment, production data, secret or protected `-cell` file changed.
