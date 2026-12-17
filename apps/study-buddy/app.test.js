@@ -198,7 +198,7 @@ test("development activity responses are explicitly page-session-only and not gr
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(html, /id="development-response"/);
-  assert.match(app, /developmentResponses = Object.create(null)/);
+  assert.ok(app.includes("developmentResponses = Object.create(null)"));
   assert.match(app, /not graded, uploaded or saved/i);
   assert.ok(app.includes('$("development-response").addEventListener("input"'));
 });
