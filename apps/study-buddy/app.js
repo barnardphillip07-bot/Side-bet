@@ -360,7 +360,7 @@ function startDevelopmentActivity() {
     $("development-activity").hidden = false;
     $("development-pathway-status").textContent = "Activity selected for this page session only. No learner response or progress is recorded or saved.";
     renderDevelopmentStep();
-    $("development-activity").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("development-activity").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     $("development-activity-title").focus();
   } catch (error) {
     $("development-pathway-status").textContent = String(error?.message || "The selected activity could not be opened.");
@@ -829,7 +829,7 @@ function init() {
     button.addEventListener("click", () => {
       $("topic").value = button.dataset.startLesson;
       $("start-button").click();
-      $("lesson-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("lesson-panel").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     });
   });
   document.querySelectorAll('input[name="learner-context"]').forEach(input => {
