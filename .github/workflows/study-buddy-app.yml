@@ -6,6 +6,12 @@ on:
       - study-buddy/production-resume-poc-001
       - study-buddy/usable-learner-app-001
   workflow_dispatch:
+    inputs:
+      authenticated_acceptance:
+        description: "Run the write-capable synthetic learner save/reload acceptance test"
+        required: true
+        default: false
+        type: boolean
   pull_request:
     paths:
       - "apps/study-buddy/**"
@@ -43,7 +49,7 @@ jobs:
       - name: Run browser end-to-end acceptance tests
         env:
           STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
-          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: "1"
+          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.authenticated_acceptance == true && '1' || '0' }}
           STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
           STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
           STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
@@ -61,6 +67,7 @@ jobs:
         id: authenticated_preflight
         shell: bash
         env:
+          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.authenticated_acceptance == true && '1' || '0' }}
           STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
           STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
           STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
@@ -68,6 +75,14 @@ jobs:
           STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
           STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: |
+          if [[ "$STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE" != "1" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Authenticated Study Buddy browser acceptance: BLOCKED"
+              echo "Explicit manual opt-in was not selected. No authentication attempt or learner progress write was made."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           missing=()
           for name in STUDY_BUDDY_LEARNER_A_EMAIL STUDY_BUDDY_LEARNER_A_PASSWORD STUDY_BUDDY_LEARNER_B_EMAIL STUDY_BUDDY_LEARNER_B_PASSWORD STUDY_BUDDY_EDUCATOR_EMAIL STUDY_BUDDY_EDUCATOR_PASSWORD; do
             if [[ -z "${!name}" ]]; then missing+=("$name"); fi
