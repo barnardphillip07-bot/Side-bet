@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, json, re, sys
 from pathlib import Path
 
-ASSETS_RE = re.compile(r"(?m)^const ASSETS = (\\{.*\\});$")
+ASSETS_RE = re.compile(r"(?m)^const ASSETS = (\{.*\});$")
 ROUTES = {
     "/": ("apps/commonground/index.html", "text/html; charset=utf-8"),
     "/index.html": ("apps/commonground/index.html", "text/html; charset=utf-8"),
