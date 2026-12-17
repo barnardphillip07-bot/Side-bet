@@ -514,10 +514,12 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.emulate_media(reduced_motion="reduce")
         self.page.evaluate("""
           window.__studyBuddyScrollOptions = [];
-          const original = Element.prototype.scrollIntoView;
+          // Spy on the options supplied by the application. Do not invoke the
+          // browser-native method here: forwarding a native prototype method
+          // through this test wrapper can lose its Web IDL receiver and throw
+          // "Illegal invocation", masking the reduced-motion assertion.
           Element.prototype.scrollIntoView = function(options) {
             window.__studyBuddyScrollOptions.push(options || {});
-            return original.call(this, { block: "nearest", behavior: "auto" });
           };
         """)
         self.page.get_by_role("button", name="Start development activity").click()
