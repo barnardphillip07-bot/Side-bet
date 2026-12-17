@@ -52,7 +52,7 @@ jobs:
           STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
       - name: Test deployed Study Buddy learner journey (read-only)
-        if: always()
+        if: github.event_name == 'workflow_dispatch'
         env:
           STUDY_BUDDY_DEPLOYED_URL: https://aoddewfkyzpmljxhzzca.supabase.co/functions/v1/study-buddy-poc/study-buddy/
         run: python -m unittest discover -s apps/study-buddy -p 'test_deployed_smoke.py' -v
