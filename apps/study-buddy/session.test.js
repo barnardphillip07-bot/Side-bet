@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildPrivateProgressRow, getActiveStudyBuddyContext, saveApprovedProgress } from "./session.js";
+import { buildPrivateProgressRow, getActiveStudyBuddyContext, saveApprovedProgress, getApprovedProgressSessions, getApprovedProgressSession } from "./session.js";
 
 const record = {
   status: "USER_APPROVED_EXPORT", lesson: { id: "algebra", level: "beginner" },
@@ -83,4 +83,70 @@ test("resonance lesson is accepted by the bounded private-progress contract and 
   assert.equal(row.lesson_id, "resonance");
   const sql = readFileSync(new URL("../../supabase/migrations/20261205120000_commonground_study_buddy_progress_001.sql", import.meta.url), "utf8");
   assert.match(sql, /lesson_id in \('newton','algebra','density','resonance'\)/);
+});
+
+const savedSession = {
+  session_id: "123e4567-e89b-42d3-a456-426614174000",
+  created_at: "2026-12-05T00:00:00Z",
+  lesson_id: "algebra",
+  explanation_level: "beginner",
+  results: [
+    { question_kind: "diagnostic", first_attempt_correct: true, eventually_correct: true, attempts: 1, hint_used: false, resolution: "CORRECT_ANSWER" },
+    { question_kind: "practice", first_attempt_correct: false, eventually_correct: false, attempts: 2, hint_used: true, resolution: "WORKED_SOLUTION_SHOWN" }
+  ],
+  first_try_correct: 1, eventually_correct: 1, question_count: 2
+};
+function historyClient({ rows=[savedSession], selected=savedSession, profile={user_id:"user-1",role:"participant",status:"active",...consented}, session=true, readError=null }={}) {
+  const queries=[];
+  return { queries,
+    auth:{async getSession(){return {data:{session:session?{user:{id:"user-1"}}:null},error:null};}},
+    from(table) {
+      const query={table,filters:[]}; queries.push(query);
+      return {
+        select(columns){query.columns=columns;return this;},
+        eq(column,value){query.filters.push([column,value]);return this;},
+        order(column,options){query.order=[column,options];return this;},
+        async limit(value){query.limit=value;return readError?{data:null,error:readError}:{data:rows,error:null};},
+        async maybeSingle(){return table==="cg_profiles"
+          ? {data:profile,error:null}
+          : readError?{data:null,error:readError}
+          : {data:query.filters.some(([k,v])=>k==="session_id"&&v===selected?.session_id)&&query.filters.some(([k,v])=>k==="user_id"&&v==="user-1")?selected:null,error:null};}
+      };
+    }
+  };
+}
+test("lists only the authenticated learner's completed sessions with bounded fields", async () => {
+  const client=historyClient();
+  const result=await getApprovedProgressSessions(client,10);
+  assert.equal(result.length,1);
+  assert.equal(result[0].sessionId,savedSession.session_id);
+  const query=client.queries.find(x=>x.table==="cg_study_buddy_sessions");
+  assert.deepEqual(query.filters,[["user_id","user-1"]]);
+  assert.deepEqual(query.order,["created_at",{ascending:false}]);
+  assert.equal(query.limit,10);
+  assert.ok(!query.columns.includes("user_id"));
+});
+test("reopens a selected completed session by ID and owner filter", async () => {
+  const client=historyClient();
+  const result=await getApprovedProgressSession(client,savedSession.session_id);
+  assert.equal(result.lessonId,"algebra");
+  assert.equal(result.results.length,2);
+  const query=client.queries.find(x=>x.table==="cg_study_buddy_sessions");
+  assert.deepEqual(query.filters,[["user_id","user-1"],["session_id",savedSession.session_id]]);
+});
+test("rejects malformed session IDs before querying", async () => {
+  const client=historyClient();
+  await assert.rejects(()=>getApprovedProgressSession(client,"not-a-uuid"),/valid saved session identifier/);
+  assert.equal(client.queries.filter(x=>x.table==="cg_study_buddy_sessions").length,0);
+});
+test("does not disclose a session that is not owned by the authenticated learner", async () => {
+  const client=historyClient({selected:null});
+  await assert.rejects(()=>getApprovedProgressSession(client,savedSession.session_id),/unavailable/);
+});
+test("requires active learner consent for cloud session history", async () => {
+  const client=historyClient({profile:{user_id:"user-1",role:"participant",status:"active",consent_accepted_at:null,consent_version:null}});
+  await assert.rejects(()=>getApprovedProgressSessions(client),/consent/);
+});
+test("rejects invalid history limits", async () => {
+  await assert.rejects(()=>getApprovedProgressSessions(historyClient(),100),/limit/);
 });
