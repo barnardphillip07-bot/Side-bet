@@ -1,6 +1,6 @@
 import { evaluateLinearDerivation, explainDerivationFailure } from "./derivation.js";
 import { getSupabase } from "../commonground/supabase-client.js";
-import { saveApprovedProgress } from "./session.js";
+import { saveApprovedProgress, getApprovedProgressSessions, getApprovedProgressSession } from "./session.js";
 import { searchPublishedKnowledge } from "./knowledge.js";
 import { solveLinearEquation } from "./solver.js";
 import { clearLocalCheckpoint, loadLocalCheckpoint, localResumeEnabled, saveLocalCheckpoint, setLocalResumeEnabled } from "./local-resume.js";
@@ -587,6 +587,82 @@ async function saveProgressToCommonGround() {
   }
 }
 
+async function loadCloudSessionHistory() {
+  const status = $("cloud-session-history-status");
+  const list = $("cloud-session-history-list");
+  const detail = $("cloud-session-history-detail");
+  list.replaceChildren();
+  detail.replaceChildren();
+  if (!STUDY_BUDDY_CLOUD_PERSISTENCE_ENABLED) {
+    status.textContent = "Cloud session history is not enabled in this preview. Existing local device recovery remains available when opted in.";
+    return;
+  }
+  $("cloud-session-history-refresh").disabled = true;
+  status.textContent = "Checking your signed-in learner account and consent…";
+  try {
+    const client = await getSupabase();
+    const sessions = await getApprovedProgressSessions(client, 20);
+    if (!sessions.length) {
+      status.textContent = "No completed Study Buddy sessions are currently available for this account.";
+      return;
+    }
+    status.textContent = "Loaded " + sessions.length + " completed session" + (sessions.length === 1 ? "" : "s") + ". Select one to review.";
+    for (const session of sessions) {
+      const item = document.createElement("div");
+      item.className = "epistemic";
+      const heading = document.createElement("p");
+      const lesson = LESSONS[session.lessonId]?.title || session.lessonId;
+      const when = Number.isNaN(Date.parse(session.createdAt)) ? "Saved session" : new Date(session.createdAt).toLocaleString();
+      heading.textContent = lesson + " · " + session.level + " · " + when;
+      const summary = document.createElement("p");
+      summary.className = "note";
+      summary.textContent = session.firstTryCorrect + "/" + session.questionCount + " correct on first attempt; " + session.eventuallyCorrect + "/" + session.questionCount + " eventually resolved. This is activity evidence, not a mastery assessment.";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.textContent = "Review saved session";
+      button.addEventListener("click", () => void reviewCloudSession(session.sessionId));
+      item.append(heading, summary, button);
+      list.append(item);
+    }
+  } catch (error) {
+    status.textContent = String(error?.message || "Saved session history could not be loaded.");
+  } finally {
+    $("cloud-session-history-refresh").disabled = false;
+  }
+}
+
+async function reviewCloudSession(sessionId) {
+  const detail = $("cloud-session-history-detail");
+  detail.replaceChildren();
+  detail.textContent = "Reopening the selected saved record…";
+  try {
+    const client = await getSupabase();
+    const session = await getApprovedProgressSession(client, sessionId);
+    const heading = document.createElement("h4");
+    heading.textContent = (LESSONS[session.lessonId]?.title || session.lessonId) + " · " + session.level;
+    const date = document.createElement("p");
+    date.textContent = "Saved " + new Date(session.createdAt).toLocaleString();
+    const summary = document.createElement("p");
+    summary.textContent = session.firstTryCorrect + "/" + session.questionCount + " first-attempt correct; " + session.eventuallyCorrect + "/" + session.questionCount + " eventually resolved.";
+    const outcomes = document.createElement("ol");
+    for (const outcome of session.results) {
+      const li = document.createElement("li");
+      li.textContent = outcome.question_kind + ": " +
+        (outcome.first_attempt_correct ? "correct on first attempt" : "not correct on first attempt") +
+        "; " + (outcome.eventually_correct ? "eventually resolved" : "worked solution shown") +
+        "; " + outcome.attempts + " attempt(s)" + (outcome.hint_used ? "; hint used" : "; no hint used") + ".";
+      outcomes.append(li);
+    }
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "Read-only review of the completed record. This does not restore an unfinished lesson or establish mastery.";
+    detail.replaceChildren(heading, date, summary, outcomes, note);
+  } catch (error) {
+    detail.textContent = String(error?.message || "This saved session could not be reopened.");
+  }
+}
+
 function submitProblemToLocalSolver() {
   const query = $("problem-intake-input").value.trim();
   const status = $("problem-intake-status");
@@ -894,6 +970,7 @@ function init() {
   });
   $("export-button").addEventListener("click", downloadProgress);
   $("cloud-save-button").addEventListener("click", saveProgressToCommonGround);
+  $("cloud-session-history-refresh").addEventListener("click", loadCloudSessionHistory);
   $("approve-export").addEventListener("change", () => {
     $("export-button").disabled = !$("approve-export").checked;
     setCloudSaveUnavailable();
