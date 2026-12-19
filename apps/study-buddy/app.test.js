@@ -182,3 +182,23 @@ test("development workflow is goal-to-transfer and does not record learner respo
   assert.match(app, /moveDevelopmentStep/);
   assert.doesNotMatch(app.slice(app.indexOf("function startDevelopmentActivity"), app.indexOf("function renderLesson")), /localStorage|sessionStorage|saveApprovedProgress/);
 });
+
+
+test("development demonstration and transfer stages require a substantive learner response", async () => {
+  const { developmentResponseRequirement, isDevelopmentResponseReady } = await import("./development-pathways.js");
+  assert.deepEqual(developmentResponseRequirement(3), { minLength: 30, purpose: "demonstration" });
+  assert.deepEqual(developmentResponseRequirement(5), { minLength: 30, purpose: "transfer" });
+  assert.equal(isDevelopmentResponseReady(3, "Too short"), false);
+  assert.equal(isDevelopmentResponseReady(3, "I would pause, check the evidence and ask a trusted adult for help."), true);
+  assert.equal(isDevelopmentResponseReady(5, "I would use the same method in a different situation and explain why."), true);
+  assert.equal(isDevelopmentResponseReady(4, ""), true);
+});
+
+test("development activity responses are explicitly page-session-only and not graded", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  assert.match(html, /id="development-response"/);
+  assert.ok(app.includes("developmentResponses = Object.create(null)"));
+  assert.match(app, /not graded, uploaded or saved/i);
+  assert.ok(app.includes('$("development-response").addEventListener("input"'));
+});

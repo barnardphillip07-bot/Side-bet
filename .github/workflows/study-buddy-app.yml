@@ -4,10 +4,21 @@ on:
     branches:
       - study-buddy/working-poc-app-001
       - study-buddy/production-resume-poc-001
+      - study-buddy/usable-learner-app-001
+      - study-buddy/cloud-session-reopen-001
   workflow_dispatch:
+    inputs:
+      authenticated_acceptance:
+        description: "Run the write-capable synthetic learner save/reload acceptance test"
+        required: true
+        default: false
+        type: boolean
   pull_request:
     paths:
       - "apps/study-buddy/**"
+      - "supabase/functions/commonground-app/index.ts"
+      - "supabase/functions/study-buddy-poc/**"
+      - "scripts/generate_commonground_bundle.py"
       - "requirements-test.txt"
       - ".github/workflows/study-buddy-app.yml"
 concurrency:
@@ -33,11 +44,13 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
       - name: Run deterministic lesson tests
-        run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
+        run: node --test apps/study-buddy/app.test.js apps/study-buddy/session.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
+      - name: Verify generated Edge bundles match canonical sources
+        run: python scripts/generate_commonground_bundle.py --check
       - name: Run browser end-to-end acceptance tests
         env:
           STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
-          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: "1"
+          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.authenticated_acceptance == true && '1' || '0' }}
           STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
           STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
           STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
@@ -45,10 +58,17 @@ jobs:
           STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
           STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
+      - name: Test controlled-preview Study Buddy learner journey (read-only)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          STUDY_BUDDY_DEPLOYED_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/study-buddy-poc/study-buddy/
+        run: python -m unittest discover -s apps/study-buddy -p 'test_deployed_smoke.py' -v
       - name: Check existing synthetic-account credentials
+        if: always()
         id: authenticated_preflight
         shell: bash
         env:
+          STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.authenticated_acceptance == true && '1' || '0' }}
           STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
           STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
           STUDY_BUDDY_LEARNER_B_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_B_EMAIL }}
@@ -56,6 +76,14 @@ jobs:
           STUDY_BUDDY_EDUCATOR_EMAIL: ${{ secrets.STUDY_BUDDY_EDUCATOR_EMAIL }}
           STUDY_BUDDY_EDUCATOR_PASSWORD: ${{ secrets.STUDY_BUDDY_EDUCATOR_PASSWORD }}
         run: |
+          if [[ "$STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE" != "1" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Authenticated Study Buddy browser acceptance: BLOCKED"
+              echo "Explicit manual opt-in was not selected. No authentication attempt or learner progress write was made."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           missing=()
           for name in STUDY_BUDDY_LEARNER_A_EMAIL STUDY_BUDDY_LEARNER_A_PASSWORD STUDY_BUDDY_LEARNER_B_EMAIL STUDY_BUDDY_LEARNER_B_PASSWORD STUDY_BUDDY_EDUCATOR_EMAIL STUDY_BUDDY_EDUCATOR_PASSWORD; do
             if [[ -z "${!name}" ]]; then missing+=("$name"); fi
@@ -74,10 +102,10 @@ jobs:
             echo "All six existing synthetic-account secrets are present; the authenticated test class ran in the Chromium browser suite above." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Authenticated browser acceptance — READY
-        if: steps.authenticated_preflight.outputs.ready == 'true'
-        run: echo "All six existing synthetic-account secrets are present; authenticated Chromium test executed." >> "$GITHUB_STEP_SUMMARY"
+        if: always() && steps.authenticated_preflight.outputs.ready == 'true'
+        run: echo "All six existing synthetic-account secrets are present; inspect the authenticated Chromium test result above. Secret presence alone is not acceptance." >> "$GITHUB_STEP_SUMMARY"
       - name: Authenticated browser acceptance — BLOCKED
-        if: steps.authenticated_preflight.outputs.ready != 'true'
+        if: always() && steps.authenticated_preflight.outputs.ready != 'true'
         run: |
           echo "BLOCKED: one or more existing synthetic-account secrets are missing. No authentication attempt was made." >> "$GITHUB_STEP_SUMMARY"
       - name: Create and verify SHA-256 integrity manifest
@@ -90,12 +118,20 @@ jobs:
             apps/study-buddy/index.html \
             apps/study-buddy/app.js \
             apps/study-buddy/app.test.js \
+            apps/study-buddy/session.js \
+            apps/study-buddy/session.test.js \
             apps/study-buddy/solver.js \
             apps/study-buddy/solver.test.js \
             apps/study-buddy/local-resume.js \
             apps/study-buddy/local-resume.test.js \
+            apps/study-buddy/development-pathways.js \
+            supabase/functions/commonground-app/index.ts \
+            supabase/functions/study-buddy-poc/index.ts \
+            supabase/functions/study-buddy-poc/route-resolver.js \
+            scripts/generate_commonground_bundle.py \
             apps/study-buddy/test_browser.py \
             apps/study-buddy/test_authenticated_browser.py \
+            apps/study-buddy/test_deployed_smoke.py \
             apps/study-buddy/mvp.html \
             apps/study-buddy/test_mvp_browser.py \
             apps/study-buddy/README.md \

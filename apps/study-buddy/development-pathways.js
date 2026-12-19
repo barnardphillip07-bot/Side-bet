@@ -166,6 +166,17 @@ const ACTIVITIES = {
   }
 };
 
+export function developmentResponseRequirement(stageIndex) {
+  if (stageIndex === 3) return Object.freeze({ minLength: 30, purpose: "demonstration" });
+  if (stageIndex === 5) return Object.freeze({ minLength: 30, purpose: "transfer" });
+  return null;
+}
+
+export function isDevelopmentResponseReady(stageIndex, response) {
+  const requirement = developmentResponseRequirement(stageIndex);
+  return !requirement || String(response ?? "").trim().length >= requirement.minLength;
+}
+
 export function createDevelopmentActivity({ pathway, ageBand, focus } = {}) {
   const selectedPathway = DEVELOPMENT_PATHWAYS[pathway];
   if (!selectedPathway) throw new Error("Choose a supported development pathway.");
@@ -189,6 +200,6 @@ export function createDevelopmentActivity({ pathway, ageBand, focus } = {}) {
       { label: "Reflect", content: selectedActivity.reflect + " " + selectedPathway.reflection },
       { label: "Transfer", content: selectedActivity.transfer }
     ],
-    assessmentBoundary: "This is a guided learning activity, not a score, diagnosis, counselling service or mastery assessment. No response is recorded or saved. For a concern involving safety, coercion, abuse or immediate danger, stop and speak with a trusted adult or appropriate local support."
+    assessmentBoundary: "This is a guided learning activity, not a score, diagnosis, counselling service or mastery assessment. No response is recorded or saved. For a concern involving safety, coercion or abuse, stop and speak with a trusted adult or appropriate local support. If anyone is in immediate danger, contact local emergency services now. Do not share identifying details here."
   };
 }

@@ -34,7 +34,7 @@ class CommonGroundBundleTests(unittest.TestCase):
         self.assertEqual(assets["/study-buddy/solver.js"]["body"],(ROOT/"apps/study-buddy/solver.js").read_text(encoding="utf-8"))
 
     def test_missing_source_fails_closed(self):
-        with self.assertRaisesRegex(ValueError,"required bundle source missing"):
+        with self.assertRaisesRegex(ValueError,"required bundle source missing|Edge runtime source is incomplete"):
             BUNDLE.render_bundle("const ASSETS = {};",ROOT/"missing")
 
 if __name__=="__main__": unittest.main()

@@ -65,6 +65,64 @@ export function buildPrivateProgressRow(record) {
   };
 }
 
+const SESSION_COLUMNS = "session_id,created_at,lesson_id,explanation_level,results,first_try_correct,eventually_correct,question_count";
+
+function validateSessionLimit(limit) {
+  const value = Number(limit);
+  if (!Number.isInteger(value) || value < 1 || value > 50) throw new Error("Session history limit must be an integer from 1 to 50.");
+  return value;
+}
+
+/**
+ * List completed, learner-approved progress records for the signed-in learner.
+ * This table stores completed outcome summaries, not in-progress checkpoints.
+ */
+export async function getApprovedProgressSessions(client, limit = 20) {
+  const context = await getActiveStudyBuddyContext(client);
+  const safeLimit = validateSessionLimit(limit);
+  const { data, error } = await client.from("cg_study_buddy_sessions")
+    .select("session_id,created_at,lesson_id,explanation_level,first_try_correct,eventually_correct,question_count")
+    .eq("user_id", context.userId)
+    .order("created_at", { ascending: false })
+    .limit(safeLimit);
+  if (error) throw new Error("Could not retrieve your saved Study Buddy sessions. " + (error.message || ""));
+  if (!Array.isArray(data)) throw new Error("Study Buddy session history returned an invalid response.");
+  return data.map(row => ({
+    sessionId: row.session_id,
+    createdAt: row.created_at,
+    lessonId: row.lesson_id,
+    level: row.explanation_level,
+    firstTryCorrect: row.first_try_correct,
+    eventuallyCorrect: row.eventually_correct,
+    questionCount: row.question_count
+  }));
+}
+
+/** Retrieve one completed record by ID; owner filtering and RLS both apply. */
+export async function getApprovedProgressSession(client, sessionId) {
+  if (typeof sessionId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+    throw new Error("A valid saved session identifier is required.");
+  }
+  const context = await getActiveStudyBuddyContext(client);
+  const { data, error } = await client.from("cg_study_buddy_sessions")
+    .select(SESSION_COLUMNS)
+    .eq("user_id", context.userId)
+    .eq("session_id", sessionId)
+    .maybeSingle();
+  if (error) throw new Error("Could not reopen this saved Study Buddy session. " + (error.message || ""));
+  if (!data) throw new Error("This saved session is unavailable to the signed-in learner.");
+  return {
+    sessionId: data.session_id,
+    createdAt: data.created_at,
+    lessonId: data.lesson_id,
+    level: data.explanation_level,
+    results: data.results,
+    firstTryCorrect: data.first_try_correct,
+    eventuallyCorrect: data.eventually_correct,
+    questionCount: data.question_count
+  };
+}
+
 export async function saveApprovedProgress(client, record, approved) {
   if (approved !== true) throw new Error("Tick the learner approval control before saving.");
   const context = await getActiveStudyBuddyContext(client);
