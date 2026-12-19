@@ -43,7 +43,7 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
       - name: Run deterministic lesson tests
-        run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
+        run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js apps/study-buddy/c4po-mentorship-engine.test.mjs apps/study-buddy/c4po-contract-adapter.test.mjs
       - name: Verify generated Edge bundles match canonical sources
         run: python scripts/generate_commonground_bundle.py --check
       - name: Run browser end-to-end acceptance tests
@@ -116,6 +116,12 @@ jobs:
           sha256sum \
             apps/study-buddy/index.html \
             apps/study-buddy/app.js \
+            apps/study-buddy/c4po-mentorship-engine.mjs \
+            apps/study-buddy/c4po-mentorship-engine.test.mjs \
+            apps/study-buddy/C4PO-MENTORSHIP-ENGINE.md \
+            apps/study-buddy/c4po-contract-adapter.mjs \
+            apps/study-buddy/c4po-contract-adapter.test.mjs \
+            docs/study-buddy/C4PO-ADAPTER-INTEGRATION-001_Rev0.1.md \
             apps/study-buddy/app.test.js \
             apps/study-buddy/solver.js \
             apps/study-buddy/solver.test.js \
