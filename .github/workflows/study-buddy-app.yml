@@ -5,6 +5,7 @@ on:
       - study-buddy/working-poc-app-001
       - study-buddy/production-resume-poc-001
       - study-buddy/usable-learner-app-001
+      - study-buddy/cloud-session-reopen-001
   workflow_dispatch:
     inputs:
       authenticated_acceptance:
