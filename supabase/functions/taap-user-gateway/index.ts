@@ -20,9 +20,7 @@ function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export default {
-  fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
-    if (!isRequiredEdgeRegion(Deno.env.get("SB_REGION"))) return createRegionUnavailableResponse();
+const authenticatedHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     const contentLength = Number(req.headers.get("content-length") ?? "0");
     if (contentLength > 30_000) return json({ error: "request_too_large" }, 413);
@@ -189,5 +187,11 @@ export default {
     );
     if (actionError) return json({ error: "taap_action_rejected", detail: actionError.message }, 403);
     return json({ ok: true, action, itemId: result });
-  }),
+});
+
+export default {
+  fetch(req: Request) {
+    if (!isRequiredEdgeRegion(Deno.env.get("SB_REGION"))) return createRegionUnavailableResponse();
+    return authenticatedHandler(req);
+  },
 };
