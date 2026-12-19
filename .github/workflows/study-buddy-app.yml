@@ -5,6 +5,7 @@ on:
       - study-buddy/working-poc-app-001
       - study-buddy/production-resume-poc-001
       - study-buddy/usable-learner-app-001
+      - study-buddy/pr81-pr89-reconciliation-candidate-001
   workflow_dispatch:
     inputs:
       authenticated_acceptance:
