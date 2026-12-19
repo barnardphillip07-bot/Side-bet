@@ -18,9 +18,11 @@ revoke all privileges on table
   public.cg_safety_reports
 from anon;
 
+revoke maintain on table public.cg_knowledge_items from anon;
+
 commit;
 
 -- Post-change checks are in verify_effective_privileges.sql.
--- Expected: all eight anon table privileges are false for each target table;
--- RLS remains enabled; no anon policies exist; authenticated/service_role
--- effective privileges and all existing RLS policies remain unchanged.
+-- Expected: all eight anon table privileges are false for each of the seven target tables;
+-- public.cg_knowledge_items retains anon SELECT only; anon MAINTAIN is revoked.
+-- RLS, authenticated/service_role privileges and all existing RLS policies remain unchanged.
