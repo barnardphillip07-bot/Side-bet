@@ -116,11 +116,12 @@ jobs:
           sha256sum \
             apps/study-buddy/index.html \
             apps/study-buddy/app.js \
-            apps/study-buddy/c4po-mentorship-engine.mjs \\
-            apps/study-buddy/c4po-mentorship-engine.test.mjs \\
-            apps/study-buddy/c4po-contract-adapter.mjs \\
-            apps/study-buddy/c4po-contract-adapter.test.mjs \\
-            docs/study-buddy/C4PO-ADAPTER-INTEGRATION-001_Rev0.1.md \\
+            apps/study-buddy/c4po-mentorship-engine.mjs \
+            apps/study-buddy/c4po-mentorship-engine.test.mjs \
+            apps/study-buddy/C4PO-MENTORSHIP-ENGINE.md \
+            apps/study-buddy/c4po-contract-adapter.mjs \
+            apps/study-buddy/c4po-contract-adapter.test.mjs \
+            docs/study-buddy/C4PO-ADAPTER-INTEGRATION-001_Rev0.1.md \
             apps/study-buddy/app.test.js \
             apps/study-buddy/solver.js \
             apps/study-buddy/solver.test.js \
