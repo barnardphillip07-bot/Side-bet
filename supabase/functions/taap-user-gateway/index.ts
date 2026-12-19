@@ -1,5 +1,6 @@
 import { withSupabase } from "@supabase/server";
 import { canInvite, isAllowedTaapAction } from "./action-policy.mjs";
+import { createRegionUnavailableResponse, isRequiredEdgeRegion } from "../_shared/region-policy.mjs";
 
 type Json = Record<string, unknown>;
 const json = (value: Json, status = 200) =>
@@ -21,6 +22,7 @@ function isObject(value: unknown): value is Json {
 
 export default {
   fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
+    if (!isRequiredEdgeRegion(Deno.env.get("SB_REGION"))) return createRegionUnavailableResponse();
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     const contentLength = Number(req.headers.get("content-length") ?? "0");
     if (contentLength > 30_000) return json({ error: "request_too_large" }, 413);
