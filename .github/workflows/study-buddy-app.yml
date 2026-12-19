@@ -43,7 +43,7 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
       - name: Run deterministic lesson tests
-        run: node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
+        run: node --test apps/study-buddy/app.test.js apps/study-buddy/session.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js
       - name: Verify generated Edge bundles match canonical sources
         run: python scripts/generate_commonground_bundle.py --check
       - name: Run browser end-to-end acceptance tests
@@ -117,6 +117,8 @@ jobs:
             apps/study-buddy/index.html \
             apps/study-buddy/app.js \
             apps/study-buddy/app.test.js \
+            apps/study-buddy/session.js \
+            apps/study-buddy/session.test.js \
             apps/study-buddy/solver.js \
             apps/study-buddy/solver.test.js \
             apps/study-buddy/local-resume.js \
