@@ -33,13 +33,12 @@ Deno.serve((req: Request) => {
   if (["/", "/index.html", "/study-buddy/", "/study-buddy/index.html"].includes(route.assetPath)) {
     body = body.replace("</head>", ACCEPTANCE_RUNTIME_META + "</head>");
   }
-  const responseBody = req.method === "HEAD"
-    ? null
-    : new Blob([body], { type: asset.type });
-  const response = new Response(responseBody, {
+  // Return the source string directly. The Edge runtime previously exposed
+  // bundled HTML as text/plain despite the Blob MIME type; set the response
+  // Content-Type explicitly on the Response headers for browser rendering.
+  const response = new Response(req.method === "HEAD" ? null : body, {
     status: 200,
     headers: responseHeaders,
   });
-  response.headers.set("content-type", asset.type);
   return response;
 });
