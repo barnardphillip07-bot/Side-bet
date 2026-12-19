@@ -216,7 +216,16 @@
         <p class="note">This POC uses authored lessons and deterministic exercise checking. It is not a live AI tutor and does not claim to assess broad subject mastery.</p>
       </aside>
       <section class="card" aria-label="Learning workspace">
-        <div id="welcome"><span class="tag">READY WHEN YOU ARE</span><h2 style="margin-top:14px">Your learning workspace</h2><p class="muted">Your session guides you through an explanation, worked example, diagnostic check and practice question.</p><p class="muted">Lessons can be practised locally. Saving progress to CommonGround requires an active invited account.</p></div>
+        <div id="welcome"><span class="tag">READY WHEN YOU ARE</span><h2 style="margin-top:14px">Your learning workspace</h2><p class="muted">Your session guides you through an explanation, worked example, diagnostic check and practice question.</p><p class="muted">Lessons can be practised locally. Saving progress to CommonGround requires an active invited account.</p>
+        <section id="cloud-session-history" class="epistemic" aria-labelledby="cloud-session-history-title">
+          <h3 id="cloud-session-history-title">Your saved CommonGround sessions</h3>
+          <p class="note">View completed sessions saved to your account. Reopening here is a read-only review; unfinished lessons are recovered separately from this device only when local session recovery is enabled.</p>
+          <button id="cloud-session-history-refresh" type="button" class="secondary">Load my saved sessions</button>
+          <p id="cloud-session-history-status" class="note" role="status" aria-live="polite">Nothing is loaded until you choose to view your saved sessions.</p>
+          <div id="cloud-session-history-list" aria-live="polite"></div>
+          <div id="cloud-session-history-detail" class="note" aria-live="polite"></div>
+        </section>
+      </div>
         <div id="lesson-panel" hidden><div class="lesson-head"><div><span id="lesson-subject" class="tag"></span><h2 id="lesson-title" style="margin-top:8px"></h2></div><span class="tag">GUIDED LEARNING · POC</span></div>
           <div class="objective"><strong>Learning objective</strong><p id="objective"></p></div>
           <section id="learner-scaffold" class="epistemic" aria-labelledby="learner-scaffold-title"><p id="learner-scaffold-title" class="epistemic-title">Learning approach · selected context</p><p id="learner-scaffold-text" class="note" aria-live="polite">Use the explanation, identify what each quantity means, and check the worked example.</p></section>
