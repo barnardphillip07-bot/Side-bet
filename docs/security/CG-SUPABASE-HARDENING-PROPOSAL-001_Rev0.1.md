@@ -97,12 +97,12 @@ Anonymous requests against the seven tables should be denied at the privilege la
 
 Run the read-only verification query in verify_effective_privileges.sql after applying the proposed DDL to an isolated branch/test project. Acceptance requires:
 
-1. All seven tables still have RLS enabled.
-2. has_table_privilege('anon', ...) returns false for every table privilege, including MAINTAIN.
-3. No anonymous RLS policy has appeared on those seven tables.
-4. authenticated effective privileges match the pre-change snapshot and authenticated positive/negative tests pass.
-5. service_role effective privileges match the pre-change snapshot.
-6. public.cg_knowledge_items retains anon SELECT, loses anon MAINTAIN, and retains its existing anonymous published-read policy; test public published-read access and confirm anonymous writes/maintenance are unavailable.
+1. All seven target tables still have RLS enabled.
+2. For each of the seven target tables, has_table_privilege('anon', ...) returns false for all eight PostgreSQL 17 table privileges, including MAINTAIN.
+3. No anonymous or PUBLIC RLS policy is present on those seven tables.
+4. Authenticated effective privileges match the 19 December pre-change table-by-table baseline, and authenticated positive/negative tests pass.
+5. Service_role effective privileges match the 19 December pre-change baseline.
+6. public.cg_knowledge_items retains RLS and its existing anonymous published SELECT policy; anon has exactly SELECT (not MAINTAIN or any write privilege); authenticated and service_role privileges remain unchanged.
 7. The CommonGround invitation, board read, exchange, contribution and safety-report/appeal flows continue to pass as their intended authenticated roles.
 
 After isolated tests pass, generate a real migration using the Supabase CLI workflow and run supabase test db plus the security advisors. That later migration is a separate change requiring explicit approval; no migration number is allocated here.
