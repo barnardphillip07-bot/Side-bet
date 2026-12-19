@@ -264,6 +264,21 @@ test("approved context requires a verified coverage receipt and rejects sensitiv
   });
   const b = createC4POStudyBuddyAdapters(sensitive.providers);
   await assert.rejects(b.continuity.loadApprovedContext({ approvedOnly: true }), /Sensitive learner field/);
+
+  const rawMessage = fixtures({
+    learnerContinuity: {
+      async loadApprovedContext() {
+        return {
+          records: [{ rawMessage: "private learner input" }],
+          provenance: [],
+          coverageReceipt: { receiptRef: "coverage-1" }
+        };
+      },
+      async appendApprovedLearningRecord() { throw new Error("not expected"); }
+    }
+  });
+  const c = createC4POStudyBuddyAdapters(rawMessage.providers);
+  await assert.rejects(c.continuity.loadApprovedContext({ approvedOnly: true }), /Sensitive learner field/);
 });
 
 test("learner summary persistence requires consent and an independently verified exact receipt", async () => {
