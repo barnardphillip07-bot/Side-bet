@@ -1,67 +1,60 @@
--- READ-ONLY verification query — run only after the proposed DDL is
--- reviewed and applied to an isolated branch/test project.
--- It does not modify any database objects or rows.
+-- READ-ONLY post-change verification query.
+-- Run only in an isolated Supabase branch/test project after the proposal DDL.
+-- It compares effective privileges to the live pre-change baseline recorded in Rev 0.2.
+-- It never changes schema, roles, policies, or data.
 
-with targets(table_name) as (
-  values
-    ('cg_entries'),
-    ('cg_exchanges'),
-    ('cg_knowledge_versions'),
-    ('cg_learning_notes'),
-    ('cg_moderation_actions'),
-    ('cg_safety_appeals'),
-    ('cg_safety_reports')
+WITH targets(table_name, expected_authenticated) AS (
+  VALUES
+    ('cg_entries', ARRAY['INSERT','MAINTAIN','SELECT']::text[]),
+    ('cg_exchanges', ARRAY['INSERT','MAINTAIN','SELECT']::text[]),
+    ('cg_knowledge_versions', ARRAY['MAINTAIN','SELECT']::text[]),
+    ('cg_learning_notes', ARRAY['INSERT','MAINTAIN','SELECT']::text[]),
+    ('cg_moderation_actions', ARRAY['INSERT','MAINTAIN','SELECT']::text[]),
+    ('cg_safety_appeals', ARRAY['INSERT','MAINTAIN','SELECT','UPDATE']::text[]),
+    ('cg_safety_reports', ARRAY['INSERT','MAINTAIN','SELECT','UPDATE']::text[])
 ),
-privileges(privilege_type) as (
-  values
-    ('SELECT'),
-    ('INSERT'),
-    ('UPDATE'),
-    ('DELETE'),
-    ('TRUNCATE'),
-    ('REFERENCES'),
-    ('TRIGGER'),
-    ('MAINTAIN')
+privileges(privilege_type) AS (
+  VALUES ('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER'),('MAINTAIN')
+),
+actual AS (
+  SELECT t.table_name, c.relrowsecurity AS rls_enabled,
+    COALESCE(array_agg(p.privilege_type ORDER BY p.privilege_type) FILTER (WHERE has_table_privilege('anon',format('public.%I',t.table_name),p.privilege_type)), ARRAY[]::text[]) AS anon_privileges,
+    COALESCE(array_agg(p.privilege_type ORDER BY p.privilege_type) FILTER (WHERE has_table_privilege('authenticated',format('public.%I',t.table_name),p.privilege_type)), ARRAY[]::text[]) AS authenticated_privileges,
+    COALESCE(array_agg(p.privilege_type ORDER BY p.privilege_type) FILTER (WHERE has_table_privilege('service_role',format('public.%I',t.table_name),p.privilege_type)), ARRAY[]::text[]) AS service_role_privileges,
+    t.expected_authenticated
+  FROM targets t
+  JOIN pg_class c ON c.relname=t.table_name
+  JOIN pg_namespace n ON n.oid=c.relnamespace AND n.nspname='public'
+  CROSS JOIN privileges p
+  GROUP BY t.table_name,c.relrowsecurity,t.expected_authenticated
 )
-select
-  t.table_name,
-  c.relrowsecurity as rls_enabled,
-  bool_and(
-    not has_table_privilege(
-      'anon',
-      format('public.%I', t.table_name),
-      p.privilege_type
-    )
-  ) as anon_has_no_effective_table_privileges,
-  not exists (
-    select 1
-    from pg_policies pol
-    where pol.schemaname = 'public'
-      and pol.tablename = t.table_name
-      and ('anon' = any(pol.roles) or 'public' = any(pol.roles))
-  ) as no_anon_rls_policy,
-  string_agg(p.privilege_type, ', ' order by p.privilege_type) filter (
-    where has_table_privilege(
-      'authenticated',
-      format('public.%I', t.table_name),
-      p.privilege_type
-    )
-  ) as authenticated_effective_privileges,
-  string_agg(p.privilege_type, ', ' order by p.privilege_type) filter (
-    where has_table_privilege(
-      'service_role',
-      format('public.%I', t.table_name),
-      p.privilege_type
-    )
-  ) as service_role_effective_privileges
-from targets t
-join pg_class c on c.relname = t.table_name
-join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-cross join privileges p
-group by t.table_name, c.relrowsecurity
-order by t.table_name;
+SELECT table_name, rls_enabled,
+  anon_privileges = ARRAY[]::text[] AS anon_has_no_effective_table_privileges,
+  NOT EXISTS (SELECT 1 FROM pg_policies pol WHERE pol.schemaname='public' AND pol.tablename=actual.table_name AND ('anon'=ANY(pol.roles) OR 'public'=ANY(pol.roles))) AS no_anon_or_public_rls_policy,
+  authenticated_privileges, authenticated_privileges = expected_authenticated AS authenticated_baseline_preserved,
+  service_role_privileges,
+  service_role_privileges = ARRAY['DELETE','INSERT','MAINTAIN','REFERENCES','SELECT','TRIGGER','TRUNCATE','UPDATE']::text[] AS service_role_baseline_preserved
+FROM actual ORDER BY table_name;
 
--- Acceptance: every row must have rls_enabled = true,
--- anon_has_no_effective_table_privileges = true, and
--- no_anon_rls_policy = true. Compare authenticated/service_role privileges
--- with the pre-change baseline in the proposal document.
+-- Public published-knowledge exception: anon must have SELECT only.
+WITH privileges(privilege_type) AS (
+  VALUES ('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER'),('MAINTAIN')
+)
+SELECT c.relrowsecurity AS rls_enabled,
+  COALESCE(array_agg(p.privilege_type ORDER BY p.privilege_type) FILTER (WHERE has_table_privilege('anon','public.cg_knowledge_items',p.privilege_type)), ARRAY[]::text[]) AS anon_effective_privileges,
+  has_table_privilege('anon','public.cg_knowledge_items','SELECT') AS anon_select_retained,
+  NOT has_table_privilege('anon','public.cg_knowledge_items','MAINTAIN') AS anon_maintain_revoked,
+  EXISTS (SELECT 1 FROM pg_policies pol WHERE pol.schemaname='public' AND pol.tablename='cg_knowledge_items' AND 'anon'=ANY(pol.roles) AND pol.cmd='SELECT') AS anon_published_select_policy_retained,
+  NOT EXISTS (SELECT 1 FROM pg_policies pol WHERE pol.schemaname='public' AND pol.tablename='cg_knowledge_items' AND 'anon'=ANY(pol.roles) AND pol.cmd <> 'SELECT') AS no_anon_write_policy,
+  (array_agg(p.privilege_type ORDER BY p.privilege_type) FILTER (WHERE has_table_privilege('authenticated','public.cg_knowledge_items',p.privilege_type))) = ARRAY['MAINTAIN','SELECT']::text[] AS authenticated_baseline_preserved,
+  (array_agg(p.privilege_type ORDER BY p.privilege_type) FILTER (WHERE has_table_privilege('service_role','public.cg_knowledge_items',p.privilege_type))) = ARRAY['DELETE','INSERT','MAINTAIN','REFERENCES','SELECT','TRIGGER','TRUNCATE','UPDATE']::text[] AS service_role_baseline_preserved
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN privileges p
+WHERE n.nspname='public' AND c.relname='cg_knowledge_items'
+GROUP BY c.relrowsecurity;
+
+-- Acceptance: seven target rows have RLS on, no anon effective privileges,
+-- no anon/PUBLIC policies, and authenticated/service_role baselines unchanged.
+-- cg_knowledge_items has RLS on, anon_effective_privileges = {SELECT},
+-- anon SELECT retained, MAINTAIN revoked, public-read policy retained,
+-- no anon write policy, and authenticated/service_role baselines unchanged.
+-- Catalog checks do not replace pgTAP or real API positive/negative tests.
