@@ -22,7 +22,8 @@ const FORBIDDEN_KEYS = new Set([
   "rawconversationtranscript", "conversationtranscript", "rawtranscript",
   "diagnosis", "diagnosislabel", "sensitivedisclosure",
   "behaviourscore", "behaviorscore", "engagementscore",
-  "answerkey", "solutionkey"
+  "answerkey", "solutionkey", "rawmessage", "learnermessage", "rawanswer",
+  "learneranswer", "rawresponse"
 ]);
 
 const REQUIRED = {
@@ -184,8 +185,11 @@ export function createC4POStudyBuddyAdapters(providers = {}) {
       }
       if (!memory.coverageReceipt) throw new Error("Context coverage receipt is required.");
       assertNoSensitiveFields(memory.records, "approvedContext.records");
+      assertNoSensitiveFields(memory.provenance, "approvedContext.provenance");
       requireVerified(
-        await provenanceVerifier.verifyContextReceipt(memory.coverageReceipt),
+        await provenanceVerifier.verifyContextReceipt({
+          receipt: memory.coverageReceipt, records: memory.records, provenance: memory.provenance
+        }),
         "Knowledge Snowflake context coverage"
       );
       return {
@@ -206,6 +210,9 @@ export function createC4POStudyBuddyAdapters(providers = {}) {
           throw new Error("Learning summary must explicitly exclude " + exclusion + ".");
         }
       }
+      requireText(record.summary, "learning summary");
+      requireText(record.learnerRef, "learning summary learnerRef");
+      requireText(record.sessionId, "learning summary sessionId");
       assertNoSensitiveFields(record, "learningSummary");
       const consent = requireVerified(
         await consentVerifier.verifyConsent({
@@ -227,7 +234,7 @@ export function createC4POStudyBuddyAdapters(providers = {}) {
       const receipt = write?.receipt ?? write;
       assertWriteReceipt(receipt);
       const verification = requireVerified(
-        await provenanceVerifier.verifyWriteReceipt(receipt),
+        await provenanceVerifier.verifyWriteReceipt({ receipt, record, idempotencyKey }),
         "Knowledge Snowflake write receipt"
       );
       return {
