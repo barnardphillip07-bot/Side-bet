@@ -204,6 +204,10 @@ No live project change is authorized by this record. Any later migration, Auth s
 
 ## 7. Source references
 
+- Supabase Edge Function HTML response restriction: https://supabase.com/docs/guides/functions/http-methods
+- Supabase Edge Function limits and custom-domain HTML caveat: https://supabase.com/docs/guides/functions/limits
+- Supabase custom domains are API-oriented and not intended for frontend app hosting: https://supabase.com/docs/guides/platform/custom-domains
+
 - Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
 - Supabase securing your data: https://supabase.com/docs/guides/database/secure-data
 - Supabase password security: https://supabase.com/docs/guides/auth/password-security
@@ -227,4 +231,4 @@ The current Supabase organization is Free. No isolated development branch exists
 
 ## 9. Study Buddy frontend hosting correction — 19 December 2026
 
-Supabase's current Edge Function Routing documentation states that ordinary project URLs rewrite GET responses with text/html to text/plain; HTML is supported only with a custom domain. The deployed static-asset function source does set the asset MIME type, so a header-only patch is not the remedy. The prior failed smoke check (HTTP 200 with text/plain) is consistent with this platform restriction. The learner UI should be served from its existing authorised static-frontend host and Edge Functions should remain API endpoints. The canonical frontend source/hosting configuration is still access-blocked and must be recovered before a hosting change is made. No deployment or frontend rewrite is authorised by this proposal.
+Supabase's current Edge Function Routing documentation states that ordinary project URLs rewrite GET responses with text/html to text/plain; HTML responses are allowed only with a custom domain. However, Supabase's Custom Domains documentation also states that custom domains are not intended for hosting frontend apps, including through Edge Functions. Therefore a custom API domain is not the recommended frontend-hosting workaround. The deployed static-asset function source does set the asset MIME type, so a header-only patch is not the remedy. The prior failed smoke check (HTTP 200 with text/plain) is consistent with this platform restriction. The learner UI should be served from its existing authorised static-frontend host and Edge Functions should remain API endpoints. The canonical frontend source/hosting configuration is still access-blocked and must be recovered before a hosting change is made. No deployment or frontend rewrite is authorised by this proposal.
