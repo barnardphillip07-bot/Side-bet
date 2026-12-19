@@ -2,6 +2,6 @@
   "name": "dingoos-commonground-poc",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test app.test.js" },
+  "scripts": { "test": "node --test app.test.js taap-region-contract.test.mjs ../../supabase/functions/_shared/region-policy.test.mjs" },
   "engines": { "node": ">=20" }
 }
