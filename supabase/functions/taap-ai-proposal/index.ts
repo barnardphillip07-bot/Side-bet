@@ -1,3 +1,5 @@
+import { createRegionUnavailableResponse, isRequiredEdgeRegion } from "../_shared/region-policy.mjs";
+
 const json = (value: Record<string, unknown>, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -41,6 +43,7 @@ const CLASSIFICATIONS = new Set(["public", "community", "confidential", "restric
 
 export default {
   async fetch(req: Request): Promise<Response> {
+    if (!isRequiredEdgeRegion(Deno.env.get("SB_REGION"))) return createRegionUnavailableResponse();
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
     const supplied = req.headers.get("x-c4po-service-token") ?? "";

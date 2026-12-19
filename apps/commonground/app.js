@@ -407,8 +407,7 @@ async function sendInvitation(){
  const email=$("invite-email").value.trim().toLowerCase(),role=$("invite-role").value;
  if(!email||!email.includes("@")){showMessage("invite-admin-feedback","Enter a valid email address.");return;}
  try{
-  const {data,error}=await client.functions.invoke("taap-user-gateway",{body:{action:"invite",email,assignedRole:role}});
-  if(error)throw error;
+  const data=await invokeTAAP({action:"invite",email,assignedRole:role});
   $("invite-email").value="";
   showMessage("invite-admin-feedback",data?.message??"Invitation request submitted.");
  }catch(error){showMessage("invite-admin-feedback",error?.message??"Invitation failed. Admin MFA (AAL2), Edge Function deployment and DINGOOS_APP_ORIGIN must be configured.");}
