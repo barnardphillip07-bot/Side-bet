@@ -1,9 +1,9 @@
 # CommonGround / Study Buddy Supabase hardening proposal
 
 **Record:** CG-SUPABASE-HARDENING-PROPOSAL-001  
-**Revision:** 0.1  
-**Date:** 18 December 2026  
-**Status:** CANDIDATE PROPOSAL — NOT APPLIED / NOT RELEASE APPROVED  
+**Revision:** 0.2  
+**Date:** 19 December 2026  
+**Status:** CANDIDATE PROPOSAL REV 0.2 — NOT APPLIED / NOT RELEASE APPROVED  
 **Workspace:** Side-bet only  
 **Target assessed:** Supabase project commonground-app-poc  
 **Separate project:** study-buddy-acceptance (not the target of the seven-table revoke)
@@ -14,13 +14,13 @@ Approve this as a proposal for isolated verification, not as authority to change
 
 The proposal has three work packages:
 
-1. Revoke unnecessary effective anon table privileges from seven CommonGround public tables in commonground-app-poc, while preserving RLS and all authenticated / service_role grants.
+1. Revoke unnecessary effective anon table privileges from seven CommonGround public tables in commonground-app-poc, and separately revoke only the unnecessary PostgreSQL 17 MAINTAIN privilege on public.cg_knowledge_items while preserving its intentional anonymous SELECT path, RLS and all authenticated / service_role grants.
 2. Record the leaked-password protection limitation accurately: the Supabase organisation is currently on Free, while Supabase documents the control as Pro-and-above. Keep the existing invitation-only email OTP/magic-link flow; do not claim the setting is enabled.
 3. Pin user-data-processing Edge Function calls to Sydney (ap-southeast-2), reject requests executing in another region before business operations, and independently verify both the response region and function runtime region.
 
 No DDL, Auth settings, Edge Function deployment, client code, secrets, production data, learner data or protected -cell source is changed by this PR.
 
-## 2. Live evidence snapshot (read-only, 18 Dec 2026)
+## 2. Live evidence snapshot (read-only, refreshed 19 Dec 2026)
 
 ### Project and plan scope
 
@@ -47,7 +47,7 @@ The following seven tables in public have RLS enabled, but no policy addressed t
 
 The pre-change effective-privilege snapshot also shows that authenticated has the role grants required by the existing policies and service_role has its existing server privileges. The DDL in this proposal names only anon; it does not touch those roles.
 
-**Important exclusion:** public.cg_knowledge_items is not part of this revoke. It has an explicit anonymous SELECT policy for public, published knowledge. Do not remove that published-read path as part of this work.
+**Public-read exception:** public.cg_knowledge_items is excluded from the seven-table REVOKE ALL. It has an explicit anonymous SELECT policy for public, published knowledge. The 19 December effective-privilege query found anon currently has both SELECT and MAINTAIN on this table. Preserve SELECT and its published-read policy, but revoke only the unnecessary MAINTAIN privilege. Do not remove or broaden the published-read path.
 
 ### Password security finding
 
@@ -81,7 +81,7 @@ The proposed SQL is deliberately stored under supabase/proposals/, **not** under
 
 File: supabase/proposals/CG-SUPABASE-HARDENING-001/001_revoke_anon_grants.sql
 
-It revokes ALL PRIVILEGES from anon on only the seven tables above. This includes any table-level privileges such as SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER and MAINTAIN that are effective on the current PostgreSQL version.
+It revokes ALL PRIVILEGES from anon on only the seven tables above. It also revokes only MAINTAIN from anon on public.cg_knowledge_items, preserving the intended SELECT grant and published-read RLS policy. The seven-table revoke includes SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER and MAINTAIN effective on PostgreSQL 17.
 
 It does **not**:
 - disable RLS or modify any policy;
@@ -102,7 +102,7 @@ Run the read-only verification query in verify_effective_privileges.sql after ap
 3. No anonymous RLS policy has appeared on those seven tables.
 4. authenticated effective privileges match the pre-change snapshot and authenticated positive/negative tests pass.
 5. service_role effective privileges match the pre-change snapshot.
-6. The existing cg_knowledge_items anonymous published SELECT test still passes.
+6. public.cg_knowledge_items retains anon SELECT, loses anon MAINTAIN, and retains its existing anonymous published-read policy; test public published-read access and confirm anonymous writes/maintenance are unavailable.
 7. The CommonGround invitation, board read, exchange, contribution and safety-report/appeal flows continue to pass as their intended authenticated roles.
 
 After isolated tests pass, generate a real migration using the Supabase CLI workflow and run supabase test db plus the security advisors. That later migration is a separate change requiring explicit approval; no migration number is allocated here.
@@ -214,3 +214,17 @@ No live project change is authorized by this record. Any later migration, Auth s
 - Supabase changelog: https://supabase.com/changelog?tags=edge-functions
 
 **Final disposition:** a reviewed engineering proposal is prepared. The database change is a narrow least-privilege correction; the password control is plan-gated and not falsely marked complete; regional execution is specified with client, server, CORS and independent evidence checks. The proposal is not permission to make live changes.
+
+## 8. Live ACL reassessment — 19 December 2026 (read-only)
+
+The current commonground-app-poc project is aoddewfkyzpmljxhzzca, ACTIVE_HEALTHY in ap-southeast-2, PostgreSQL 17.12. A fresh catalog/effective-privilege query confirms the seven-table findings remain present. Every one of the seven target tables has RLS enabled and no anon policy; anonymous table grants remain broader than the intended policy surface even though RLS currently denies anon rows. Authenticated and service_role baselines were captured for post-change comparison.
+
+The same query exposed one additional privilege outside the seven-table list: public.cg_knowledge_items has anon MAINTAIN and SELECT, plus an explicit anon SELECT policy for public, published knowledge. The intended public-read exception is valid; the MAINTAIN privilege is not required for that feature. Revision 0.2 therefore adds REVOKE MAINTAIN ON TABLE public.cg_knowledge_items FROM anon and a dedicated post-change check that expects anon effective privileges to equal SELECT only. No grant, RLS policy or data was changed during this reassessment.
+
+The separate study-buddy-acceptance project (kvonywoqyaylqsfpscfj) is also ACTIVE_HEALTHY in ap-southeast-2, PostgreSQL 17.12. Its current public ACL inventory shows only authenticated access for cg_profiles and cg_study_buddy_sessions; the CommonGround seven-table revoke is not applicable there. Its existing Auth advisor warning for leaked-password protection remains open, consistent with the Free organization plan.
+
+The current Supabase organization is Free. No isolated development branch exists under commonground-app-poc at this check (only main was returned). Therefore the proposal has not been executed or post-change tested. An isolated branch must be cost-quoted and approved before database DDL or post-change verification. No production SQL, migration or Edge deployment was run.
+
+## 9. Study Buddy frontend hosting correction — 19 December 2026
+
+Supabase's current Edge Function Routing documentation states that ordinary project URLs rewrite GET responses with text/html to text/plain; HTML is supported only with a custom domain. The deployed static-asset function source does set the asset MIME type, so a header-only patch is not the remedy. The prior failed smoke check (HTTP 200 with text/plain) is consistent with this platform restriction. The learner UI should be served from its existing authorised static-frontend host and Edge Functions should remain API endpoints. The canonical frontend source/hosting configuration is still access-blocked and must be recovered before a hosting change is made. No deployment or frontend rewrite is authorised by this proposal.
