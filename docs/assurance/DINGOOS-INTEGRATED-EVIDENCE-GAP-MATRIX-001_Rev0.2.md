@@ -256,3 +256,29 @@ Read-only evidence recovered in this continuation:
 **Disposition:** USER-DIRECTION RECORDED / EXISTING COMPONENTS AND HISTORICAL DESIGNS RECOVERED / END-TO-END IMMEDIATE RECALL, SWARM CLEAN-ROOM ENFORCEMENT AND ZERO-AVOIDABLE-DRIFT ACCEPTANCE NOT VERIFIED / POC AND RELEASE HOLD UNCHANGED.
 
 **Next authorised delta:** map this section to the existing #1, #16, #20, #54, #56, #91, #101, #102, #103 and #107 source artifacts and exact runtime call sites. Do not create a replacement design. Preserve the PR #109 learner interface and PR #120 candidate unchanged. No protected repository change, merge, production write, migration, deployment, learner-data write or campaign write is authorised by this documentation update.
+
+
+### 10.8 Verified retrieval technology and current Supabase search boundary
+
+A read-only inspection of the live `commonground-app-poc` PostgreSQL project on 20 December 2026 established:
+
+- The `vector` / pgvector extension is **not installed** in this project. No vector or HNSW index exists in the inspected application/research schemas.
+- The existing `public.cg_knowledge_items.search_document` column is a PostgreSQL `tsvector`, with a GIN index.
+- The existing `public.cg_encyclopaedia_search_snowflake` function uses `websearch_to_tsquery('simple', ...)` and `ts_rank_cd`; it limits results to non-deleted, published, public/community knowledge rows with non-null Snowflake object/version pointers.
+- At this read-only checkpoint, `cg_knowledge_items=0` and `cg_knowledge_versions=0`. The current RPC therefore has no published canonical-pointer projection rows to return.
+- This is a deterministic lexical retrieval primitive with an appropriate GIN access path; it is **not** evidence of complete historical conversation recall, semantic recall, swarm context propagation or live canonical Snowflake object-byte retrieval.
+
+No extension, vector column, embedding, index, migration or database setting was changed.
+
+### 10.9 Research constraints and references for the existing architecture
+
+Use these current external references as implementation constraints, not as authority to install a new vendor service or alter the database:
+
+- Supabase's [hybrid search guide](https://supabase.com/docs/guides/ai/hybrid-search) combines PostgreSQL full-text search (`tsvector`/GIN) with `pgvector` semantic search. This supports a future measured hybrid-retrieval evaluation while retaining the current exact/lexical path.
+- Supabase's [HNSW index guidance](https://supabase.com/docs/guides/ai/vector-indexes/hnsw-indexes) describes approximate nearest-neighbour retrieval and explicitly notes the speed/throughput versus exact-recall trade-off. HNSW must not become the sole authority for exact IDs, critical decisions, protected-source constraints, version resolution or completeness. Compare exact/lexical, graph and semantic results against a frozen corpus before any adoption.
+- [OpenTelemetry context propagation](https://opentelemetry.io/docs/concepts/context-propagation/) provides trace/span correlation across service and process boundaries. Its [baggage security guidance](https://opentelemetry.io/docs/concepts/signals/baggage/) warns that baggage can propagate to external services; do not put credentials, private source payloads, raw conversations or unnecessary personal data in trace context.
+- OWASP's [AI Agent Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html) calls for trust boundaries, validated inter-agent communication, identity/permission checks, memory/context isolation, circuit breakers, replay rejection, least privilege and human review for high-risk actions.
+- OWASP's 2026 Agentic Application risk references explicitly cover [insecure inter-agent communication](https://genai.owasp.org/agentic-applications-2026/asi07-insecure-inter-agent-communication/), [cascading failures](https://genai.owasp.org/agentic-applications-2026/asi08-cascading-failures/) and [rogue agents](https://genai.owasp.org/agentic-applications-2026/asi10-rogue-agents/). These map directly to the existing DingoOS C2PO/DDEP, C4PO swarm, C5PO/SEARM and clean-room boundaries.
+- The [W3C PROV Data Model](https://www.w3.org/TR/prov-dm/) provides a technology-independent model for entities, activities, agents, derivations and responsibility. Use it as a mapping reference for existing Snowflake lineage rather than creating a competing provenance ledger.
+
+**Result:** the architectural direction is consistent with current authoritative guidance, but the live Supabase project currently demonstrates only a bounded lexical search index over an empty CommonGround knowledge projection. Semantic/hybrid recall, full historical record ingestion, graph-resolved cross-generation recall, trace-linked swarm context, clean-room enforcement and measured low-latency resume remain unverified. Preserve the existing GIN-backed search path and evaluate only source-backed deltas under #54/#56/#91/#93; no migration or extension addition is authorised here.
