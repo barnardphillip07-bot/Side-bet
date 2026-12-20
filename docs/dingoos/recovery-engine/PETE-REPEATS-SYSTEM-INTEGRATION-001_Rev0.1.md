@@ -188,3 +188,21 @@ A historical Library compilation (`Pasted text(7).txt`, 133,685 bytes) includes 
 - Report measured hot/warm/cold latency distributions, source coverage denominator, precision/recall, false-positive/negative rates and C5PO/SEARM independent review. Do not report literal zero latency or system-wide acceptance without those results.
 
 **Current disposition:** owner requirement RECORDED; existing component and research infrastructure PRESERVED; selected published-knowledge projection PARTIALLY INTEGRATED; canonical all-generation recall, complete historical-turn ingestion, exact-blob retrieval, live C4PO/DDEP boundary binding, swarm/clean-room enforcement and latency qualification remain NOT VERIFIED. No deployment, migration, extension installation, production write, protected-repository change, learner-data write or release approval is made by this documentation commit.
+
+
+### 11.6 Original Library source provenance — recovered 20 December 2026
+
+The existing Section 11 continuity design is now cross-referenced to the underlying Library source artifacts. This is provenance metadata only; original source contents are not copied into this public integration document.
+
+| Library source | Library metadata | Exact original-byte SHA-256 | Source disposition |
+|---|---|---|---|
+| `Pasted text(20261219-043253).txt` | 10,533 bytes; created 2026-12-19; `model_generated=false` | `e6f584e743c7ff007c5c4810c75f4a26749ca138ff2a5952bf0133e2bb021f1a` | Existing Infinite Snowflake / Infinite Snowball architecture source |
+| `Pasted markdown.md` | 12,468 bytes; created 2026-12-14; `model_generated=false` | `f1ab8cd61a0a59e666becacb68b86fa2cb25bfc2f34e571c86ec5524ecad6c2c` | Existing cognitive-continuity policy proposal with authority map and C4PO/C5PO/C2PO separation |
+
+Both original files were retrieved from the user's Library, read in full, materialized as raw files and hashed. The computed byte counts match the Library metadata. Their designs predate this PR's Section 11 and are source inputs to be preserved, not new assistant-originated architecture.
+
+A read-only query against the inspected CommonGround `dingoos_research.source_records` table found no match for either exact Library filename or the associated Library file references. Therefore their current status is **LIBRARY_SOURCE_RECOVERED / BYTE_IDENTITY_VERIFIED / CANONICAL_SNOWFLAKE_SOURCE_REGISTRATION_NOT_EVIDENCED**. Do not infer canonical ingestion from Library availability, hashes, this document or the successful component workflow. Use the existing #54 source-admission path when its authenticated canonical writer is available; do not create a duplicate source registry or database.
+
+A fresh root-recursive Library metadata listing returned 987 entries (898 files and 89 folders) across five complete cursor pages. This supersedes the older 663-entry checkpoint as the current Library metadata count, but does not establish complete content-level inspection or ingestion.
+
+The separate historical `Pasted text(7).txt` compilation remains a partial historical code compilation, not an authenticated canonical C2PO/DDEP/SF-01 runtime source. Preserve its distinct provenance and do not merge it into these two source records.
