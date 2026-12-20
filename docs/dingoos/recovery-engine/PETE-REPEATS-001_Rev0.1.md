@@ -4,7 +4,7 @@
 - Revision: 0.1.0
 - Parent: DingoOS Recovery Engine / RE-005 integration
 - Governing controls: CC-01, SC-01, DW-01, NA-01, SF-01, DR-01; DINGOOS-AI-FAILURE-MANAGEMENT-001 (#101)
-- Status: **DETERMINISTIC SCREENING COMPONENT IMPLEMENTED; RECOVERY ENGINE CI TESTS PASSED; DINGOOS RUNTIME ORCHESTRATOR INTEGRATION NOT VERIFIED**
+- Status: **DETERMINISTIC SCREENING + EXECUTABLE FAIL-CLOSED RELEASE ADAPTER IMPLEMENTED; LIVE DINGOOS RUNTIME INTEGRATION NOT VERIFIED**
 - Classification: Derived integration component. It does not supersede or replace any original DingoOS architecture.
 
 ## 1. Purpose
@@ -105,3 +105,34 @@ No new persistent table or independent event store is introduced by this increme
 - Repository inspection found the accessible Horizon repository describes itself as a standalone GitHub Pages frontend POC with local mock data; its root contains a large README and documentation, not an authenticated production response-service implementation.
 - The canonical private DingoOS repository remains inaccessible to the connected GitHub identity. No authenticated C2PO/DDEP/SF-01 runtime response-release call site was recovered in the writable Side-bet package.
 - Therefore no live response-path adapter, production history retrieval, canonical persistence writer, UI runtime change, or deployment is claimed. Those changes must be made in the authoritative runtime repository once its source and write access are available.
+
+
+## 9. Executable release-gate increment (2026-12-14)
+
+The existing Recovery Engine component is retained. The new `dingoos_recovery.release_gate` adapter composes it with injected interfaces to the existing DingoOS authorities; it does not introduce another history store, task registry, evidence ledger, coordinator or agent.
+
+### 9.1 Required adapters
+
+- `ContextLoader`: immutable `ReleaseContext` from the existing CC-01 / SC-01 / DW-01 path. The snapshot includes task/scope identity, relevant exposure records with source references, explicit-repeat and correction intent, and optional semantic retrieval candidates.
+- `ReceiptVerifier`: trusted RE-001 verification for the exact scope. R0 no-match requires authenticated receipt identity, valid inventory digest, completed pagination, zero omitted or uninspected surfaces, and independent coverage validation. The adapter does not invent a signature scheme.
+- `AuditEventWriter`: existing DR-01 / RE-005 evidence writer. Receives protocol/version, response ID, candidate SHA-256, task/scope/caller references, verified receipt reference, decision and redacted match report. Candidate response text is never copied into this audit payload.
+- `assert_response_release_allowed`: the hard release assertion. Only an R0/ALLOW report with a non-empty persisted audit reference passes.
+
+### 9.2 Deterministic decision and failure policy
+
+- R0/ALLOW: valid explicit repeat; sourced correction; or lexical no-match with verified complete coverage.
+- R1/REVIEW: partial overlap, semantic-only candidate, incomplete/unverified coverage. Block release pending review/revision.
+- R2/REVISE: exact or near-verbatim prior exposure. Block release pending revision.
+- R3/CONTINUE: same-task completed/accepted deliverable is repeated. Block the draft and resume from the authorised unfinished action.
+- R4/CONTINUE: authoritative task/scope mismatch. Block the draft and re-anchor from current CC-01/SC-01 state.
+- Missing context, malformed or unreferenced exposure, conflicting exposure identity, receipt-verifier failure, audit-writer failure, or missing audit reference raises `ReleaseGateUnavailable`; it never becomes a clean pass.
+- Semantic similarity remains an advisory R1 signal. It cannot independently suppress a response or promote a no-match to R0.
+- The adapter is side-effect free except for the injected, existing audit writer. Decision/report content is deterministic for stable inputs; the caller supplies a stable response ID.
+
+### 9.3 Tests and evidence
+
+The new release-gate suite covers verified and forged/incomplete coverage, wrong-scope receipts, exact duplicates, completed-task regression, scope mismatch priority, explicit repeat, sourced correction, semantic advisory behaviour, missing source references, conflicting exposure IDs, context/verifier/audit failures, stable results, and hard release assertion. CI must run the full existing `tests/recovery_engine` suite on the exact branch commit.
+
+### 9.4 Deployment boundary
+
+This is an executable and testable release-gate adapter, not proof that a live DingoOS response is intercepted. The current accessible repository does not expose an authenticated C2PO/DDEP/SF-01 response-release call site. The connected GitHub identity still cannot inspect the canonical private `-cell` DingoOS repository. No production UI, runtime hook, Supabase function, database migration, persistent writer, or deployment is claimed. The real DingoOS owner must bind the three adapters at the existing SF-01 release boundary and capture bypass/integration evidence before operational status can be raised.
