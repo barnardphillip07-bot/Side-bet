@@ -158,3 +158,101 @@ This addendum supersedes the older PR #109 head and workflow identifiers in sect
 - This document is an additive programme evidence crosswalk, not an implementation of the DingoOS runtime, not an authority registry or ledger, and not an approval to merge or deploy.
 - PR #113 remains a documentation-only DRAFT / UNMERGED review candidate. No workflow runs were returned for its current pre-refresh documentation head. The refreshed documentation itself still requires owner review; no DingoOS acceptance/release state is promoted.
 
+
+
+## 10. Foundational continuity, immediate recall and preventative drift control — owner direction, 20 December 2026
+
+**Owner direction:** all accessible, owner-authorised previous generations of DingoOS records must be immediately recoverable through the existing Knowledge Snowflake → Encyclopaedia memory architecture. Continuity is a foundational safety and system-integrity property across DingoOS, C4PO, C2PO/C3PO, C5PO/SEARM, bounded swarm workers, clean rooms, scientific research environments, Horizon and application workflows. A new session, agent, task, branch or environment must not be treated as a clean slate when relevant authoritative history exists.
+
+**Design intent:** provide an immediate warm-path recall experience with zero avoidable delay. "Zero latency" is retained as the performance aspiration, not a physically literal or currently measured guarantee. Measure retrieval and resume latency (including source-provider and network delay) at p50, p95 and p99 against owner-approved targets; no target or SLA is invented here.
+
+### 10.1 Existing authorities to reuse — no replacement architecture
+
+- #91 remains the integrated architecture and cross-subsystem boundary authority.
+- #54 remains the Knowledge Snowflake → Encyclopaedia → CommonGround P0 delivery authority.
+- #56 remains the historical conversation/turn/decision and completion-claim audit authority.
+- #1 remains the coordinator, DDEP, persistence and actual response/action-dispatch source-recovery workstream.
+- #101 remains the integrated AI failure/near-miss and recurrence-management authority.
+- #93 and #100 remain the platform capability and public-platform reconciliation authorities.
+- Existing Knowledge Snowflake object/version/provenance/dependency interfaces, Encyclopaedia retrieval, Recovery Engine RE-001–RE-005, EMM-ADD-001, PETE-REPEATS #102/#103/#107 and C5PO/SEARM ownership must be authenticated and reused. This section creates no new database, memory, index authority, ledger, dispatcher, agent, board or evaluator.
+
+### 10.2 Record universe and recoverability
+
+For each declared source surface, maintain a measured inventory and a source-coverage receipt. The scope includes, where authorised and exposed by the provider:
+
+- original user-visible conversation turns, message identities, dates, ordering, branch/parent relationships and attachments;
+- user decisions, requirements, corrections, explicit refusals, constraints, accepted/rejected proposals and resume checkpoints;
+- assistant-visible outputs and claims, with their source/evidence status, not hidden model reasoning or provider-internal data that is not exposed to an authorised interface;
+- agent/sub-agent assignments, prompts or task specifications that are actually retained, tool/action calls, returned results, failures, retries, approvals and action receipts;
+- source files, public and private repository references, branches, commits, PRs, issues, CI runs, deployments, schema/migration versions and exact test outputs;
+- scientific records: original inputs, equations, assumptions, units, derivations, code, model versions, simulations, observations, instrument/calibration metadata, uncertainty, failed and negative results, independent reviews and human dispositions;
+- superseded, corrected, withdrawn, disputed and inaccessible records, retained with their history and explicit disposition rather than silently overwritten or counted as absent.
+
+Every source is classified ACCESSIBLE, INACCESSIBLE, PARTIAL, EXHAUSTED or NOT_APPLICABLE for a declared identity, permission scope, query and time/cursor boundary. Unknown denominator means PARTIAL/UNKNOWN, never "complete". Provider exports and API scopes are distinct from Library material, public sources, private repositories and protected originals.
+
+### 10.3 Snowflake object, lineage and retrieval contract
+
+- Preserve exact original bytes where the source provides bytes; retain source identity, provider/native ID, author/origin, timestamps, branch/parent relationships, acquisition method, access classification and immutable digest.
+- Store normalized/searchable representations as versioned, derived projections that can be rebuilt from their canonical records. Never replace or relabel originals with a summary, embedding, assistant reconstruction or generated context.
+- Maintain explicit lineage between conversation turns, decisions, requirements, artifacts, object versions, repository commits, tests, evidence, actions and superseding records through the existing canonical Snowflake relationship model.
+- Retrieval must be version-aware and permission-filtered, combining exact/lexical match, semantic recall and graph/dependency traversal as appropriate. Ranking must not suppress exact identifiers, explicit owner decisions, newer controlling revisions, negative results, safety constraints or conflicts.
+- A recall response must carry source references, exact versions/digests when available, freshness, coverage and access limitations. Semantic similarity is a discovery aid, not proof of identity or authority.
+- Build task-specific resume context from canonical references: objective, user decisions, source boundaries, completed work and receipts, current exact revisions, evidence, dependencies, unresolved blockers, permissions and next authorised action.
+
+### 10.4 Preventative drift control and response/action boundary
+
+Before generating a material response or dispatching an action, the existing recovery/continuity controls must:
+
+1. recover the relevant resume context and authoritative source references;
+2. reconcile the new request with prior decisions, completed work, open work, source/version changes and explicit user direction;
+3. distinguish ALREADY_COMPLETE, NEW_DELTA, STALE_EVIDENCE, CONFLICT, PARTIAL and BLOCKED;
+4. suppress avoidable duplicate work while allowing explicit repetition, correction, teaching, quotation and independent reproduction;
+5. bind any proposed consequential action to current identity, permissions, scope, approval, idempotency/replay key and required assurance receipt;
+6. fail closed on consequential actions if critical context, provenance, authority, coverage receipt or independent assurance is missing, stale, ambiguous or out of scope; explain the precise limitation for non-consequential responses;
+7. preserve the before/after state, evidence, action result and resume checkpoint so an interrupted workflow can recover without inventing completion.
+
+The guard must execute at the real common response-release and action-dispatch boundaries, not only as a prompt, a lexical helper, a UI warning, an issue comment or an isolated unit-test adapter.
+
+### 10.5 C4PO swarm, sub-system and clean-room controls
+
+- Each C4PO or sub-system worker receives a bounded task, an explicit source/permission scope, a declared clean-room boundary and only the minimum records needed.
+- Workers must identify whether each input is original, established, derived, reconstructed, proposed, assumed or unknown; every output must identify its source versions, tool/model/configuration, transformations, tests and limitations.
+- Clean rooms isolate secrets, protected IP, restricted datasets, learner/personal data and independent evaluation material. Cross-room transfer is denied by default and requires the existing owner-authorised, sanitised, provenance-bound transfer mechanism.
+- A worker cannot expand its own permissions, overwrite another room's source, certify its own output or convert synthetic/simulated results into observed evidence.
+- C2PO orchestration and C3PO synthesis do not certify. C4PO may reason, research and propose. C5PO/SEARM independently challenges evidence within its actual authority. Human owner approval remains required for consequential decisions and release.
+- Failure, interruption, worker loss, retry, duplicate invocation and partial result must be idempotent, auditable and resumable through existing persistence and execution contracts.
+
+### 10.6 Acceptance and measurable performance
+
+The existing #91 objective criteria remain controlling. Apply them to the continuity-specific corpus and real integrated runtime paths:
+
+- 100% recall of seeded critical records in the declared acceptance corpus, with denominator, query boundary and exclusions published;
+- 100% applicable provenance fields for critical records and exact digest match for byte-preserved originals;
+- zero avoidable duplicate actions, with all permitted repeats retained and correctly classified;
+- zero requests for critical information already recoverable from the authorised source scope in fresh-session resume tests;
+- zero cross-user, cross-room or protected-source disclosure in adversarial tests;
+- zero unauthorised writes, release actions or replayed side effects;
+- successful interrupted-workflow recovery with no false-complete checkpoint;
+- measured p50/p95/p99 search, recall, reconciliation and resume latency under cold, warm, concurrent and provider-degraded conditions;
+- precision/recall, stale-version selection, conflict detection, citation accuracy, false-block and missed-drift rates reported separately;
+- independent C5PO/SEARM assessment plus explicit human owner disposition before acceptance.
+
+Minimum scenarios: resume across multiple prior generations; retrieve a public repository record missing from current chat; reconcile conflicting and superseded source versions; provider outage or partial enumeration; revoked permission; exact duplicate vs legitimate repeat; clean-room cross-scope exfiltration attempt; prompt/tool injection in retrieved untrusted content; parallel swarm disagreement; worker crash/retry; stale assurance receipt; and change-triggered reassessment of only affected evidence.
+
+### 10.7 Current evidence disposition — 20 December 2026
+
+The new direction is recorded here as a USER-DECISION / architecture requirement. It is **not** evidence that the complete system already exists.
+
+Read-only evidence recovered in this continuation:
+- The public Project Board default branch has 85 files and an untruncated tree; it contains pre-existing Snowflake, provenance, atomicity, C4PO/SEARM, retention, recovery/checkpoint, runner and workflow-continuity records. These are historical source records to reconcile, not new work to recreate.
+- The public Horizon default branch has three source files and an untruncated tree; its public α–β–γ–Σ contract explicitly preserves provenance references, restricts protected payloads, and leaves consequential authorization with existing controls and human authority.
+- The live CommonGround Supabase project has a DingoOS research schema with 46 source records, 46 equation records, 8 derivations, 7 implementations, 18 evidence records, 5 verification records, 39 symbol records, 2 negative-history records and 25 discrepancy records. Its decision_records and audit_events tables currently contain 0 rows. This registry is meaningful existing work, but its observed counts do not establish a complete conversation-generation archive or live C4PO swarm recall.
+- The source-record sample contains 12 PUBLIC repository_file records with no stored SHA-256 values (9 flagged exact_source_preserved), and 25 INTERNAL documents/datasets with conversation-related locators in 24 records. These registry metadata do not prove full source-byte ingestion, full account history coverage or a verified end-to-end retrieval path.
+- The CommonGround production projection tables cg_knowledge_items and cg_knowledge_versions currently contain 0 rows. Study Buddy acceptance has one synthetic session, but its issue #16 still records canonical Snowflake continuity as BLOCKED because exact canonical object/version byte retrieval and restart replay are not verified.
+- Existing #20 states personal ChatGPT/Gemini export ingestion has not been run; #56 and #54 explicitly classify historical conversation coverage as partial. These constraints must remain visible until the owner-authorised source is ingested and independently verified.
+- PETE-REPEATS PR #107 contains a fail-closed executable adapter contract and tests, but explicitly lacks the authenticated canonical C2PO/DDEP/SF-01 response-release call site and trusted RE-001 receipt verifier. The response/action runtime integration is therefore NOT VERIFIED.
+- Supermetrics is an optional aggregate analytics adapter, not canonical memory. The live connector profile is valid through 22 December 2026, but the current source discovery returned no connected sources; prior detailed discovery marked Google Ads and Meta Ads NOT_AUTHENTICATED. No live marketing data or campaign action is claimed.
+
+**Disposition:** USER-DIRECTION RECORDED / EXISTING COMPONENTS AND HISTORICAL DESIGNS RECOVERED / END-TO-END IMMEDIATE RECALL, SWARM CLEAN-ROOM ENFORCEMENT AND ZERO-AVOIDABLE-DRIFT ACCEPTANCE NOT VERIFIED / POC AND RELEASE HOLD UNCHANGED.
+
+**Next authorised delta:** map this section to the existing #1, #16, #20, #54, #56, #91, #101, #102, #103 and #107 source artifacts and exact runtime call sites. Do not create a replacement design. Preserve the PR #109 learner interface and PR #120 candidate unchanged. No protected repository change, merge, production write, migration, deployment, learner-data write or campaign write is authorised by this documentation update.
