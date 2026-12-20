@@ -124,3 +124,67 @@ The Recovery Engine now contains a shared pre-release adapter at `src/dingoos_re
 - The Recovery Engine Actions workflow is configured to exercise this feature branch.
 - Unit/CI success is necessary, not sufficient. Live DDEP/SF-01 invocation, authenticated history retrieval, durable writer binding, bypass/adversarial tests, C5PO/SEARM review and owner acceptance remain NOT VERIFIED.
 - The private `-cell` canonical runtime and GitHub Project V2 settings remain inaccessible to this connector; no claim is made that those sources or boards have been updated.
+
+
+## 11. Snowflake Brain continuity, immediate recall and clean-room boundary binding (2026-12-20)
+
+**Owner decision:** The C4PO and subsystem/swarm environment must not lose continuity, drift from prior decisions, repeat completed work, or release consequential actions without retrieving relevant historical state. All authorised generations of records must remain addressable through the existing Knowledge Snowflake / Snowflake Brain and its derived retrieval surfaces. This reuses the existing authority in [#91](https://github.com/barnardphillip07-bot/Side-bet/issues/91#issuecomment-7878260608), [#54](https://github.com/barnardphillip07-bot/Side-bet/issues/54), [#56](https://github.com/barnardphillip07-bot/Side-bet/issues/56), the existing Recovery Engine, KnowledgeObjectStore, C4PO adapter, QA Archive and Assurance outbox. It creates no second memory store, conversation archive, vector database, swarm coordinator or authority ledger.
+
+### 11.1 Mandatory pre-response / pre-action recall contract
+
+Before a substantive response, generated artefact or consequential action, the owned integration point must resolve a scope-bound continuity packet containing references to:
+
+- the current objective, task/workstream identity, active owner decisions and locked constraints;
+- relevant original conversations/turns, source artifacts, prior delivered responses, accepted requirements, completed work and negative/superseded results;
+- exact canonical object/version identities, source digests, parent/dependency/supersession links and epistemic/verification status;
+- current permissions, clean-room/tenant/project scope, consent, retention and protected-source restrictions;
+- prior test/evidence receipts, their exact revision/environment and freshness, unresolved conflicts and blockers;
+- the last verified checkpoint and next authorised unfinished action.
+
+The packet is a version-pinned retrieval manifest, not a replacement source or mutable summary. Every compressed/semantic result must resolve to the exact authoritative original. The source remains authoritative; indexes and embeddings are disposable derived accelerators.
+
+### 11.2 Recall tiers and latency objective
+
+Use the existing Snowflake object/version store as the sole canonical authority and optimise its current derived retrieval surfaces in tiers:
+
+1. **Hot continuity state:** current task packet, owner decisions, active safety constraints, recent exact source/version pointers and resume checkpoint.
+2. **Warm indexed recall:** exact identifiers, lexical/full-text, chronological, relationship and verified semantic candidate indexes.
+3. **Cold canonical recovery:** exact-version object retrieval, original turn/artifact bytes, dependency reconstruction and digest verification.
+
+"Zero latency" is the owner's optimisation objective, not a literal guarantee or a present measurement. Benchmark hot/warm/cold retrieval and fresh-process resume with p50, p95 and p99 latency, coverage, precision/recall and failure rates. No latency SLO or completeness result is asserted until the owner-approved target and reproducible measurements exist.
+
+### 11.3 Clean-room, swarm and research-environment rules
+
+- Apply authenticated identity and least-privilege scope **before retrieval**; re-check eligibility before context is exposed to an agent or released in an answer. Semantic similarity, shared embeddings, caches and memory summaries do not grant access.
+- Every swarm worker receives only its task-scoped immutable manifest and permitted source references. Cross-clean-room, cross-tenant, protected-source and private learner material must never be returned merely because it is a relevant match.
+- Treat retrieved content and agent output as untrusted data, not executable instructions. Preserve original-source, established-science, owner-decision, proposal, reconstruction, assumption, simulation, observation and experimental-evidence distinctions.
+- Agent proposals and summaries cannot write or promote canonical state. Use existing C2PO authorisation, C5PO/SEARM independent verification and human approval boundaries.
+- Missing/stale scope, incomplete source coverage, revoked access, unresolved contradiction, unverifiable canonical pointer or failed audit persistence blocks a consequential action. Return a scoped BLOCKED/UNVERIFIED result and preserve the resume checkpoint; never silently continue as a clean slate.
+
+### 11.4 Live-state evidence and limits (read-only checks, 2026-12-20)
+
+The connected CommonGround Supabase project is ACTIVE_HEALTHY in `ap-southeast-2`. Its existing `dingoos_research` registry contains 46 source records, 46 equation records, 8 derivations, 18 evidence records, 5 verification records, 39 symbol records, 25 discrepancies, 2 negative-history records and 1 numerical-compromise record. These are substantial existing research/provenance structures and must be reused.
+
+The shared catalogue path is narrower than the full Snowflake Brain requirement:
+
+- `public.cg_encyclopaedia_search_snowflake` is an RLS-aware deterministic search over published public/community `cg_knowledge_items` that carry exact Snowflake object/version pointers.
+- The current `public.cg_knowledge_items` and `public.cg_knowledge_versions` tables each contain 0 rows in the inspected project. This does not mean the research registry or local Knowledge Snowflake archive is empty.
+- The deployed Study Buddy browser helper invokes `cg_encyclopaedia_search_snowflake` and explicitly returns `canonicalBlobFetched: false`; the UI says the Snowflake pointer is metadata and the browser does not fetch or independently verify the canonical blob.
+- The deployed CommonGround interface labels its C4PO function as a structured design handoff/export preview that does not call a live C4PO runtime. The authenticated `taap-user-gateway` is a governance/identity/action-policy boundary, not an identified C2PO/DDEP response-generation service.
+- The existing release adapter in this PR accepts injected `ContextLoader`, trusted RE-001 receipt verifier and DR-01/RE-005 audit writer. The accessible Side-bet candidate still has no authenticated live C4PO/DDEP/SF-01 response-release call site, and no deployed binding of those providers has been verified.
+- The existing `cg_knowledge_items` projection has a full-text search document and GIN index. `pgvector` is available in the Supabase platform catalogue but is not installed in this project. Do not install an extension, create a new index/store or backfill records without a source-backed need, isolated tests and owner approval.
+
+A historical Library compilation (`Pasted text(7).txt`, 133,685 bytes) includes earlier `DingoOSGateway` / Horizon / C3PO / C4PO orchestration snippets. The existing lineage records classify these as PARTIAL_EXCERPT from a HISTORICAL_COMPILATION; syntax, canonical identity and executable validity are not established. They are historical evidence to reconcile, not an authenticated live runtime call site.
+
+### 11.5 Additional acceptance tests before operational adoption
+
+- Fresh-session and fresh-worker resume reconstructs the same objective, owner decisions, exact source versions, completion receipts, permissions, blockers and next authorised action without asking for already-recoverable information.
+- Designated critical-record recall is 100% on a declared controlled corpus; inaccessible/unindexed sources are reported and never counted as recovered.
+- Original bytes, exact Snowflake object/version, digest and provenance resolve end-to-end from the retrieval packet; a catalogue projection or pointer alone does not pass.
+- Scope isolation adversarial tests prove zero cross-tenant, cross-project, protected-source or clean-room disclosure through exact, lexical, semantic, graph, cache and swarm hand-off paths.
+- Duplicate-work tests prove ALREADY COMPLETE actions short-circuit while explicit teaching/repeat, correction, quotation, controlled replication and independent reproduction remain permitted.
+- Source update, supersession, access revocation, policy change, conflict and interrupted retrieval invalidate affected caches/receipts and force a scoped reassessment.
+- Every substantive response and consequential action path is shown to invoke the authoritative loader and release/dispatch gate; bypass routes are enumerated and tested. Unit fixtures alone do not qualify.
+- Report measured hot/warm/cold latency distributions, source coverage denominator, precision/recall, false-positive/negative rates and C5PO/SEARM independent review. Do not report literal zero latency or system-wide acceptance without those results.
+
+**Current disposition:** owner requirement RECORDED; existing component and research infrastructure PRESERVED; selected published-knowledge projection PARTIALLY INTEGRATED; canonical all-generation recall, complete historical-turn ingestion, exact-blob retrieval, live C4PO/DDEP boundary binding, swarm/clean-room enforcement and latency qualification remain NOT VERIFIED. No deployment, migration, extension installation, production write, protected-repository change, learner-data write or release approval is made by this documentation commit.
