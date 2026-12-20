@@ -282,3 +282,16 @@ Use these current external references as implementation constraints, not as auth
 - The [W3C PROV Data Model](https://www.w3.org/TR/prov-dm/) provides a technology-independent model for entities, activities, agents, derivations and responsibility. Use it as a mapping reference for existing Snowflake lineage rather than creating a competing provenance ledger.
 
 **Result:** the architectural direction is consistent with current authoritative guidance, but the live Supabase project currently demonstrates only a bounded lexical search index over an empty CommonGround knowledge projection. Semantic/hybrid recall, full historical record ingestion, graph-resolved cross-generation recall, trace-linked swarm context, clean-room enforcement and measured low-latency resume remain unverified. Preserve the existing GIN-backed search path and evaluate only source-backed deltas under #54/#56/#91/#93; no migration or extension addition is authorised here.
+
+
+### 10.10 Learner-interface preservation and current exact-head verification — 20 December 2026
+
+A fresh live GitHub check after the continuity changes establishes:
+
+- PR #109 remains OPEN / DRAFT / UNMERGED. Its current head is `3ed08522b6113088e68481c6eef25f695282b3ec` on `study-buddy/usable-learner-app-001`. This is newer than the PR #109 checkpoint SHA recorded earlier in this matrix, so the earlier run IDs must not be attributed to this new head.
+- The current PR #109 head has three successful exact-head workflow runs: Study Buddy browser POC tests `50129966493`, CommonGround education MVP preview `50129966547`, and CommonGround integrated MVP checks `50129966536`.
+- The Study Buddy job `50129966493` reports deterministic lesson tests, generated Edge bundle parity and browser end-to-end acceptance as SUCCESS. The controlled-preview learner journey is SKIPPED. The authenticated browser acceptance READY branch is SKIPPED and the explicit BLOCKED branch is SUCCESS. Therefore authenticated learner acceptance is not established by the green workflow.
+- PR #120 remains OPEN / DRAFT / UNMERGED at exact head `f9f4a00a73122ee74eaf167a6e16958a935a4a3e` on `study-buddy/fix-edge-html-response-001`. Its current-head Study Buddy run `50562513421` and CommonGround integrated run `50562513484` report SUCCESS for their named workflows. The Study Buddy browser job likewise skips controlled-preview and authenticated READY acceptance and reports the explicit BLOCKED route as SUCCESS.
+- PR #109's current learner interface and PR #120's Edge-rendering candidate have not been modified by the continuity documentation commits. No merge, deployment, authenticated account creation, learner-data write or production change occurred.
+
+**Preservation decision:** PR #109 remains the learner-interface baseline; PR #120 remains a separate rendering candidate. Their current successful workflow results are bounded to the named CI steps. Controlled-preview, authenticated browser, deployed rendering and independent/human acceptance gates remain separate and unchanged.
