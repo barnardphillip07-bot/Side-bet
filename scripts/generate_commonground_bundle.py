@@ -60,6 +60,29 @@ def render_bundle(index_source: str, root: Path) -> str:
     replacement = "const ASSETS = " + json.dumps(assets, ensure_ascii=False, separators=(",", ":")) + ";"
     return index_source[:match.start()] + replacement + index_source[match.end():]
 
+def render_study_buddy_bundle(common_bundle: str) -> str:
+    """Preserve the Study Buddy-specific direct-string HTML response contract."""
+    blob_response = """  const responseBody = req.method === "HEAD"
+    ? null
+    : new Blob([body], { type: asset.type });
+  const response = new Response(responseBody, {
+    status: 200,
+    headers: responseHeaders,
+  });
+  response.headers.set("content-type", asset.type);
+  return response;"""
+    direct_response = """  // Return the source string directly. The Edge runtime previously exposed
+  // bundled HTML as text/plain despite the Blob MIME type; set the response
+  // Content-Type explicitly on the Response headers for browser rendering.
+  const response = new Response(req.method === "HEAD" ? null : body, {
+    status: 200,
+    headers: responseHeaders,
+  });
+  return response;"""
+    if common_bundle.count(blob_response) != 1:
+        raise ValueError("expected exactly one canonical Blob response block")
+    return common_bundle.replace(blob_response, direct_response, 1)
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail when either committed bundle is stale")
@@ -71,6 +94,7 @@ def main() -> int:
     poc_resolver = root / "supabase/functions/study-buddy-poc/route-resolver.js"
     original = common_path.read_text(encoding="utf-8")
     generated = render_bundle(original, root)
+    poc_generated = render_study_buddy_bundle(generated)
     common_resolver_text = common_resolver.read_text(encoding="utf-8")
     poc_resolver_generated = common_resolver_text.replace(
         'const functionRoot = "/commonground-app";',
@@ -80,7 +104,7 @@ def main() -> int:
         raise ValueError("could not derive Study Buddy POC route resolver")
     checks = {
         "CommonGround Edge bundle": generated == original,
-        "Study Buddy POC Edge bundle": poc_path.is_file() and poc_path.read_text(encoding="utf-8") == generated,
+        "Study Buddy POC Edge bundle": poc_path.is_file() and poc_path.read_text(encoding="utf-8") == poc_generated,
         "Study Buddy POC route resolver": poc_resolver.is_file() and poc_resolver.read_text(encoding="utf-8") == poc_resolver_generated,
     }
     if args.check:
@@ -92,8 +116,8 @@ def main() -> int:
         return 0
     if generated != original:
         common_path.write_text(generated, encoding="utf-8", newline="")
-    if not poc_path.is_file() or poc_path.read_text(encoding="utf-8") != generated:
-        poc_path.write_text(generated, encoding="utf-8", newline="")
+    if not poc_path.is_file() or poc_path.read_text(encoding="utf-8") != poc_generated:
+        poc_path.write_text(poc_generated, encoding="utf-8", newline="")
     if not poc_resolver.is_file() or poc_resolver.read_text(encoding="utf-8") != poc_resolver_generated:
         poc_resolver.write_text(poc_resolver_generated, encoding="utf-8", newline="")
     print("Updated deterministic CommonGround and Study Buddy POC Edge bundles.")
