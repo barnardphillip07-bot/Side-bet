@@ -119,7 +119,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("local-only", privacy)
         self.assertIn("not sent to supabase", privacy)
         self.assertIn("original archive zip remains unchanged", privacy)
-        self.assertIn("local knowledge snowflake", self.page.locator("#study-knowledge-search").inner_text().lower())
+        self.assertIn("local knowledge snowflake", self.page.locator("#study-knowledge-search").evaluate("(form) => form.closest('section').querySelector('.tag').textContent.toLowerCase()"))
 
         self.page.locator("#study-knowledge-query").fill("Newton's second law")
         self.page.locator("#study-knowledge-search-button").click()
