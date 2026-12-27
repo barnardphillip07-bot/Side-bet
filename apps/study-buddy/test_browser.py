@@ -67,6 +67,73 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Check my answer").click()
         self.page.get_by_role("button", name="Finish session").click()
 
+    def test_local_snowflake_mode_uses_only_loopback_archive_and_discloses_privacy(self):
+        archive_hash = "b" * 64
+        content_hash = "a" * 64
+        health = {
+            "status": "ok",
+            "mode": "LOCAL_READ_ONLY_ARCHIVE_COPY",
+            "archive_sha256": archive_hash,
+            "audit_chain": {"passed": True},
+            "dependency_integrity": {"passed": True},
+            "storage_scan": {
+                "passed": True,
+                "missing_blobs": 0,
+                "corrupt_blobs": 0,
+                "unsafe_paths": 0,
+                "orphan_blobs": 21,
+            },
+        }
+        records = {
+            "results": [{
+                "object_id": "fixture-object-001",
+                "version": 2,
+                "kind": "MATH_REFERENCE",
+                "classification": "ESTABLISHED",
+                "plaintext_sha256": content_hash,
+                "title": "Newton's second law reference",
+                "preview": "Net force equals mass times acceleration.",
+                "score": 1.0,
+                "provenance": {"origin": "RECOVERED_SOURCE", "source_ref": "fixture-only"},
+                "dependencies": [],
+            }],
+            "total": 1,
+            "has_more": False,
+        }
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
+        self.page.route(
+            "**/api/health",
+            lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(health)),
+        )
+        self.page.route(
+            "**/api/search?*",
+            lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(records)),
+        )
+        self.page.goto(
+            self.base_url + "/apps/study-buddy/?knowledge_source=local-snowflake",
+            wait_until="networkidle",
+        )
+
+        privacy = self.page.locator("#study-knowledge-privacy-note").inner_text().lower()
+        self.assertIn("local-only", privacy)
+        self.assertIn("not sent to supabase", privacy)
+        self.assertIn("original archive zip remains unchanged", privacy)
+        self.assertIn("local knowledge snowflake", self.page.locator("#study-knowledge-search").inner_text().lower())
+
+        self.page.locator("#study-knowledge-query").fill("Newton's second law")
+        self.page.get_by_role("button", name="Search").click()
+        status = self.page.locator("#study-knowledge-status")
+        self.assertIn("exact payload digests were checked", status.inner_text().lower())
+        results = self.page.locator("#study-knowledge-results").inner_text()
+        self.assertIn("Newton's second law reference", results)
+        self.assertIn("fixture-object-001@2", results)
+        self.assertIn(content_hash, results)
+        self.assertIn(archive_hash, results)
+        self.assertTrue(any("/api/health" in url for url in requests))
+        self.assertTrue(any("/api/search" in url for url in requests))
+        self.assertFalse(any("supabase.co" in url or "/rpc/" in url or "/rest/v1/" in url for url in requests))
+
     def test_topic_and_explanation_level_selection(self):
         self.start_lesson("algebra", "advanced")
         self.assertIn("Solving linear equations", self.page.locator("#lesson-title").inner_text())
