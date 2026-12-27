@@ -1,0 +1,34 @@
+name: Knowledge Snowflake adapter regression
+on:
+  push:
+    branches:
+      - "dingoos/knowledge-snowflake-adapter-ci-001"
+    paths:
+      - "services/commonground/**"
+      - "services/encyclopaedia/**"
+      - ".github/workflows/knowledge-snowflake-adapter.yml"
+  pull_request:
+    paths:
+      - "services/commonground/**"
+      - "services/encyclopaedia/**"
+      - ".github/workflows/knowledge-snowflake-adapter.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: knowledge-snowflake-adapter-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  adapter-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "false"
+      - name: Run governed CommonGround writer tests
+        run: python -m unittest discover -s services/commonground -p 'test_*.py' -v
+      - name: Run Encyclopaedia bridge and discovery tests
+        run: python -m unittest discover -s services/encyclopaedia -p 'test_*.py' -v
