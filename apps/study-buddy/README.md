@@ -7,7 +7,7 @@ A self-contained browser app for a short, repeatable learning journey.
 Requires Node.js 22+ and Python 3.10+. From the repository root:
 
 ~~~bash
-node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js
+node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/knowledge.test.js
 python -m pip install -r requirements-test.txt
 python -m playwright install chromium
 python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
@@ -20,6 +20,31 @@ python3 -m http.server 8000
 ~~~
 
 Open http://localhost:8000/apps/study-buddy/.
+
+## Local recovered Knowledge Snowflake source mode
+
+For private development, the existing loopback-only archive reader can serve Study Buddy and provide read-only source retrieval directly from the recovered v0.11.0 snapshot.
+
+From the repository root, use the archive and extracted source paths already held locally:
+
+~~~bash
+python3 services/encyclopaedia/local_read_server.py \\
+  --archive /path/to/dingoos_knowledge_snowflake_v0.11.0.zip \\
+  --snowflake-source /path/to/extracted/dingoos_knowledge_snowflake_v0.11.0/src \\
+  --apps apps
+~~~
+
+Open:
+
+~~~text
+http://127.0.0.1:8765/study-buddy/?knowledge_source=local-snowflake
+~~~
+
+This explicit mode uses same-origin loopback endpoints, verifies the archive SHA-256, audit chain, dependency integrity and storage scan before searching, and displays exact object/version IDs, provenance and payload SHA-256. It reads only unprotected catalogued records. Orphan blobs remain preserved but are not indexed or adopted.
+
+The mode uses a temporary extracted copy and a read-only HTTP API. It does not write to the archive, the working Snowflake store, Supabase or CommonGround. It does not infer publication, correctness, proof or experimental validation from a record's presence. The default Study Buddy route is unchanged and continues to search the RLS-filtered published Supabase projection.
+
+This is a single-device development/research path only, not a multi-user or production runtime. Do not enter learner personal data during this stage.
 
 ## Included
 
