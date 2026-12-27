@@ -122,7 +122,7 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.assertIn("local knowledge snowflake", self.page.locator("#study-knowledge-search").inner_text().lower())
 
         self.page.locator("#study-knowledge-query").fill("Newton's second law")
-        self.page.get_by_role("button", name="Search").click()
+        self.page.locator("#study-knowledge-search-button").click()
         status = self.page.locator("#study-knowledge-status")
         self.assertIn("exact payload digests were checked", status.inner_text().lower())
         results = self.page.locator("#study-knowledge-results").inner_text()
