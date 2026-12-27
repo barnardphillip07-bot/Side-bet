@@ -696,6 +696,21 @@ function submitProblemToPublishedSearch() {
   $("study-knowledge-search").requestSubmit();
 }
 
+function updateKnowledgeSourceDisclosure() {
+  if (!LOCAL_RECOVERED_SNOWFLAKE_MODE) return;
+  const note = $("study-knowledge-privacy-note");
+  if (note) {
+    note.textContent = "LOCAL-ONLY: your search text is sent only to the read-only archive service running on this device (localhost/127.0.0.1). It is not sent to Supabase, CommonGround or an external search service. Reads may append access events to the temporary archive copy; the original archive ZIP remains unchanged. Do not enter personal or sensitive information.";
+  }
+  const status = $("study-knowledge-status");
+  if (status) {
+    status.textContent = "Local recovered Knowledge Snowflake mode selected. Search remains on this device and requires the local archive reader to be running.";
+  }
+  const section = $("study-knowledge-search")?.closest("section");
+  const tag = section?.querySelector(".tag");
+  if (tag) tag.textContent = "LOCAL KNOWLEDGE SNOWFLAKE · READ ONLY";
+}
+
 async function runKnowledgeSearch(event) {
   event.preventDefault();
   const query = $("study-knowledge-query").value;
@@ -926,6 +941,7 @@ function loadDerivationTransfer() {
 }
 
 function init() {
+  updateKnowledgeSourceDisclosure();
   document.querySelectorAll("[data-start-lesson]").forEach(button => {
     button.addEventListener("click", () => {
       $("topic").value = button.dataset.startLesson;
