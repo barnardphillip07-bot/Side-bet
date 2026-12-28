@@ -10,7 +10,7 @@ REQUIRED_EDGE_RUNTIME_MARKERS = (
     "Deno.serve((req: Request) => {",
     "const responseHeaders = new Headers({",
     'const responseBody = req.method === "HEAD"',
-    "new Blob([body], { type: asset.type })",
+    "new TextEncoder().encode(body)",
     'response.headers.set("content-type", asset.type);',
 )
 
@@ -61,27 +61,8 @@ def render_bundle(index_source: str, root: Path) -> str:
     return index_source[:match.start()] + replacement + index_source[match.end():]
 
 def render_study_buddy_bundle(common_bundle: str) -> str:
-    """Preserve the Study Buddy-specific direct-string HTML response contract."""
-    blob_response = """  const responseBody = req.method === "HEAD"
-    ? null
-    : new Blob([body], { type: asset.type });
-  const response = new Response(responseBody, {
-    status: 200,
-    headers: responseHeaders,
-  });
-  response.headers.set("content-type", asset.type);
-  return response;"""
-    direct_response = """  // Return the source string directly. The Edge runtime previously exposed
-  // bundled HTML as text/plain despite the Blob MIME type; set the response
-  // Content-Type explicitly on the Response headers for browser rendering.
-  const response = new Response(req.method === "HEAD" ? null : body, {
-    status: 200,
-    headers: responseHeaders,
-  });
-  return response;"""
-    if common_bundle.count(blob_response) != 1:
-        raise ValueError("expected exactly one canonical Blob response block")
-    return common_bundle.replace(blob_response, direct_response, 1)
+    """Use the same byte-oriented MIME-safe response adapter for both functions."""
+    return common_bundle
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)

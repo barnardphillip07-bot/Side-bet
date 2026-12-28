@@ -1,10 +1,19 @@
 import { evaluateLinearDerivation, explainDerivationFailure } from "./derivation.js";
 import { getSupabase } from "../commonground/supabase-client.js";
 import { saveApprovedProgress, getApprovedProgressSessions, getApprovedProgressSession } from "./session.js";
-import { searchPublishedKnowledge } from "./knowledge.js";
+import { searchPublishedKnowledge, searchRecoveredLocalSnowflake } from "./knowledge.js";
 import { solveLinearEquation } from "./solver.js";
 import { clearLocalCheckpoint, loadLocalCheckpoint, localResumeEnabled, saveLocalCheckpoint, setLocalResumeEnabled } from "./local-resume.js";
 import { createDevelopmentActivity, developmentResponseRequirement, isDevelopmentResponseReady } from "./development-pathways.js";
+const LOCAL_RECOVERED_SNOWFLAKE_MODE = typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("knowledge_source") === "local-snowflake";
+
+async function searchKnowledgeForCurrentMode(query) {
+  if (LOCAL_RECOVERED_SNOWFLAKE_MODE) return searchRecoveredLocalSnowflake(query);
+  const client = await getSupabase();
+  return searchPublishedKnowledge(client, query);
+}
+
 export const LESSONS = {
   newton: {
     title: "Newton's second law", subject: "Physics",
@@ -687,6 +696,21 @@ function submitProblemToPublishedSearch() {
   $("study-knowledge-search").requestSubmit();
 }
 
+function updateKnowledgeSourceDisclosure() {
+  if (!LOCAL_RECOVERED_SNOWFLAKE_MODE) return;
+  const note = $("study-knowledge-privacy-note");
+  if (note) {
+    note.textContent = "LOCAL-ONLY: your search text is sent only to the read-only archive service running on this device (localhost/127.0.0.1). It is not sent to Supabase, CommonGround or an external search service. Reads may append access events to the temporary archive copy; the original archive ZIP remains unchanged. Do not enter personal or sensitive information.";
+  }
+  const status = $("study-knowledge-status");
+  if (status) {
+    status.textContent = "Local recovered Knowledge Snowflake mode selected. Search remains on this device and requires the local archive reader to be running.";
+  }
+  const section = $("study-knowledge-search")?.closest("section");
+  const tag = section?.querySelector(".tag");
+  if (tag) tag.textContent = "LOCAL KNOWLEDGE SNOWFLAKE · READ ONLY";
+}
+
 async function runKnowledgeSearch(event) {
   event.preventDefault();
   const query = $("study-knowledge-query").value;
@@ -694,18 +718,23 @@ async function runKnowledgeSearch(event) {
   const resultsNode = $("study-knowledge-results");
   const button = $("study-knowledge-search-button");
   button.disabled = true;
-  status.textContent = "Checking your CommonGround session and searching published knowledge…";
+  status.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+    ? "Checking the local recovered Knowledge Snowflake archive (read-only)…"
+    : "Checking your CommonGround session and searching published knowledge…";
   resultsNode.replaceChildren();
   try {
-    const client = await getSupabase();
-    const result = await searchPublishedKnowledge(client, query);
+    const result = await searchKnowledgeForCurrentMode(query);
     if (!result.results.length) {
       status.textContent = result.rejectedRows
         ? "No admissible results. " + result.rejectedRows + " row(s) lacked required provenance and were excluded."
-        : "No published results were found for this query.";
+        : LOCAL_RECOVERED_SNOWFLAKE_MODE
+          ? "No matching records in the recovered v0.11.0 archive snapshot."
+          : "No published results were found for this query.";
       return;
     }
-    status.textContent = result.results.length + " published result(s). Source pointers are provenance metadata; canonical Snowflake blobs have not been fetched or independently verified.";
+    status.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+      ? result.results.length + " recovered archive record(s). Exact payload digests were checked against Snowflake metadata. This is a read-only snapshot, not a publication or scientific-verification decision."
+      : result.results.length + " published result(s). Source pointers are provenance metadata; canonical Snowflake blobs have not been fetched or independently verified.";
     for (const item of result.results) {
       const card = document.createElement("article");
       card.className = "card";
@@ -719,9 +748,12 @@ async function runKnowledgeSearch(event) {
       classification.textContent = "Classification: " + item.classification + " · Origin: " + item.origin;
       const pointer = document.createElement("p");
       pointer.className = "small muted";
-      pointer.textContent = "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
-        " · Projection version: " + item.projectionVersion + " · Projection SHA-256: " + item.projectionSha256 +
-        " (not the canonical blob digest)";
+      pointer.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+        ? "Recovered Snowflake object/version: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+          " · Verified payload SHA-256: " + item.canonicalSha256 + " · Archive SHA-256: " + result.archiveSha256
+        : "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+          " · Projection version: " + item.projectionVersion + " · Projection SHA-256: " + item.projectionSha256 +
+          " (not the canonical blob digest)";
       card.append(title, body, classification, pointer);
       resultsNode.append(card);
     }
@@ -744,7 +776,9 @@ async function solveMathQuestion(event) {
   answerNode.replaceChildren();
   stepsNode.replaceChildren();
   sourcesNode.replaceChildren();
-  sourceNode.textContent = "The solution is checked locally. Looking for an admissible published source…";
+  sourceNode.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+    ? "The solution is checked locally. Searching the recovered Knowledge Snowflake snapshot…"
+    : "The solution is checked locally. Looking for an admissible published source…";
   try {
     const result = solveLinearEquation(input);
     const answer = document.createElement("p");
@@ -766,15 +800,18 @@ async function solveMathQuestion(event) {
       stepsNode.append(item);
     }
     try {
-      const client = await getSupabase();
-      const found = await searchPublishedKnowledge(client, "one-variable linear equations inverse operations");
+      const found = await searchKnowledgeForCurrentMode("one-variable linear equations inverse operations");
       const admissible = found.results.filter(item =>
         /linear|equation|algebra|inverse operation/i.test(item.title + " " + item.body)
       );
       if (!admissible.length) {
-        sourceNode.textContent = "No admissible published source was found. The mathematical solution is verified, but no source citation is attached.";
+        sourceNode.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+          ? "No matching record was found in the recovered archive snapshot. The mathematical solution is verified locally; no source citation is attached."
+          : "No admissible published source was found. The mathematical solution is verified, but no source citation is attached.";
       } else {
-        sourceNode.textContent = "Published projection source(s) found. Their canonical Snowflake blobs have not been fetched or independently verified.";
+        sourceNode.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+          ? "Recovered archive snapshot source(s) found. Exact payload bytes and metadata digests were checked; this read-only snapshot does not imply publication or scientific validation."
+          : "Published projection source(s) found. Their canonical Snowflake blobs have not been fetched or independently verified.";
         for (const item of admissible) {
           const card = document.createElement("article");
           card.className = "card";
@@ -785,8 +822,11 @@ async function solveMathQuestion(event) {
           body.textContent = item.body;
           const pointer = document.createElement("p");
           pointer.className = "small muted";
-          pointer.textContent = "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
-            " · Projection SHA-256: " + item.projectionSha256 + " (not the canonical blob digest)";
+          pointer.textContent = LOCAL_RECOVERED_SNOWFLAKE_MODE
+            ? "Recovered Snowflake object/version: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+              " · Verified payload SHA-256: " + item.canonicalSha256 + " · Archive SHA-256: " + found.archiveSha256
+            : "Snowflake pointer: " + item.snowflakeObjectId + "@" + item.snowflakeObjectVersion +
+              " · Projection SHA-256: " + item.projectionSha256 + " (not the canonical blob digest)";
           card.append(title, body, pointer);
           sourcesNode.append(card);
         }
@@ -901,6 +941,7 @@ function loadDerivationTransfer() {
 }
 
 function init() {
+  updateKnowledgeSourceDisclosure();
   document.querySelectorAll("[data-start-lesson]").forEach(button => {
     button.addEventListener("click", () => {
       $("topic").value = button.dataset.startLesson;

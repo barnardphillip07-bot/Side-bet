@@ -18,12 +18,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: commonground/taap-foundation-001
+          ref: ${{ github.sha }}
       - name: Prepare static preview
         run: |
           mkdir -p _site
           cp -R apps/. _site/
           touch _site/.nojekyll
+          python - <<'PY'
+          from pathlib import Path
+          html_path = Path("_site/study-buddy/index.html")
+          html = html_path.read_text(encoding="utf-8")
+          runtime_meta = (
+              '<meta name="commonground-supabase-url" content="https://kvonywoqyaylqsfpscfj.supabase.co">'
+              '<meta name="commonground-supabase-publishable-key" content="sb_publishable_M8uHjdU_DCgLlGF6-itOMA_7wjAjCX9">'
+          )
+          if "</head>" not in html:
+              raise SystemExit("Study Buddy index is missing </head>; refusing to publish an incomplete preview.")
+          if 'name="commonground-supabase-url"' not in html:
+              html = html.replace("</head>", runtime_meta + "</head>", 1)
+              html_path.write_text(html, encoding="utf-8")
+          if 'name="study-buddy-cloud-persistence"' in html_path.read_text(encoding="utf-8"):
+              raise SystemExit("Cloud learner persistence must remain disabled on this public preview.")
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact

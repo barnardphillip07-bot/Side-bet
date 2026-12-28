@@ -2,12 +2,23 @@
 
 A self-contained browser app for a short, repeatable learning journey.
 
+## Browser preview status
+
+**No verified live browser URL is currently available.** The previously supplied ADC proxy address is incomplete in the retained conversation, and the Supabase Edge Function route is not a browser host: Supabase rewrites HTML responses from Edge Functions to `text/plain`.
+
+The existing GitHub Pages preview workflow is preserved and now builds this PR branch's existing `apps/` assets. GitHub Pages is not yet enabled for this repository, so the deployment is blocked before artifact upload. After Pages is enabled with **Settings → Pages → Build and deployment → Source: GitHub Actions**, the owner can run **Actions → Publish DingoOS education POC preview** on this branch. The deployment job will report the actual page URL; no URL needs to be guessed.
+
+This is the existing Study Buddy learner UI, not a replacement for the ChatGPT-hosted DINGOOS · C3PO conversational interface or its mode-selection/continuity contract. That C3PO interface remains in its existing ChatGPT execution context. This static preview build deliberately omits the cloud-persistence enablement flag; learner progress saving stays disabled.
+
+Use synthetic learning inputs only. This preview is not approved for real learner personal data or general youth deployment. Canonical C4PO runtime binding and Knowledge Snowflake durable session binding are not established by this browser UI.
+
+
 ## Run locally
 
 Requires Node.js 22+ and Python 3.10+. From the repository root:
 
 ~~~bash
-node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js
+node --test apps/study-buddy/app.test.js apps/study-buddy/solver.test.js apps/study-buddy/knowledge.test.js
 python -m pip install -r requirements-test.txt
 python -m playwright install chromium
 python -m unittest discover -s apps/study-buddy -p 'test_*.py' -v
@@ -20,6 +31,31 @@ python3 -m http.server 8000
 ~~~
 
 Open http://localhost:8000/apps/study-buddy/.
+
+## Local recovered Knowledge Snowflake source mode
+
+For private development, the existing loopback-only archive reader can serve Study Buddy and provide read-only source retrieval directly from the recovered v0.11.0 snapshot.
+
+From the repository root, use the archive and extracted source paths already held locally:
+
+~~~bash
+python3 services/encyclopaedia/local_read_server.py \\
+  --archive /path/to/dingoos_knowledge_snowflake_v0.11.0.zip \\
+  --snowflake-source /path/to/extracted/dingoos_knowledge_snowflake_v0.11.0/src \\
+  --apps apps
+~~~
+
+Open:
+
+~~~text
+http://127.0.0.1:8765/study-buddy/?knowledge_source=local-snowflake
+~~~
+
+This explicit mode uses same-origin loopback endpoints, verifies the archive SHA-256, audit chain, dependency integrity and storage scan before searching, and displays exact object/version IDs, provenance and payload SHA-256. It reads only unprotected catalogued records. Orphan blobs remain preserved but are not indexed or adopted.
+
+The mode uses a temporary extracted copy and a read-only HTTP API. It does not write to the archive, the working Snowflake store, Supabase or CommonGround. It does not infer publication, correctness, proof or experimental validation from a record's presence. The default Study Buddy route is unchanged and continues to search the RLS-filtered published Supabase projection.
+
+This is a single-device development/research path only, not a multi-user or production runtime. Do not enter learner personal data during this stage.
 
 ## Included
 
