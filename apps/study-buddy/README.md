@@ -2,13 +2,15 @@
 
 A self-contained browser app for a short, repeatable learning journey.
 
-## Live learner preview
+## Browser preview status
 
-**[Open the Study Buddy browser POC](https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/)**
+**No verified live browser URL is currently available.** The previously supplied ADC proxy address is incomplete in the retained conversation, and the Supabase Edge Function route is not a browser host: Supabase rewrites HTML responses from Edge Functions to `text/plain`.
 
-This route is served by the existing `commonground-app` Edge Function in the isolated Sydney `study-buddy-acceptance` project. It is the preserved Study Buddy learner web UI, not a replacement for the existing ChatGPT-hosted DINGOOS · C3PO conversational interface or its mode-selection/continuity contract. The C3PO conversational interface remains in its existing ChatGPT execution context; the independent canonical C4PO runtime binding and Knowledge Snowflake durable session binding are not asserted by this browser route.
+The existing GitHub Pages preview workflow is preserved and now builds this PR branch's existing `apps/` assets. GitHub Pages is not yet enabled for this repository, so the deployment is blocked before artifact upload. After Pages is enabled with **Settings → Pages → Build and deployment → Source: GitHub Actions**, the owner can run **Actions → Publish DingoOS education POC preview** on this branch. The deployment job will report the actual page URL; no URL needs to be guessed.
 
-Use synthetic learning inputs only. This acceptance preview is not approved for real learner personal data or general youth deployment. The isolated progress-save controls still require an authenticated learner session and explicit learner approval.
+This is the existing Study Buddy learner UI, not a replacement for the ChatGPT-hosted DINGOOS · C3PO conversational interface or its mode-selection/continuity contract. That C3PO interface remains in its existing ChatGPT execution context. This static preview build deliberately omits the cloud-persistence enablement flag; learner progress saving stays disabled.
+
+Use synthetic learning inputs only. This preview is not approved for real learner personal data or general youth deployment. Canonical C4PO runtime binding and Knowledge Snowflake durable session binding are not established by this browser UI.
 
 
 ## Run locally
