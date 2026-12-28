@@ -124,6 +124,10 @@ class StudyBuddyBrowserTests(unittest.TestCase):
         self.page.locator("#study-knowledge-query").fill("Newton's second law")
         self.page.locator("#study-knowledge-search-button").click()
         status = self.page.locator("#study-knowledge-status")
+        self.page.wait_for_function(
+            "() => document.querySelector('#study-knowledge-status').textContent.toLowerCase().includes('exact payload digests were checked')",
+            timeout=5000,
+        )
         self.assertIn("exact payload digests were checked", status.inner_text().lower())
         results = self.page.locator("#study-knowledge-results").inner_text()
         self.assertIn("Newton's second law reference", results)
