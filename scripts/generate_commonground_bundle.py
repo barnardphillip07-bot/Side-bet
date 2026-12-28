@@ -61,8 +61,27 @@ def render_bundle(index_source: str, root: Path) -> str:
     return index_source[:match.start()] + replacement + index_source[match.end():]
 
 def render_study_buddy_bundle(common_bundle: str) -> str:
-    """Reuse the canonical Blob response so the Edge runtime preserves asset MIME types."""
-    return common_bundle
+    """Preserve the Study Buddy-specific direct-string HTML response contract."""
+    blob_response = """  const responseBody = req.method === "HEAD"
+    ? null
+    : new Blob([body], { type: asset.type });
+  const response = new Response(responseBody, {
+    status: 200,
+    headers: responseHeaders,
+  });
+  response.headers.set("content-type", asset.type);
+  return response;"""
+    direct_response = """  // Return the source string directly. The Edge runtime previously exposed
+  // bundled HTML as text/plain despite the Blob MIME type; set the response
+  // Content-Type explicitly on the Response headers for browser rendering.
+  const response = new Response(req.method === "HEAD" ? null : body, {
+    status: 200,
+    headers: responseHeaders,
+  });
+  return response;"""
+    if common_bundle.count(blob_response) != 1:
+        raise ValueError("expected exactly one canonical Blob response block")
+    return common_bundle.replace(blob_response, direct_response, 1)
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
