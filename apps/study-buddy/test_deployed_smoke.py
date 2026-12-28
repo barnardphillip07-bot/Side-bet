@@ -55,6 +55,11 @@ class DeployedStudyBuddySmokeTests(unittest.TestCase):
             response.status, 200,
             "Deployed Study Buddy learner route did not return HTTP 200.",
         )
+        content_type = response.headers.get("content-type", "").lower()
+        self.assertTrue(
+            content_type.startswith("text/html"),
+            "Deployed Study Buddy must return HTML MIME type; got " + repr(content_type),
+        )
         home_heading = self.page.get_by_role(
             "heading", name="Choose what you want to learn"
         )
