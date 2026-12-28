@@ -35,7 +35,7 @@ Deno.serve((req: Request) => {
   }
   const responseBody = req.method === "HEAD"
     ? null
-    : new Blob([body], { type: asset.type });
+    : new TextEncoder().encode(body);
   const response = new Response(responseBody, {
     status: 200,
     headers: responseHeaders,
