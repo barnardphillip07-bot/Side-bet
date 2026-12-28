@@ -40,5 +40,8 @@ Deno.serve((req: Request) => {
     status: 200,
     headers: responseHeaders,
   });
+  // The Edge runtime may infer text/plain for string bodies; set the final
+  // response header after construction so the browser receives the asset MIME.
+  response.headers.set("content-type", asset.type);
   return response;
 });
