@@ -1,8 +1,5 @@
 name: Publish DingoOS education POC preview
 on:
-  push:
-    branches:
-      - study-buddy/local-snowflake-read-mode-001
   workflow_dispatch:
 permissions:
   contents: read
