@@ -4,9 +4,9 @@ A self-contained browser app for a short, repeatable learning journey.
 
 ## Live learner preview
 
-**[Open the Study Buddy browser POC](https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/study-buddy-poc/study-buddy/)**
+**[Open the Study Buddy browser POC](https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/)**
 
-This route is served by the isolated Sydney `study-buddy-acceptance` project. It is the preserved Study Buddy learner web UI, not a replacement for the existing ChatGPT-hosted DINGOOS · C3PO conversational interface or its mode-selection/continuity contract. The C3PO conversational interface remains in its existing ChatGPT execution context; the independent canonical C4PO runtime binding and Knowledge Snowflake durable session binding are not asserted by this browser route.
+This route is served by the existing `commonground-app` Edge Function in the isolated Sydney `study-buddy-acceptance` project. It is the preserved Study Buddy learner web UI, not a replacement for the existing ChatGPT-hosted DINGOOS · C3PO conversational interface or its mode-selection/continuity contract. The C3PO conversational interface remains in its existing ChatGPT execution context; the independent canonical C4PO runtime binding and Knowledge Snowflake durable session binding are not asserted by this browser route.
 
 Use synthetic learning inputs only. This acceptance preview is not approved for real learner personal data or general youth deployment. The isolated progress-save controls still require an authenticated learner session and explicit learner approval.
 
