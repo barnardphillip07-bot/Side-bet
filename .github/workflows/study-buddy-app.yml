@@ -22,6 +22,9 @@ on:
       - "scripts/generate_commonground_bundle.py"
       - "requirements-test.txt"
       - ".github/workflows/study-buddy-app.yml"
+permissions:
+  contents: read
+  pages: read
 concurrency:
   group: study-buddy-authenticated-${{ github.ref }}
   cancel-in-progress: false
@@ -48,9 +51,13 @@ jobs:
         run: node --test apps/study-buddy/app.test.js apps/study-buddy/session.test.js apps/study-buddy/solver.test.js apps/study-buddy/local-resume.test.js apps/study-buddy/knowledge.test.js
       - name: Verify generated Edge bundles match canonical sources
         run: python scripts/generate_commonground_bundle.py --check
+      - name: Resolve existing GitHub Pages preview URL
+        id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
       - name: Run browser end-to-end acceptance tests
         env:
-          STUDY_BUDDY_ACCEPTANCE_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
+          STUDY_BUDDY_ACCEPTANCE_URL: ${{ steps.pages.outputs.base_url != '' && format('{0}/study-buddy/', steps.pages.outputs.base_url) || '' }}
           STUDY_BUDDY_AUTHENTICATED_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.authenticated_acceptance == true && '1' || '0' }}
           STUDY_BUDDY_LEARNER_A_EMAIL: ${{ secrets.STUDY_BUDDY_LEARNER_A_EMAIL }}
           STUDY_BUDDY_LEARNER_A_PASSWORD: ${{ secrets.STUDY_BUDDY_LEARNER_A_PASSWORD }}
@@ -62,8 +69,14 @@ jobs:
       - name: Test controlled-preview Study Buddy learner journey (read-only)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
         env:
-          STUDY_BUDDY_DEPLOYED_URL: https://kvonywoqyaylqsfpscfj.supabase.co/functions/v1/commonground-app/study-buddy/
-        run: python -m unittest discover -s apps/study-buddy -p 'test_deployed_smoke.py' -v
+          STUDY_BUDDY_DEPLOYED_URL: ${{ steps.pages.outputs.base_url != '' && format('{0}/study-buddy/', steps.pages.outputs.base_url) || '' }}
+        run: |
+          if [[ -z "$STUDY_BUDDY_DEPLOYED_URL" ]]; then
+            echo "BLOCKED: GitHub Pages is not enabled/configured; the Supabase Edge Function cannot serve HTML. Enable Pages with GitHub Actions and deploy the existing static preview workflow." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=BLOCKED::No verified static Study Buddy preview URL is configured."
+            exit 1
+          fi
+          python -m unittest discover -s apps/study-buddy -p 'test_deployed_smoke.py' -v
       - name: Check existing synthetic-account credentials
         if: always()
         id: authenticated_preflight
