@@ -78,6 +78,9 @@ def render_study_buddy_bundle(common_bundle: str) -> str:
     status: 200,
     headers: responseHeaders,
   });
+  // The Edge runtime may infer text/plain for string bodies; set the final
+  // response header after construction so the browser receives the asset MIME.
+  response.headers.set("content-type", asset.type);
   return response;"""
     if common_bundle.count(blob_response) != 1:
         raise ValueError("expected exactly one canonical Blob response block")
