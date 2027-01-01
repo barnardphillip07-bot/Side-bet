@@ -1,0 +1,20 @@
+{
+  "schema": "SW-ZPE-01-NGSPICE-MANIFEST-1",
+  "revision_id": "SW-ZPE-01-REV-0.7",
+  "track": "T2.4 analytical verification and switching-engineering audit",
+  "record_status": "BLOCKED_MISSING_APPROVED_DUT_DECK_AND_LIMITS",
+  "source_record": null,
+  "source_record_sha256": null,
+  "approval": null,
+  "dut_deck": null,
+  "dut_deck_sha256": null,
+  "raw_output": "sw_zpe_01_rev0_7.raw",
+  "measurements": [],
+  "known_context_only": {
+    "analytical_tests_reported": "6/6",
+    "analytical_cases_reported": "27/27",
+    "resonance_analytical_hz": 135.229,
+    "resonance_fem_hz": 135.243,
+    "note": "Context values are not SPICE acceptance criteria and are not a DUT deck."
+  }
+}

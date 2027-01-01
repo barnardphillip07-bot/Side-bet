@@ -1,0 +1,18 @@
+{
+  "schema": "SW-ZPE-01-NGSPICE-MANIFEST-1",
+  "revision_id": "SW-ZPE-01-REV-1.2",
+  "track": "Native simulator qualification",
+  "record_status": "BLOCKED_MISSING_APPROVED_DUT_DECK_AND_LIMITS",
+  "source_record": null,
+  "source_record_sha256": null,
+  "approval": null,
+  "dut_deck": null,
+  "dut_deck_sha256": null,
+  "raw_output": "sw_zpe_01_rev1_2.raw",
+  "measurements": [],
+  "known_context_only": {
+    "synthetic_regression_tests_reported": "240/240",
+    "physical_spice_run": "pending",
+    "note": "Synthetic/regression counts are not native SPICE results and are not DUT acceptance criteria."
+  }
+}
